@@ -81,11 +81,18 @@ li.ign{color:var(--mut)}
 button.pick{display:block;width:100%;text-align:left;background:var(--bg);color:var(--fg);border:1px solid var(--line);margin:4px 0;padding:6px 10px}
 button.pick:hover{border-color:var(--acc)}
 </style>
+<style>
+.appnav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.appnav a{flex:1 1 200px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:18px;text-decoration:none;min-height:48px}
+.appnav a:hover{background:var(--acc2)}
+.appnav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.appnav a[aria-current=page]{background:var(--acc);color:#fff;cursor:default}
+</style>
 </head>
 <body>
 <header>
-  <h1>LinkedIn → Google Contacts <span style="font-size:14px;font-weight:400;color:var(--mut)">versie 26.12.1</span></h1>
-  <p><a href="kaart.html" style="color:var(--acc);font-weight:600">🗺 Contactenkaart →</a> &nbsp;·&nbsp; <a href="labels.html" style="color:var(--acc);font-weight:600">🏷 Labelcontrole →</a></p>
+  <nav class="appnav"><a href="./" aria-current="page">🔄 LinkedIn-sync</a><a href="kaart.html">🗺 Contactenkaart</a><a href="labels.html">🏷 Labelcontrole</a></nav>
+  <h1>LinkedIn → Google Contacts <span style="font-size:14px;font-weight:400;color:var(--mut)">versie 26.12.3</span></h1>
   <p>Vergelijk je LinkedIn-connecties met je Google-contacten en kies per persoon wat je bijwerkt. Alles gebeurt in je browser; niets gaat naar een andere server dan Google zelf.</p>
 </header>
 <main>

@@ -68,12 +68,19 @@ table.rules input{width:100%}
 .bar div{height:100%;width:0;background:var(--acc)}
 @media(max-width:700px){table.rules thead{display:none}table.rules tr{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}table.rules td{padding:0}table.rules td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mut)}}
 </style>
+<style>
+.appnav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.appnav a{flex:1 1 200px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:18px;text-decoration:none;min-height:48px}
+.appnav a:hover{background:var(--acc2)}
+.appnav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.appnav a[aria-current=page]{background:var(--acc);color:#fff;cursor:default}
+</style>
 </head>
 <body>
 <header>
-  <h1>Labelcontrole <span class="ver">versie 26.12.1</span></h1>
-  <p><a href="./">← LinkedIn → Google Contacts</a> · <a href="kaart.html">Contactenkaart</a></p>
-  <p>Controleert of je labels nog kloppen met de werkgever in Google Contacts, en helpt contacten zonder label er een te geven. Er verandert niets zonder jouw vinkje en klik op Doorvoeren.</p>
+  <nav class="appnav"><a href="./">🔄 LinkedIn-sync</a><a href="kaart.html">🗺 Contactenkaart</a><a href="labels.html" aria-current="page">🏷 Labelcontrole</a></nav>
+  <h1>Labelcontrole <span class="ver">versie 26.12.3</span></h1>
+  <p>Twee dingen: contacten zonder label een bestaand label geven, en bij een nieuwe werkgever het bedrijfslabel wisselen voor het ex-label. Alles wordt eerst voorgelegd; er verandert niets zonder jouw vinkje en klik op Doorvoeren. Er worden geen nieuwe labels gemaakt.</p>
 </header>
 <main>
   <section class="card">
@@ -86,14 +93,12 @@ table.rules input{width:100%}
   </section>
 
   <section class="card" id="rulesCard" hidden>
-    <h2><span class="num">2</span> Labelregels</h2>
-    <p class="hint">Welk label hoort bij welk bedrijf, en welk label krijgt iemand die daar vertrekt. De app heeft regels voorgesteld voor labels die op een bedrijfsnaam lijken. Pas ze gerust aan; meerdere bedrijfsnamen scheid je met een komma. Labels zonder regel (zoals "Bob" of "Bussum") worden niet gecontroleerd.</p>
-    <table class="rules"><thead><tr><th>Label</th><th>Hoort bij bedrijf(en)</th><th>Label bij vertrek</th><th></th></tr></thead><tbody id="rules"></tbody></table>
+    <h2><span class="num">2</span> Wissels bij een nieuwe werkgever</h2>
+    <p class="hint">Alleen deze vier wissels worden voorgesteld, en alleen als de werkgever in Google Contacts niet meer bij het bedrijf hoort. Staat er geen werkgever in Google, dan gebeurt er niets.</p>
+    <table class="rules"><thead><tr><th>Bedrijfslabel</th><th>Wordt bij vertrek</th><th>Status</th></tr></thead><tbody id="rules"></tbody></table>
     <div class="row" style="margin-top:10px">
-      <button class="ghost" id="addRule">+ Regel toevoegen</button>
-      <button class="ghost" id="suggestRules">Regels opnieuw voorstellen</button>
-      <button class="ghost" id="saveFile">Regels en keuzes opslaan als bestand</button>
-      <label class="status" style="cursor:pointer;color:var(--acc);text-decoration:underline">Laden uit bestand<input type="file" id="loadFile" accept=".json" hidden></label>
+      <button class="ghost" id="saveFile">Keuzes opslaan als bestand</button>
+      <label class="status" style="cursor:pointer;color:var(--acc);text-decoration:underline">Keuzes laden uit bestand<input type="file" id="loadFile" accept=".json" hidden></label>
       <span id="ruleInfo" class="status"></span>
     </div>
   </section>
@@ -109,14 +114,13 @@ table.rules input{width:100%}
       <button class="ghost" id="selNone">Niets aanvinken</button>
     </div>
     <div class="toolbar" id="bulk">
-      <input type="text" id="bulkLabel" list="labelList" placeholder="Label voor alle getoonde contacten">
+      <select id="bulkLabel"></select>
       <button class="ghost" id="bulkSet">Zet bij alle getoonde</button>
       <span id="bulkInfo" class="status"></span>
     </div>
     <div id="list"></div>
   </section>
 </main>
-<datalist id="labelList"></datalist>
 
 <div class="applybar" id="applyBar" hidden>
   <div class="in"><span id="summary" class="status"></span><button id="btnApply" disabled>Doorvoeren</button></div>
@@ -129,7 +133,7 @@ table.rules input{width:100%}
 <script>
 {
 'use strict';
-const VERSION = '26.12.1';
+const VERSION = '26.12.3';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -185,12 +189,18 @@ const isExName = n => /^ex[\s-]/i.test(n || '');
 /* ---------- opslag ---------- */
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch (e) { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let rules = load('li2g.labelRules', null);   // [{label, companies:[], ex}]
 let ignored = load('li2g.labelIgnored', {}); // key -> genegeerde waarde
-const saveRules = () => store('li2g.labelRules', rules);
 const saveIgnored = () => store('li2g.labelIgnored', ignored);
 
-const state = { people: [], byRes: new Map(), groups: new Map(), byName: new Map(), items: [], tab: 'left', q: '', shown: PAGE };
+const state = { people: [], byRes: new Map(), groups: new Map(), byName: new Map(), items: [], tab: 'none', q: '', shown: PAGE };
+// De vier wissels. Labels worden in Google gezocht zonder op hoofdletters, spaties of streepjes te letten.
+const SWAPS = [
+  { label: 'Oracle', ex: 'Ex Oracle' },
+  { label: 'NetSuite', ex: 'Ex NetSuite' },
+  { label: 'Ordina', ex: 'Ex Ordina' },
+  { label: 'ServiceNow', ex: 'Ex ServiceNow' }
+];
+const findGroup = name => [...state.groups.values()].find(g => normText(g.name) === normText(name));
 
 /* ---------- ophalen ---------- */
 async function fetchAll(st) {
@@ -204,7 +214,8 @@ async function fetchAll(st) {
   state.groups = new Map((g.contactGroups || []).filter(x => x.groupType === 'USER_CONTACT_GROUP').map(x => [x.resourceName, { rn: x.resourceName, name: x.formattedName || x.name, count: x.memberCount || 0 }]));
   state.byName = new Map([...state.groups.values()].map(x => [lc(x.name), x]));
   state.people = people; state.byRes = new Map(people.map(p => [p.resourceName, p]));
-  $('#labelList').innerHTML = [...state.groups.values()].sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${esc(x.name)}">`).join('');
+  state.labelOptions = [...state.groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'nl')).map(x => x.name);
+  $('#bulkLabel').innerHTML = '<option value="">— kies een label —</option>' + state.labelOptions.map(n => `<option>${esc(n)}</option>`).join('');
 }
 const labelsOf = p => (p.memberships || []).map(m => state.groups.get(m.contactGroupMembership?.contactGroupResourceName)?.name).filter(Boolean);
 
@@ -213,7 +224,6 @@ $('#btnFetch').addEventListener('click', async () => {
   try {
     st.className = 'status'; st.textContent = 'Inloggen…';
     await getToken(); await fetchAll(st);
-    if (!rules) { rules = suggestRules(); saveRules(); }
     const unl = state.people.filter(p => !labelsOf(p).length).length;
     st.className = 'status ok';
     st.textContent = `${state.people.length} contacten en ${state.groups.size} labels opgehaald. ${unl} contacten hebben nog geen label.`;
@@ -234,115 +244,71 @@ function download(obj, base) {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-/* ---------- regels ---------- */
-function exNameFor(label) {
-  const hit = [...state.groups.values()].find(g => isExName(g.name) && sameCompany(g.name.replace(/^ex[\s-]+/i, ''), label) && normText(g.name.replace(/^ex[\s-]+/i, '')) === normText(label));
-  return hit ? hit.name : 'ex-' + label;
-}
-function suggestRules() {
-  const out = [];
-  for (const g of state.groups.values()) {
-    if (isExName(g.name)) continue;
-    let n = 0;
-    for (const p of state.people) if ((p.memberships || []).some(m => m.contactGroupMembership?.contactGroupResourceName === g.rn) && sameCompany(g.name, primaryOrg(p)?.name)) n++;
-    if (n >= 2) out.push({ label: g.name, companies: [g.name], ex: exNameFor(g.name) });
-  }
-  return out.sort((a, b) => a.label.localeCompare(b.label));
-}
+/* ---------- wissels ---------- */
 function renderRules() {
-  $('#rules').innerHTML = rules.length ? rules.map((r, i) => `<tr>
-    <td data-l="Label"><input type="text" list="labelList" data-r="${i}" data-f="label" value="${esc(r.label)}"></td>
-    <td data-l="Hoort bij bedrijf(en)"><input type="text" data-r="${i}" data-f="companies" value="${esc(r.companies.join(', '))}"></td>
-    <td data-l="Label bij vertrek"><input type="text" list="labelList" data-r="${i}" data-f="ex" value="${esc(r.ex)}"></td>
-    <td><button class="ghost mini" data-del="${i}">Verwijderen</button></td></tr>`).join('')
-    : '<tr><td colspan="4" class="status">Nog geen regels. Klik op "Regel toevoegen".</td></tr>';
-  $('#ruleInfo').textContent = `${rules.length} ${rules.length === 1 ? 'regel' : 'regels'}`;
+  $('#rules').innerHTML = SWAPS.map(w => {
+    const a = findGroup(w.label), b = findGroup(w.ex);
+    const st = a && b ? '<span class="badge ok">beide labels gevonden</span>'
+      : `<span class="badge err">label “${esc(!a ? w.label : w.ex)}” niet gevonden in Google</span>`;
+    return `<tr><td data-l="Bedrijfslabel">${esc(a ? a.name : w.label)}</td><td data-l="Wordt bij vertrek">${esc(b ? b.name : w.ex)}</td><td data-l="Status">${st}</td></tr>`;
+  }).join('');
 }
-let ruleTimer = null;
-$('#rules').addEventListener('input', e => {
-  const t = e.target, r = rules[+t.dataset.r]; if (!r) return;
-  if (t.dataset.f === 'companies') r.companies = t.value.split(',').map(s => s.trim()).filter(Boolean);
-  else r[t.dataset.f] = t.value.trim();
-  if (t.dataset.f === 'label' && !t.dataset.exTouched) {
-    const exIn = $(`input[data-r="${t.dataset.r}"][data-f="ex"]`);
-    if (exIn && !exIn.dataset.touched) { r.ex = r.label ? exNameFor(r.label) : ''; exIn.value = r.ex; }
-    const coIn = $(`input[data-r="${t.dataset.r}"][data-f="companies"]`);
-    if (coIn && !coIn.dataset.touched && r.companies.length <= 1) { r.companies = r.label ? [r.label] : []; coIn.value = r.label; }
-  }
-  if (t.dataset.f !== 'label') t.dataset.touched = '1';
-  saveRules(); clearTimeout(ruleTimer); ruleTimer = setTimeout(() => { compute(); render(); }, 400);
-});
-$('#rules').addEventListener('click', e => {
-  const b = e.target.closest('[data-del]'); if (!b) return;
-  rules.splice(+b.dataset.del, 1); saveRules(); renderRules(); compute(); render();
-});
-$('#addRule').addEventListener('click', () => { rules.push({ label: '', companies: [], ex: '' }); saveRules(); renderRules(); $(`input[data-r="${rules.length - 1}"][data-f="label"]`)?.focus(); });
-$('#suggestRules').addEventListener('click', () => {
-  const have = new Set(rules.map(r => lc(r.label)));
-  const add = suggestRules().filter(r => !have.has(lc(r.label)));
-  rules.push(...add); saveRules(); renderRules(); compute(); render();
-  $('#ruleInfo').textContent += add.length ? ` · ${add.length} nieuw voorgesteld` : ' · geen nieuwe voorstellen';
-});
-$('#saveFile').addEventListener('click', () => download({ app: 'labelcontrole', versie: VERSION, rules, ignored }, 'labelregels'));
+$('#saveFile').addEventListener('click', () => download({ app: 'labelcontrole', versie: VERSION, ignored }, 'labelkeuzes'));
 $('#loadFile').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   const rd = new FileReader();
   rd.onload = () => {
     try {
       const d = JSON.parse(rd.result);
-      if (!Array.isArray(d.rules)) throw new Error();
-      rules = d.rules.map(r => ({ label: String(r.label || ''), companies: (r.companies || []).map(String), ex: String(r.ex || '') }));
-      ignored = { ...ignored, ...(d.ignored || {}) };
-      saveRules(); saveIgnored(); renderRules(); if (state.people.length) { compute(); render(); }
-      $('#ruleInfo').textContent += ' · bestand geladen';
-    } catch (err) { $('#ruleInfo').textContent = 'Dit is geen geldig regelbestand.'; }
+      if (!d || typeof d.ignored !== 'object') throw new Error();
+      ignored = { ...ignored, ...d.ignored }; saveIgnored();
+      if (state.people.length) { compute(); render(); }
+      $('#ruleInfo').textContent = 'Keuzes geladen.';
+    } catch (err) { $('#ruleInfo').textContent = 'Dit is geen geldig keuzebestand.'; }
     e.target.value = '';
   };
   rd.readAsText(f);
 });
 
 /* ---------- voorstellen berekenen ---------- */
-// Een wijziging = { key, kind, remove:[labelnamen], add:[labelnamen], why, on }
+// Een wijziging = { key, remove:[labelnaam], add:[labelnaam], why, on }
 function compute() {
-  const active = rules.filter(r => r.label && r.companies.length);
   const prevOn = new Map(state.items.flatMap(it => it.changes.map(c => [c.key, c.on])));
   const prevPick = new Map(state.items.filter(it => it.cat === 'none').map(it => [it.rn, { v: it.pick, on: it.pickOn }]));
+  const swaps = SWAPS.map(w => ({ ...w, g: findGroup(w.label), gx: findGroup(w.ex) })).filter(w => w.g && w.gx);
   state.items = state.people.map(p => {
-    const labels = labelsOf(p), has = new Set(labels.map(lc));
+    const labels = labelsOf(p), has = new Set(labels.map(normText));
     const org = primaryOrg(p)?.name || '', orgN = normText(org);
-    const changes = [];
-    for (const r of active) {
-      const inL = has.has(lc(r.label)), inEx = r.ex && has.has(lc(r.ex));
-      const match = !!org && r.companies.some(c => sameCompany(c, org));
-      if (inL && !match) changes.push({ kind: org ? 'left' : 'check', remove: [r.label], add: inEx || !r.ex ? [] : [r.ex],
-        why: org ? `werkt volgens Google nu bij ${org}` : 'geen werkgever in Google', base: r.label });
-      if (match && !inL) changes.push({ kind: 'join', remove: inEx ? [r.ex] : [], add: [r.label],
-        why: inEx ? `werkt weer bij ${org}` : `werkt bij ${org}`, base: r.label });
-    }
-    changes.forEach(c => { c.key = `${p.resourceName}|${c.kind === 'join' ? 'join' : 'leave'}|${lc(c.base)}`; c.on = prevOn.get(c.key) || false; });
-    const live = changes.filter(c => ignored[c.key] !== orgN);
-    const ign = changes.filter(c => ignored[c.key] === orgN);
-    let cat = live.some(c => c.kind === 'left') ? 'left' : live.some(c => c.kind === 'check') ? 'check' : live.length && labels.length ? 'join' : null;
-    const it = { rn: p.resourceName, p, labels, org, orgN, changes: live, ign, cat, done: false };
+    const it = { rn: p.resourceName, p, labels, org, orgN, changes: [], ign: [], cat: null };
     if (!labels.length) {
       const pp = prevPick.get(p.resourceName);
-      const sug = active.find(r => org && r.companies.some(c => sameCompany(c, org)));
-      it.suggest = sug ? sug.label : '';
+      const sug = swaps.find(w => org && sameCompany(w.label, org));
+      it.suggest = sug ? sug.g.name : '';
       it.pick = pp ? pp.v : it.suggest; it.pickOn = pp ? pp.on : false;
-      it.changes = []; it.ign = [];
       it.cat = ignored[`${p.resourceName}|none`] ? 'ignored' : 'none';
-    } else if (!cat) it.cat = ign.length ? 'ignored' : null;
+      return it;
+    }
+    if (!org) return it; // geen werkgever in Google: niets voorstellen
+    const all = [];
+    for (const w of swaps) {
+      if (!has.has(normText(w.g.name)) || sameCompany(w.label, org)) continue;
+      const c = { remove: [w.g.name], add: has.has(normText(w.gx.name)) ? [] : [w.gx.name], why: `werkt volgens Google nu bij ${org}`,
+        key: `${p.resourceName}|leave|${normText(w.label)}` };
+      c.on = prevOn.get(c.key) || false;
+      all.push(c);
+    }
+    it.changes = all.filter(c => ignored[c.key] !== orgN);
+    it.ign = all.filter(c => ignored[c.key] === orgN);
+    it.cat = it.changes.length ? 'left' : it.ign.length ? 'ignored' : null;
     return it;
   }).filter(it => it.cat);
 }
 
 /* ---------- tonen ---------- */
 const TABS = {
-  left: ['Vertrokken', 'Contacten met een bedrijfslabel die volgens Google ergens anders werken. Vink aan om het label te vervangen door het vertreklabel.'],
-  join: ['Label ontbreekt', 'Contacten die volgens Google bij een bedrijf met een labelregel werken, maar dat label nog niet hebben.'],
-  none: ['Zonder label', 'Contacten zonder enkel label. Kies of typ per contact een label (bestaand of nieuw). Een voorstel op basis van de werkgever staat al ingevuld, maar is pas aangevinkt als jij het aanvinkt.'],
-  check: ['Controleren', 'Contacten met een bedrijfslabel maar zonder werkgever in Google. De app weet niet of ze vertrokken zijn: beslis zelf, of vul de werkgever aan in Google.'],
-  ignored: ['Genegeerd', 'Voorstellen waarvan je hebt gezegd: niet meer voorstellen. Verandert de werkgever in Google, dan komt het voorstel terug.']
+  none: ['Zonder label', 'Contacten zonder enkel label. Kies per contact een bestaand label. Werkt iemand volgens Google bij Oracle, NetSuite, Ordina of ServiceNow, dan staat dat label al als voorstel klaar, maar het is pas aangevinkt als jij het aanvinkt.'],
+  left: ['Nieuwe werkgever', 'Contacten met het label Oracle, NetSuite, Ordina of ServiceNow die volgens Google nu ergens anders werken. Vink aan om het label te wisselen voor het ex-label.'],
+  ignored: ['Genegeerd', 'Wat je op “Niet meer voorstellen” of “Geen label nodig” hebt gezet. Verandert de werkgever in Google, dan komt een wissel-voorstel terug.']
 };
 function matches(it) {
   if ($('#onlyOrg').checked && state.tab === 'none' && !it.org) return false;
@@ -351,7 +317,7 @@ function matches(it) {
   return normText(state.q).split(' ').every(w => hay.includes(w));
 }
 const visible = () => state.items.filter(it => it.cat === state.tab && matches(it));
-function pickTab() { if (!state.items.some(i => i.cat === state.tab)) state.tab = Object.keys(TABS).find(t => state.items.some(i => i.cat === t)) || 'left'; }
+function pickTab() { if (!state.items.some(i => i.cat === state.tab)) state.tab = Object.keys(TABS).find(t => state.items.some(i => i.cat === t)) || 'none'; }
 function render() {
   const n = {}; Object.keys(TABS).forEach(k => n[k] = 0); state.items.forEach(it => n[it.cat]++);
   $('#tabs').innerHTML = Object.entries(TABS).map(([k, [l]]) => `<button class="tab ${k === state.tab ? 'on' : ''}" data-tab="${k}">${l}<span class="c">${n[k]}</span></button>`).join('');
@@ -368,12 +334,12 @@ const chips = ls => ls.length ? ls.map(l => `<span class="chip">${esc(l)}</span>
 const contactLink = it => `<a href="https://contacts.google.com/person/${esc(it.rn.split('/')[1])}" target="_blank" rel="noopener">Google Contacts ↗</a>`;
 function changeHtml(it, c, i, ignoredRow) {
   const parts = c.remove.map(l => `<span><span class="tag">eraf</span><span class="old">${esc(l)}</span></span>`)
-    .concat(c.add.map(l => `<span><span class="tag">erbij</span><span class="new">${esc(l)}</span>${state.byName.has(lc(l)) ? '' : ' <span class="badge warn">nieuw label</span>'}</span>`));
+    .concat(c.add.map(l => `<span><span class="tag">erbij</span><span class="new">${esc(l)}</span></span>`));
   const btn = it.done ? '' : ignoredRow
     ? `<button class="ghost mini" data-act="unign" data-key="${esc(c.key)}">Terugzetten</button>`
     : `<button class="ghost mini" data-act="ign" data-i="${i}">Niet meer voorstellen</button>`;
   const cb = ignoredRow ? '' : `<input type="checkbox" data-act="chg" data-i="${i}" ${c.on ? 'checked' : ''} ${it.done ? 'disabled' : ''}> `;
-  return `<li><label>${cb}<b>${c.kind === 'join' ? 'Label toevoegen' : 'Vertrokken'}</b> <span class="status">(${esc(c.why)})</span></label> ${btn}<div class="lab">${parts.join('')}</div></li>`;
+  return `<li><label>${cb}<b>Nieuwe werkgever</b> <span class="status">(${esc(c.why)})</span></label> ${btn}<div class="lab">${parts.join('')}</div></li>`;
 }
 function rowHtml(it) {
   const idx = state.items.indexOf(it);
@@ -382,9 +348,8 @@ function rowHtml(it) {
   if (it.cat === 'none' || (it.cat === 'ignored' && !it.labels.length)) {
     if (it.cat === 'ignored') return `<div class="item" data-idx="${idx}"><div class="head"><span class="name">${esc(gName(it.p))}</span>${contactLink(it)}<span class="badge warn">geen label nodig</span><button class="ghost mini" data-act="unnone">Terugzetten</button></div>${sub}</div>`;
     return `<div class="item ${it.done ? 'done' : ''}" data-idx="${idx}"><div class="head"><label><input type="checkbox" data-act="pickOn" ${it.pickOn ? 'checked' : ''} ${it.done ? 'disabled' : ''}> <span class="name">${esc(gName(it.p))}</span></label>${contactLink(it)}${res}</div>${sub}
-      <div class="pick"><input type="text" list="labelList" data-act="pick" value="${esc(it.pick)}" placeholder="Kies of typ een label" ${it.done ? 'disabled' : ''}>
+      <div class="pick"><select data-act="pick" ${it.done ? 'disabled' : ''}><option value="">— kies een label —</option>${state.labelOptions.map(n => `<option ${n === it.pick ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
       ${it.suggest ? `<span class="badge">voorstel: ${esc(it.suggest)} (werkgever)</span>` : ''}
-      ${it.pick && !state.byName.has(lc(it.pick)) ? '<span class="badge warn">nieuw label</span>' : ''}
       ${it.done ? '' : '<button class="ghost mini" data-act="none">Geen label nodig</button>'}</div></div>`;
   }
   const head = it.cat === 'ignored' ? `<span class="name">${esc(gName(it.p))}</span>`
@@ -404,7 +369,7 @@ $('#list').addEventListener('change', e => {
   if (a === 'chg') it.changes[+t.dataset.i].on = t.checked;
   if (a === 'all') it.changes.forEach(c => c.on = t.checked);
   if (a === 'pickOn') { it.pickOn = t.checked && !!it.pick; }
-  if (a === 'pick') { it.pick = t.value.trim(); it.pickOn = !!it.pick; }
+  if (a === 'pick') { it.pick = t.value; it.pickOn = !!it.pick; }
   render();
 });
 $('#list').addEventListener('click', e => {
@@ -428,7 +393,7 @@ function setAll(v) {
 $('#selAll').addEventListener('click', () => setAll(true));
 $('#selNone').addEventListener('click', () => setAll(false));
 $('#bulkSet').addEventListener('click', () => {
-  const l = $('#bulkLabel').value.trim(); if (!l) { $('#bulkInfo').textContent = 'Typ of kies eerst een label.'; return; }
+  const l = $('#bulkLabel').value; if (!l) { $('#bulkInfo').textContent = 'Kies eerst een label.'; return; }
   const vis = visible().filter(it => !it.done);
   vis.forEach(it => { it.pick = l; it.pickOn = true; });
   $('#bulkInfo').textContent = `“${l}” ingevuld en aangevinkt bij ${vis.length} contacten.`;
@@ -450,25 +415,17 @@ function plan() {
 }
 function updateSummary() {
   const { add, rem, people } = plan();
-  const nNew = [...add.keys()].filter(k => !state.byName.has(k)).length;
-  $('#summary').textContent = people ? `${people} contacten · ${add.size} label(s) erbij, ${rem.size} label(s) eraf${nNew ? ` · ${nNew} nieuw label` : ''}` : 'Niets aangevinkt';
+  $('#summary').textContent = people ? `${people} contact(en) aangevinkt` : 'Niets aangevinkt';
   $('#btnApply').disabled = !people;
 }
 $('#btnApply').addEventListener('click', async () => {
   const { add, rem, people } = plan();
-  const newLabels = [...add.values()].filter(x => !state.byName.has(lc(x.name))).map(x => x.name);
-  if (!confirm(`Je gaat de labels van ${people} contact(en) aanpassen.${newLabels.length ? `\nNieuwe labels: ${newLabels.join(', ')}` : ''}\n\nTip: download eerst een back-up (stap 1). Doorgaan?`)) return;
+  if (!confirm(`Je gaat de labels van ${people} contact(en) aanpassen. Er worden geen nieuwe labels gemaakt.\n\nTip: download eerst een back-up (stap 1). Doorgaan?`)) return;
   const touched = new Set(); for (const m of [add, rem]) for (const x of m.values()) x.rns.forEach(r => touched.add(r));
   $('#overlay').hidden = false; $('#progClose').hidden = true; $('#progTitle').textContent = 'Bezig met doorvoeren…';
   const txt = $('#progText'), bar = $('#progBar'); const failed = new Map();
   try {
     await getToken();
-    for (const name of newLabels) {
-      txt.textContent = `Label “${name}” aanmaken…`;
-      const g = await api('contactGroups', { method: 'POST', body: { contactGroup: { name } } });
-      const rec = { rn: g.resourceName, name: g.name || name, count: 0 };
-      state.groups.set(rec.rn, rec); state.byName.set(lc(rec.name), rec);
-    }
     const labels = new Set([...add.keys(), ...rem.keys()]); let n = 0;
     for (const k of labels) {
       const grp = state.byName.get(k); n++;

@@ -1,6 +1,6 @@
 # LinkedIn → Google Contacts
 
-*Versie 26.12.1* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+*Versie 26.12.3* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
 Een webapp van één bestand. Hij vergelijkt je LinkedIn-connecties met je Google-contacten, en jij kiest per persoon (en per veld) wat er in Google Contacts wordt bijgewerkt of toegevoegd. Alles draait in je browser. De gegevens gaan alleen naar Google zelf.
 
@@ -112,7 +112,7 @@ Draai het af en toe opnieuw met een verse LinkedIn-export om nieuwe connecties e
 
 ## Contactenkaart (`kaart.html`)
 
-Een tweede pagina die al je Google-contacten met een adres op een kaart zet. Zet `kaart.html` naast `index.html` in je repo; hij gebruikt dezelfde Google-inlog en er hoeft in Google Cloud niets extra ingesteld te worden. Je opent hem via de link bovenaan de app, of direct via `…/linkedin-google-contacts/kaart.html`.
+Een tweede pagina die al je Google-contacten met een adres op een kaart zet. Zet `kaart.html` naast `index.html` in je repo; hij gebruikt dezelfde Google-inlog en er hoeft in Google Cloud niets extra ingesteld te worden. Je opent hem met de knop bovenaan elke pagina, of direct via `…/linkedin-google-contacts/kaart.html`.
 
 - Klik **Inloggen en contacten op de kaart zetten**. De eerste keer duurt het even: elk adres wordt omgezet naar een plek op de kaart (Nederlandse adressen via PDOK van het Kadaster, buitenlandse via OpenStreetMap — die laatste max. 1 per seconde). Alleen de adrestekst gaat daarheen, geen namen. De uitkomsten worden in je browser onthouden, dus de volgende keer is de kaart direct klaar.
 - Klik op een punt voor naam, bedrijf, adres, telefoon en e-mail, met links naar **Google Contacts**, **LinkedIn** en **Route**.
@@ -132,18 +132,22 @@ Let op: My Maps accepteert maximaal 2000 punten per laag. Heb je er meer, export
 
 ## Labelcontrole (`labels.html`)
 
-Een derde pagina die controleert of je labels in Google Contacts nog kloppen met de werkgever, en die contacten zonder label helpt er een te geven. Zet `labels.html` naast de andere bestanden in je repo; hij gebruikt dezelfde Google-inlog. Je opent hem via de link bovenaan de app.
+Een derde pagina met twee taken. Zet `labels.html` naast de andere bestanden in je repo; hij gebruikt dezelfde Google-inlog. Je opent hem met de knop bovenaan elke pagina. De pagina maakt **nooit nieuwe labels** en verandert niets zonder jouw vinkje en klik op **Doorvoeren**.
 
 1. Klik **Inloggen en ophalen**, en daarna eerst **Back-up labels downloaden**.
-2. **Labelregels:** per regel welk label bij welk bedrijf hoort (bijvoorbeeld label *Oracle* → bedrijf *Oracle, Oracle NetSuite*) en welk label iemand krijgt die vertrekt (*ex-Oracle*). De eerste keer stelt de app zelf regels voor, voor labels die op een bedrijfsnaam lijken. Labels zonder regel, zoals "Bob" of "Bussum", worden niet gecontroleerd.
-3. **Voorstellen**, in tabbladen:
-   - **Vertrokken:** iemand heeft het label Oracle, maar werkt volgens Google ergens anders. Voorstel: *Oracle* eraf (rood), *ex-Oracle* erbij (groen). Heeft de nieuwe werkgever ook een labelregel, dan wordt dat label ook voorgesteld.
-   - **Label ontbreekt:** iemand werkt volgens Google bij een bedrijf met een labelregel, maar heeft dat label niet. Komt iemand terug, dan gaat *ex-Oracle* eraf en *Oracle* erbij.
-   - **Zonder label:** contacten die nog geen enkel label hebben. Kies of typ per contact een label (een nieuw label wordt bij het doorvoeren aangemaakt). Een voorstel op basis van de werkgever staat al ingevuld. Met **Zet bij alle getoonde** geef je alle contacten die je via de zoekbalk hebt gefilterd in één keer hetzelfde label. Met **Geen label nodig** verdwijnt iemand voortaan uit deze lijst.
-   - **Controleren:** iemand heeft een bedrijfslabel maar geen werkgever in Google. Beslis zelf, of vul de werkgever in Google aan.
-   - **Genegeerd:** wat je op **Niet meer voorstellen** hebt gezet. Verandert de werkgever in Google, dan komt het voorstel terug.
-4. Niets is vooraf aangevinkt. Klik **Doorvoeren** om het aangevinkte uit te voeren.
+2. **Zonder label:** contacten die nog geen enkel label hebben. Kies per contact een **bestaand** label uit de keuzelijst. Werkt iemand volgens Google bij Oracle, NetSuite, Ordina of ServiceNow, dan staat dat label al klaar als voorstel, maar het is pas aangevinkt als jij het aanvinkt. Met **Zet bij alle getoonde** geef je alle contacten die je met de zoekbalk hebt gevonden in één keer hetzelfde label. **Geen label nodig** haalt iemand voortaan uit deze lijst.
+3. **Nieuwe werkgever:** alleen deze vier wissels, en alleen als de werkgever in Google Contacts niet meer bij dat bedrijf hoort:
 
-De controle kijkt naar de **werkgever zoals die in Google Contacts staat**. Daardoor werkt hij ook nu LinkedIn geen werkgevers meer levert: werk de werkgevers bij (met de hoofdapp en je oude export, of zelf in Google) en de labelcontrole stelt daarna de labelwijzigingen voor.
+   | Label | Wordt bij vertrek |
+   |---|---|
+   | Oracle | Ex Oracle |
+   | NetSuite | Ex NetSuite |
+   | Ordina | Ex Ordina |
+   | ServiceNow | Ex ServiceNow |
 
-Regels en keuzes staan in je browser. Sla ze op met **Regels en keuzes opslaan als bestand** en laad ze in een andere browser met **Laden uit bestand**.
+   Staat er geen werkgever in Google, dan gebeurt er niets. Labels worden gevonden zonder op hoofdletters, spaties of streepjes te letten ("ex-Oracle" = "Ex Oracle"). Bestaat een van deze labels niet in Google, dan meldt de pagina dat en stelt hij die wissel niet voor; maak het label dan eerst zelf aan in Google Contacts.
+4. **Genegeerd:** wat je op **Niet meer voorstellen** of **Geen label nodig** hebt gezet. Verandert de werkgever in Google, dan komt een wissel-voorstel terug.
+
+De wissels kijken naar de **werkgever zoals die in Google Contacts staat**. Werk die eerst bij (met de hoofdapp en je oude LinkedIn-export, of zelf in Google).
+
+Je keuzes staan in je browser. Sla ze op met **Keuzes opslaan als bestand** en laad ze in een andere browser met **Keuzes laden uit bestand**.
