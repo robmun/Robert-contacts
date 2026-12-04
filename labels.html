@@ -53,7 +53,11 @@ ul.changes li{margin:8px 0}
 .old{color:var(--err);background:var(--errbg);padding:1px 7px;border-radius:5px}
 .new{color:var(--ok);background:var(--okbg);font-weight:600;padding:1px 7px;border-radius:5px}
 .pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 0 27px}
-.pick input[type=text]{width:260px;max-width:100%}
+.pick select{max-width:100%}
+.pchip{display:inline-flex;align-items:center;gap:4px;font-size:15px;border-radius:999px;padding:1px 4px 1px 10px;background:var(--okbg);color:var(--ok);font-weight:600}
+.pchip button{border:0;background:transparent;color:inherit;padding:0 6px;font-size:17px;line-height:1}
+.item.del{background:var(--errbg);border-radius:8px}
+button.danger{border-color:var(--err);color:var(--err);background:transparent}
 table.rules{width:100%;border-collapse:collapse;font-size:16px}
 table.rules th{text-align:left;font-size:14px;color:var(--mut);font-weight:600;padding:4px 6px}
 table.rules td{padding:4px 6px;vertical-align:top}
@@ -79,8 +83,8 @@ table.rules input{width:100%}
 <body>
 <header>
   <nav class="appnav"><a href="./">🔄 LinkedIn-sync</a><a href="kaart.html">🗺 Contactenkaart</a><a href="labels.html" aria-current="page">🏷 Labelcontrole</a></nav>
-  <h1>Labelcontrole <span class="ver">versie 26.12.3</span></h1>
-  <p>Twee dingen: contacten zonder label een bestaand label geven, en bij een nieuwe werkgever het bedrijfslabel wisselen voor het ex-label. Alles wordt eerst voorgelegd; er verandert niets zonder jouw vinkje en klik op Doorvoeren. Er worden geen nieuwe labels gemaakt.</p>
+  <h1>Labelcontrole <span class="ver">versie 26.12.5</span></h1>
+  <p>Twee dingen: contacten zonder label een of meer bestaande labels geven (of ze verwijderen), en bij een nieuwe werkgever het bedrijfslabel wisselen voor het ex-label. Alles wordt eerst voorgelegd; er verandert niets zonder jouw vinkje en klik op Doorvoeren. Er worden geen nieuwe labels gemaakt.</p>
 </header>
 <main>
   <section class="card">
@@ -133,7 +137,7 @@ table.rules input{width:100%}
 <script>
 {
 'use strict';
-const VERSION = '26.12.3';
+const VERSION = '26.12.5';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -194,13 +198,16 @@ const saveIgnored = () => store('li2g.labelIgnored', ignored);
 
 const state = { people: [], byRes: new Map(), groups: new Map(), byName: new Map(), items: [], tab: 'none', q: '', shown: PAGE };
 // De vier wissels. Labels worden in Google gezocht zonder op hoofdletters, spaties of streepjes te letten.
+// labels: de labelnamen die bij deze wissel horen (de eerste die in Google bestaat telt); company: waar de werkgever op moet lijken.
+// De volgorde bepaalt ook het voorstel bij "Zonder label": de specifiekste eerst (NetSuite vóór Oracle).
 const SWAPS = [
-  { label: 'Oracle', ex: 'Ex Oracle' },
-  { label: 'NetSuite', ex: 'Ex NetSuite' },
-  { label: 'Ordina', ex: 'Ex Ordina' },
-  { label: 'ServiceNow', ex: 'Ex ServiceNow' }
+  { labels: ['Oracle NetSuite', 'NetSuite'], company: 'NetSuite', ex: 'Ex NetSuite' },
+  { labels: ['Ordina'], company: 'Ordina', ex: 'Ex Ordina' },
+  { labels: ['ServiceNow'], company: 'ServiceNow', ex: 'Ex ServiceNow' },
+  { labels: ['Oracle'], company: 'Oracle', ex: 'Ex Oracle' }
 ];
 const findGroup = name => [...state.groups.values()].find(g => normText(g.name) === normText(name));
+const findAny = names => names.map(findGroup).find(Boolean);
 
 /* ---------- ophalen ---------- */
 async function fetchAll(st) {
@@ -247,10 +254,10 @@ function download(obj, base) {
 /* ---------- wissels ---------- */
 function renderRules() {
   $('#rules').innerHTML = SWAPS.map(w => {
-    const a = findGroup(w.label), b = findGroup(w.ex);
+    const a = findAny(w.labels), b = findGroup(w.ex);
     const st = a && b ? '<span class="badge ok">beide labels gevonden</span>'
-      : `<span class="badge err">label “${esc(!a ? w.label : w.ex)}” niet gevonden in Google</span>`;
-    return `<tr><td data-l="Bedrijfslabel">${esc(a ? a.name : w.label)}</td><td data-l="Wordt bij vertrek">${esc(b ? b.name : w.ex)}</td><td data-l="Status">${st}</td></tr>`;
+      : `<span class="badge err">label “${esc(!a ? w.labels.join('” of “') : w.ex)}” niet gevonden in Google</span>`;
+    return `<tr><td data-l="Bedrijfslabel">${esc(a ? a.name : w.labels.join(' / '))}</td><td data-l="Wordt bij vertrek">${esc(b ? b.name : w.ex)}</td><td data-l="Status">${st}</td></tr>`;
   }).join('');
 }
 $('#saveFile').addEventListener('click', () => download({ app: 'labelcontrole', versie: VERSION, ignored }, 'labelkeuzes'));
@@ -274,26 +281,26 @@ $('#loadFile').addEventListener('change', e => {
 // Een wijziging = { key, remove:[labelnaam], add:[labelnaam], why, on }
 function compute() {
   const prevOn = new Map(state.items.flatMap(it => it.changes.map(c => [c.key, c.on])));
-  const prevPick = new Map(state.items.filter(it => it.cat === 'none').map(it => [it.rn, { v: it.pick, on: it.pickOn }]));
-  const swaps = SWAPS.map(w => ({ ...w, g: findGroup(w.label), gx: findGroup(w.ex) })).filter(w => w.g && w.gx);
+  const prevPick = new Map(state.items.filter(it => it.cat === 'none').map(it => [it.rn, { v: it.picks, on: it.pickOn, del: it.del }]));
+  const swaps = SWAPS.map(w => ({ ...w, g: findAny(w.labels), gx: findGroup(w.ex) })).filter(w => w.g && w.gx);
   state.items = state.people.map(p => {
     const labels = labelsOf(p), has = new Set(labels.map(normText));
     const org = primaryOrg(p)?.name || '', orgN = normText(org);
     const it = { rn: p.resourceName, p, labels, org, orgN, changes: [], ign: [], cat: null };
     if (!labels.length) {
       const pp = prevPick.get(p.resourceName);
-      const sug = swaps.find(w => org && sameCompany(w.label, org));
+      const sug = swaps.find(w => org && sameCompany(w.company, org));
       it.suggest = sug ? sug.g.name : '';
-      it.pick = pp ? pp.v : it.suggest; it.pickOn = pp ? pp.on : false;
+      it.picks = pp ? pp.v : (it.suggest ? [it.suggest] : []); it.pickOn = pp ? pp.on : false; it.del = pp ? pp.del : false;
       it.cat = ignored[`${p.resourceName}|none`] ? 'ignored' : 'none';
       return it;
     }
     if (!org) return it; // geen werkgever in Google: niets voorstellen
     const all = [];
     for (const w of swaps) {
-      if (!has.has(normText(w.g.name)) || sameCompany(w.label, org)) continue;
+      if (!has.has(normText(w.g.name)) || sameCompany(w.company, org)) continue;
       const c = { remove: [w.g.name], add: has.has(normText(w.gx.name)) ? [] : [w.gx.name], why: `werkt volgens Google nu bij ${org}`,
-        key: `${p.resourceName}|leave|${normText(w.label)}` };
+        key: `${p.resourceName}|leave|${normText(w.company)}` };
       c.on = prevOn.get(c.key) || false;
       all.push(c);
     }
@@ -347,10 +354,14 @@ function rowHtml(it) {
   const sub = `<div class="sub">${esc(it.org || 'geen werkgever')}${it.p.emailAddresses?.[0] ? ' · ' + esc(it.p.emailAddresses[0].value) : ''}</div><div class="sub">${chips(it.labels)}</div>`;
   if (it.cat === 'none' || (it.cat === 'ignored' && !it.labels.length)) {
     if (it.cat === 'ignored') return `<div class="item" data-idx="${idx}"><div class="head"><span class="name">${esc(gName(it.p))}</span>${contactLink(it)}<span class="badge warn">geen label nodig</span><button class="ghost mini" data-act="unnone">Terugzetten</button></div>${sub}</div>`;
-    return `<div class="item ${it.done ? 'done' : ''}" data-idx="${idx}"><div class="head"><label><input type="checkbox" data-act="pickOn" ${it.pickOn ? 'checked' : ''} ${it.done ? 'disabled' : ''}> <span class="name">${esc(gName(it.p))}</span></label>${contactLink(it)}${res}</div>${sub}
-      <div class="pick"><select data-act="pick" ${it.done ? 'disabled' : ''}><option value="">— kies een label —</option>${state.labelOptions.map(n => `<option ${n === it.pick ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    if (it.del) return `<div class="item del" data-idx="${idx}"><div class="head"><span class="name">${esc(gName(it.p))}</span>${contactLink(it)}<span class="badge err">wordt verwijderd bij Doorvoeren</span>${res}<button class="ghost mini" data-act="undel">Niet verwijderen</button></div>${sub}</div>`;
+    const rest = state.labelOptions.filter(n => !it.picks.includes(n));
+    return `<div class="item" data-idx="${idx}"><div class="head"><label><input type="checkbox" data-act="pickOn" ${it.pickOn ? 'checked' : ''} ${it.picks.length ? '' : 'disabled'}> <span class="name">${esc(gName(it.p))}</span></label>${contactLink(it)}${res}</div>${sub}
+      <div class="pick">${it.picks.map(n => `<span class="pchip">${esc(n)}<button data-act="unpick" data-l="${esc(n)}" aria-label="${esc(n)} weghalen" title="weghalen">×</button></span>`).join('')}
+      <select data-act="pick"><option value="">${it.picks.length ? '+ nog een label' : '— kies een label —'}</option>${rest.map(n => `<option>${esc(n)}</option>`).join('')}</select>
       ${it.suggest ? `<span class="badge">voorstel: ${esc(it.suggest)} (werkgever)</span>` : ''}
-      ${it.done ? '' : '<button class="ghost mini" data-act="none">Geen label nodig</button>'}</div></div>`;
+      <button class="ghost mini" data-act="none">Geen label nodig</button>
+      <button class="mini danger" data-act="del">Contact verwijderen</button></div></div>`;
   }
   const head = it.cat === 'ignored' ? `<span class="name">${esc(gName(it.p))}</span>`
     : `<label><input type="checkbox" data-act="all" ${it.changes.length && it.changes.every(c => c.on) ? 'checked' : ''} ${it.done ? 'disabled' : ''}> <span class="name">${esc(gName(it.p))}</span></label>`;
@@ -368,8 +379,8 @@ $('#list').addEventListener('change', e => {
   const a = t.dataset.act;
   if (a === 'chg') it.changes[+t.dataset.i].on = t.checked;
   if (a === 'all') it.changes.forEach(c => c.on = t.checked);
-  if (a === 'pickOn') { it.pickOn = t.checked && !!it.pick; }
-  if (a === 'pick') { it.pick = t.value; it.pickOn = !!it.pick; }
+  if (a === 'pickOn') { it.pickOn = t.checked && it.picks.length > 0; }
+  if (a === 'pick' && t.value) { if (!it.picks.includes(t.value)) it.picks.push(t.value); it.pickOn = true; }
   render();
 });
 $('#list').addEventListener('click', e => {
@@ -377,6 +388,9 @@ $('#list').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const it = itemOf(b); if (!it) return;
   const a = b.dataset.act;
+  if (a === 'unpick') { it.picks = it.picks.filter(n => n !== b.dataset.l); if (!it.picks.length) it.pickOn = false; render(); return; }
+  if (a === 'del') { it.del = true; it.pickOn = false; render(); return; }
+  if (a === 'undel') { it.del = false; render(); return; }
   if (a === 'ign') ignored[it.changes[+b.dataset.i].key] = it.orgN;
   if (a === 'unign') delete ignored[b.dataset.key];
   if (a === 'none') ignored[`${it.rn}|none`] = true;
@@ -386,7 +400,7 @@ $('#list').addEventListener('click', e => {
 function setAll(v) {
   visible().forEach(it => {
     if (it.done) return;
-    if (it.cat === 'none') it.pickOn = v && !!it.pick; else it.changes.forEach(c => c.on = v);
+    if (it.cat === 'none') it.pickOn = v && !it.del && it.picks.length > 0; else it.changes.forEach(c => c.on = v);
   });
   render();
 }
@@ -395,32 +409,41 @@ $('#selNone').addEventListener('click', () => setAll(false));
 $('#bulkSet').addEventListener('click', () => {
   const l = $('#bulkLabel').value; if (!l) { $('#bulkInfo').textContent = 'Kies eerst een label.'; return; }
   const vis = visible().filter(it => !it.done);
-  vis.forEach(it => { it.pick = l; it.pickOn = true; });
-  $('#bulkInfo').textContent = `“${l}” ingevuld en aangevinkt bij ${vis.length} contacten.`;
+  const vv = vis.filter(it => !it.del);
+  vv.forEach(it => { if (!it.picks.includes(l)) it.picks.push(l); it.pickOn = true; });
+  $('#bulkInfo').textContent = `“${l}” toegevoegd en aangevinkt bij ${vv.length} contacten.`;
   render();
 });
 
 /* ---------- doorvoeren ---------- */
 function plan() {
-  const add = new Map(), rem = new Map(); let people = 0;
+  const add = new Map(), rem = new Map(), dels = []; let people = 0;
   const put = (m, l, rn) => { const k = lc(l); if (!m.has(k)) m.set(k, { name: l.trim(), rns: new Set() }); m.get(k).rns.add(rn); };
   for (const it of state.items) {
     if (it.done) continue;
     let any = false;
-    if (it.cat === 'none') { if (it.pickOn && it.pick) { put(add, it.pick, it.rn); any = true; } }
+    if (it.cat === 'none') {
+      if (it.del) { dels.push(it); continue; }
+      if (it.pickOn && it.picks.length) { it.picks.forEach(l => put(add, l, it.rn)); any = true; }
+    }
     else if (it.cat !== 'ignored') for (const c of it.changes) if (c.on) { c.add.forEach(l => put(add, l, it.rn)); c.remove.forEach(l => put(rem, l, it.rn)); any = true; }
     if (any) people++;
   }
-  return { add, rem, people };
+  return { add, rem, people, dels };
 }
 function updateSummary() {
-  const { add, rem, people } = plan();
-  $('#summary').textContent = people ? `${people} contact(en) aangevinkt` : 'Niets aangevinkt';
-  $('#btnApply').disabled = !people;
+  const { people, dels } = plan();
+  const parts = [];
+  if (people) parts.push(`${people} contact(en) labels aanpassen`);
+  if (dels.length) parts.push(`${dels.length} contact(en) verwijderen`);
+  $('#summary').textContent = parts.length ? parts.join(' · ') : 'Niets aangevinkt';
+  $('#btnApply').disabled = !(people || dels.length);
 }
 $('#btnApply').addEventListener('click', async () => {
-  const { add, rem, people } = plan();
-  if (!confirm(`Je gaat de labels van ${people} contact(en) aanpassen. Er worden geen nieuwe labels gemaakt.\n\nTip: download eerst een back-up (stap 1). Doorgaan?`)) return;
+  const { add, rem, people, dels } = plan();
+  let msg = people ? `Je gaat de labels van ${people} contact(en) aanpassen. Er worden geen nieuwe labels gemaakt.\n\n` : '';
+  if (dels.length) msg += `LET OP: je gaat ${dels.length} contact(en) VERWIJDEREN uit Google Contacts:\n${dels.slice(0, 15).map(it => '• ' + gName(it.p)).join('\n')}${dels.length > 15 ? `\n…en nog ${dels.length - 15}` : ''}\n\nDe app downloadt eerst een bestand met alle gegevens van deze contacten, als reservekopie.\n\n`;
+  if (!confirm(msg + 'Tip: maak eerst ook een export van al je contacten in Google Contacts. Doorgaan?')) return;
   const touched = new Set(); for (const m of [add, rem]) for (const x of m.values()) x.rns.forEach(r => touched.add(r));
   $('#overlay').hidden = false; $('#progClose').hidden = true; $('#progTitle').textContent = 'Bezig met doorvoeren…';
   const txt = $('#progText'), bar = $('#progBar'); const failed = new Map();
@@ -443,10 +466,29 @@ $('#btnApply').addEventListener('click', async () => {
         await sleep(300);
       }
     }
+    if (dels.length) {
+      const rns = dels.map(it => it.rn), saved = [];
+      txt.textContent = 'Reservekopie maken van de te verwijderen contacten…';
+      for (let i = 0; i < rns.length; i += 200) {
+        const d = await api(`people:batchGet?personFields=names,nicknames,emailAddresses,phoneNumbers,addresses,organizations,birthdays,events,relations,urls,biographies,userDefined,memberships&${rns.slice(i, i + 200).map(r => 'resourceNames=' + encodeURIComponent(r)).join('&')}`);
+        (d.responses || []).forEach(x => x.person && saved.push(x.person));
+      }
+      download({ app: 'labelcontrole', versie: VERSION, verwijderd: saved }, 'verwijderde-contacten');
+      await sleep(800);
+      for (let i = 0; i < rns.length; i += 500) {
+        const chunk = rns.slice(i, i + 500);
+        txt.textContent = `Contacten verwijderen… (${Math.min(i + 500, rns.length)} van ${rns.length})`;
+        try {
+          await api('people:batchDeleteContacts', { method: 'POST', body: { resourceNames: chunk } });
+          chunk.forEach(r => { touched.add(r); state.byRes.delete(r); });
+          state.people = state.people.filter(p => state.byRes.has(p.resourceName));
+        } catch (err) { chunk.forEach(r => { touched.add(r); failed.set(r, err.message); }); }
+      }
+    }
     compute();
     for (const it of state.items) if (failed.has(it.rn)) it.result = { ok: false, msg: failed.get(it.rn) };
     $('#progTitle').textContent = 'Klaar';
-    txt.textContent = `${touched.size - failed.size} contact(en) bijgewerkt${failed.size ? `, ${failed.size} mislukt (zie de rode meldingen)` : ''}. Bijgewerkte contacten zijn uit de lijsten verdwenen.`;
+    txt.textContent = `${touched.size - failed.size} contact(en) bijgewerkt of verwijderd${failed.size ? `, ${failed.size} mislukt (zie de rode meldingen)` : ''}. Bijgewerkte contacten zijn uit de lijsten verdwenen.`;
   } catch (err) { $('#progTitle').textContent = 'Gestopt'; txt.textContent = err.message; }
   bar.style.width = '100%'; $('#progClose').hidden = false; render();
 });

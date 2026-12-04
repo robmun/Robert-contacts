@@ -1,6 +1,6 @@
 # LinkedIn → Google Contacts
 
-*Versie 26.12.3* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+*Versie 26.12.5* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
 Een webapp van één bestand. Hij vergelijkt je LinkedIn-connecties met je Google-contacten, en jij kiest per persoon (en per veld) wat er in Google Contacts wordt bijgewerkt of toegevoegd. Alles draait in je browser. De gegevens gaan alleen naar Google zelf.
 
@@ -89,7 +89,7 @@ Draai het af en toe opnieuw met een verse LinkedIn-export om nieuwe connecties e
 
 ## Wat de app wel en niet doet
 
-- De app **voegt alleen toe of werkt bij**. Hij verwijdert nooit contacten of gegevens. Een nieuwe functie vervangt wel de oude functie/werkgever bij dat contact. Andere velden, zoals telefoon, adres en notities, blijven onaangeraakt.
+- De app (LinkedIn-sync) **voegt alleen toe of werkt bij**. Hij verwijdert nooit contacten of gegevens; verwijderen kan alleen in de Labelcontrole, per contact en na bevestiging. Een nieuwe functie vervangt wel de oude functie/werkgever bij dat contact. Andere velden, zoals telefoon, adres en notities, blijven onaangeraakt.
 - De app **past nooit namen aan** in Google Contacts. Een naam als "Jeroen (vader Faas) Jansen" blijft dus precies zo staan.
 - Namen vergelijken: de volgorde van de woorden en tussenvoegsels (de, van, der…) tellen niet mee, dus "Willem Vries de" op LinkedIn = "Willem de Vries" in Google.
 - Koppelen gaat in deze volgorde: e-mailadres → LinkedIn-link → naam. Bij het vergelijken van namen maakt het niet uit of je hoofd- of kleine letters gebruikt (jeroen jansen = Jeroen Jansen), en ook accenten (é = e) tellen niet mee. Tekst tussen haakjes wordt genegeerd, net als titels zoals "MBA" of "Ir.". Twijfelt de app, dan beslist hij niets zelf; zo'n persoon komt onder Twijfelgevallen. Dat gebeurt bijvoorbeeld als twee LinkedIn-connecties dezelfde naam hebben.
@@ -132,16 +132,17 @@ Let op: My Maps accepteert maximaal 2000 punten per laag. Heb je er meer, export
 
 ## Labelcontrole (`labels.html`)
 
-Een derde pagina met twee taken. Zet `labels.html` naast de andere bestanden in je repo; hij gebruikt dezelfde Google-inlog. Je opent hem met de knop bovenaan elke pagina. De pagina maakt **nooit nieuwe labels** en verandert niets zonder jouw vinkje en klik op **Doorvoeren**.
+Een derde pagina met twee taken. Zet `labels.html` naast de andere bestanden in je repo; hij gebruikt dezelfde Google-inlog. Je opent hem met de knop bovenaan elke pagina. De pagina maakt **nooit nieuwe labels** en verandert niets zonder jouw vinkje en klik op **Doorvoeren**. Contacten verwijderen gebeurt alleen als jij dat per contact aangeeft.
 
 1. Klik **Inloggen en ophalen**, en daarna eerst **Back-up labels downloaden**.
-2. **Zonder label:** contacten die nog geen enkel label hebben. Kies per contact een **bestaand** label uit de keuzelijst. Werkt iemand volgens Google bij Oracle, NetSuite, Ordina of ServiceNow, dan staat dat label al klaar als voorstel, maar het is pas aangevinkt als jij het aanvinkt. Met **Zet bij alle getoonde** geef je alle contacten die je met de zoekbalk hebt gevonden in één keer hetzelfde label. **Geen label nodig** haalt iemand voortaan uit deze lijst.
+2. **Zonder label:** contacten die nog geen enkel label hebben. Kies per contact een of meer **bestaande** labels uit de keuzelijst; elk gekozen label verschijnt als groen bolletje, met × haal je het weer weg. Werkt iemand volgens Google bij Oracle, Oracle NetSuite, Ordina of ServiceNow, dan staat dat label al klaar als voorstel (bij Oracle NetSuite het NetSuite-label), maar het is pas aangevinkt als jij het aanvinkt. Met **Zet bij alle getoonde** geef je alle contacten die je met de zoekbalk hebt gevonden in één keer hetzelfde label. **Geen label nodig** haalt iemand voortaan uit deze lijst.
+   **Contact verwijderen** markeert iemand (rood) om te verwijderen; met **Niet verwijderen** draai je dat terug. Pas bij **Doorvoeren** wordt het contact echt uit Google Contacts verwijderd. Je krijgt dan eerst een melding met de namen, en de app downloadt automatisch een bestand `verwijderde-contacten-….json` met alle gegevens van die contacten. Bewaar dat bestand. Maak vooraf ook een export van al je contacten in Google Contacts (Google CSV).
 3. **Nieuwe werkgever:** alleen deze vier wissels, en alleen als de werkgever in Google Contacts niet meer bij dat bedrijf hoort:
 
    | Label | Wordt bij vertrek |
    |---|---|
    | Oracle | Ex Oracle |
-   | NetSuite | Ex NetSuite |
+   | Oracle NetSuite (of NetSuite) | Ex NetSuite |
    | Ordina | Ex Ordina |
    | ServiceNow | Ex ServiceNow |
 
