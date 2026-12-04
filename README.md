@@ -1,5 +1,7 @@
 # LinkedIn → Google Contacts
 
+*Versie 26.12.1* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+
 Een webapp van één bestand. Hij vergelijkt je LinkedIn-connecties met je Google-contacten, en jij kiest per persoon (en per veld) wat er in Google Contacts wordt bijgewerkt of toegevoegd. Alles draait in je browser. De gegevens gaan alleen naar Google zelf.
 
 Je doet de installatie hieronder één keer. Reken op zo'n 20 minuten.
@@ -12,13 +14,13 @@ Je doet de installatie hieronder één keer. Reken op zo'n 20 minuten.
    - Repository name: `linkedin-google-contacts`
    - Kies **Public**. GitHub Pages is alleen gratis voor openbare repo's. Het staat er alleen de code; er gaan geen contactgegevens mee.
    - Klik **Create repository**.
-2. Klik op de pagina van je nieuwe repo op **uploading an existing file**, sleep `index.html` en `README.md` erin en klik **Commit changes**.
+2. Klik op de pagina van je nieuwe repo op **uploading an existing file**, sleep `index.html`, `kaart.html`, `labels.html` en `README.md` erin en klik **Commit changes**.
 3. Ga naar **Settings → Pages**.
    - Source: **Deploy from a branch**
    - Branch: **main**, map **/ (root)** → **Save**
 4. Wacht 1–2 minuten en ververs de pagina. Bovenaan zie je dan het adres, bijvoorbeeld
-   `https://robertmunnichs.github.io/linkedin-google-contacts/`
-   Noteer het. Het deel `https://robertmunnichs.github.io` (zonder alles wat erachter komt) heb je straks nodig.
+   `https://robmun.github.io/linkedin-google-contacts/`
+   Noteer het. Het deel `https://robmun.github.io` (zonder alles wat erachter komt) heb je straks nodig.
 
 ## Deel 2 — Google Cloud instellen
 
@@ -33,7 +35,7 @@ Je doet de installatie hieronder één keer. Reken op zo'n 20 minuten.
 5. **Client-ID maken.** Ga naar **Clients** (of **Inloggegevens → + Inloggegevens maken → OAuth-client-ID**).
    - Toepassingstype: **Webapplicatie**
    - Naam: `GitHub Pages`
-   - **Geautoriseerde JavaScript-bronnen** → **+ URI toevoegen** → `https://robertmunnichs.github.io`
+   - **Geautoriseerde JavaScript-bronnen** → **+ URI toevoegen** → `https://robmun.github.io`
      (alleen dit deel, zonder `/linkedin-google-contacts/` en zonder schuine streep aan het eind)
    - Omleidings-URI's: leeg laten → **Maken**
 6. Kopieer de **Client-ID**. Die eindigt op `.apps.googleusercontent.com`. Het client-geheim (secret) heb je niet nodig.
@@ -45,6 +47,16 @@ Het kan tot 5 minuten duren voordat een nieuwe JavaScript-bron werkt. Krijg je `
 1. Ga in LinkedIn naar **Ik → Instellingen en privacy → Gegevensprivacy → Een kopie van je gegevens ophalen**.
 2. Kies de **eerste** optie: **Download larger data archive, including connections…** (bij "Want something in particular?" staat Connecties niet meer in de lijst). Klik **Request archive**.
 3. Na een paar minuten tot een dag krijg je een mail (vaak eerst een snelle mail met een deel, later de rest). Download de zip en pak hem uit. Je hebt alleen het bestand `Connections.csv` nodig; zit het nog niet in de eerste zip, wacht dan op de tweede mail.
+
+### Let op: wijziging bij LinkedIn (december 2026)
+
+Sinds december 2026 zitten in de LinkedIn-export **geen functies, werkgevers en e-mailadressen** van je connecties meer. In `Connections.csv` staan alleen nog naam, profiellink en de datum waarop je verbonden raakte.
+
+Wat dat betekent voor de app:
+- **Werkt nog:** connecties koppelen aan je Google-contacten (op naam en LinkedIn-link), de **LinkedIn-link** toevoegen, **nieuwe connecties** als contact aanmaken (alleen naam en link), je onthouden keuzes en de contactenkaart.
+- **Werkt niet meer met nieuwe exports:** voorstellen voor een nieuwe functie of werkgever, en voor e-mailadressen van connecties. Die kolommen zijn leeg; de app slaat ze over.
+- **Bewaar je laatste oude export** (die van vóór december 2026, met functies en werkgevers). Die kun je nog gebruiken om functies bij te werken, al raken de gegevens daarin langzaam verouderd.
+- De "Member Data Portability API" waar LinkedIn naar verwijst, geeft naar verwachting dezelfde gegevens als de download. Actuele functies en contactgegevens zie je alleen nog door zelf iemands profiel te bekijken.
 
 ## Gebruiken
 
@@ -73,7 +85,7 @@ De app onthoudt precies de waarde die je afwees. Wijs je "Manager @ Bol" af en w
 
 Deze keuzes worden in je browser bewaard. Klik na een sessie op **Keuzes opslaan als bestand** en bewaar dat bestand (bijvoorbeeld in Google Drive). Heb je je browsergegevens gewist of gebruik je een andere computer, dan zet **Keuzes laden uit bestand** alles terug.
 
-Draai het elk kwartaal opnieuw met een verse LinkedIn-export. Contacten die je al hebt bijgewerkt komen dan onder **Up-to-date**.
+Draai het af en toe opnieuw met een verse LinkedIn-export om nieuwe connecties en LinkedIn-links bij te houden. Contacten die je al hebt bijgewerkt komen dan onder **Up-to-date**. Functies en werkgevers worden met exports van na december 2026 niet meer bijgewerkt (zie hierboven).
 
 ## Wat de app wel en niet doet
 
@@ -107,3 +119,31 @@ Een tweede pagina die al je Google-contacten met een adres op een kaart zet. Zet
 - Zoek op naam, bedrijf, straat of plaats, of filter op een **label** (bijvoorbeeld "Bussum").
 - Adressen die niet gevonden werden staan onder de zoekbalk, met een link om ze in Google Contacts te verbeteren.
 - De kaart leest alleen; hij verandert niets in je contacten.
+
+### In Google Maps (via Google My Maps)
+
+1. Filter eventueel eerst (bijvoorbeeld op een label) en klik **Exporteren voor Google My Maps**. Je krijgt een `.kml`-bestand met precies de contacten die op dat moment op de kaart staan.
+2. Ga op je computer naar https://mymaps.google.com → **Nieuwe kaart maken** → bij "Laag zonder titel" op **Importeren** → kies het `.kml`-bestand.
+3. Geef de kaart een naam. Je ziet hem daarna ook in de **Google Maps-app** op je telefoon: **Opgeslagen → Kaarten**.
+
+Let op: My Maps accepteert maximaal 2000 punten per laag. Heb je er meer, exporteer dan in delen (bijvoorbeeld per label) en importeer elk bestand in een eigen laag. Het is een momentopname: nieuwe of gewijzigde adressen komen er pas in als je opnieuw exporteert en importeert. De My Maps-kaart staat in je eigen Google Drive en is privé, tenzij je hem zelf deelt.
+
+---
+
+## Labelcontrole (`labels.html`)
+
+Een derde pagina die controleert of je labels in Google Contacts nog kloppen met de werkgever, en die contacten zonder label helpt er een te geven. Zet `labels.html` naast de andere bestanden in je repo; hij gebruikt dezelfde Google-inlog. Je opent hem via de link bovenaan de app.
+
+1. Klik **Inloggen en ophalen**, en daarna eerst **Back-up labels downloaden**.
+2. **Labelregels:** per regel welk label bij welk bedrijf hoort (bijvoorbeeld label *Oracle* → bedrijf *Oracle, Oracle NetSuite*) en welk label iemand krijgt die vertrekt (*ex-Oracle*). De eerste keer stelt de app zelf regels voor, voor labels die op een bedrijfsnaam lijken. Labels zonder regel, zoals "Bob" of "Bussum", worden niet gecontroleerd.
+3. **Voorstellen**, in tabbladen:
+   - **Vertrokken:** iemand heeft het label Oracle, maar werkt volgens Google ergens anders. Voorstel: *Oracle* eraf (rood), *ex-Oracle* erbij (groen). Heeft de nieuwe werkgever ook een labelregel, dan wordt dat label ook voorgesteld.
+   - **Label ontbreekt:** iemand werkt volgens Google bij een bedrijf met een labelregel, maar heeft dat label niet. Komt iemand terug, dan gaat *ex-Oracle* eraf en *Oracle* erbij.
+   - **Zonder label:** contacten die nog geen enkel label hebben. Kies of typ per contact een label (een nieuw label wordt bij het doorvoeren aangemaakt). Een voorstel op basis van de werkgever staat al ingevuld. Met **Zet bij alle getoonde** geef je alle contacten die je via de zoekbalk hebt gefilterd in één keer hetzelfde label. Met **Geen label nodig** verdwijnt iemand voortaan uit deze lijst.
+   - **Controleren:** iemand heeft een bedrijfslabel maar geen werkgever in Google. Beslis zelf, of vul de werkgever in Google aan.
+   - **Genegeerd:** wat je op **Niet meer voorstellen** hebt gezet. Verandert de werkgever in Google, dan komt het voorstel terug.
+4. Niets is vooraf aangevinkt. Klik **Doorvoeren** om het aangevinkte uit te voeren.
+
+De controle kijkt naar de **werkgever zoals die in Google Contacts staat**. Daardoor werkt hij ook nu LinkedIn geen werkgevers meer levert: werk de werkgevers bij (met de hoofdapp en je oude export, of zelf in Google) en de labelcontrole stelt daarna de labelwijzigingen voor.
+
+Regels en keuzes staan in je browser. Sla ze op met **Regels en keuzes opslaan als bestand** en laad ze in een andere browser met **Laden uit bestand**.

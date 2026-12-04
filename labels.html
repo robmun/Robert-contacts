@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Labelcontrole</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#667085;--line:#e3e6ea;--acc:#0a66c2;--acc2:#e8f1fb;--ok:#127a3a;--okbg:#e6f4ea;--warn:#9a5b00;--warnbg:#fff4e0;--err:#b42318;--errbg:#fdecea}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--fg:#e8eaed;--mut:#9aa3ae;--line:#2e343d;--acc:#5aa9f5;--acc2:#1c2c3f;--ok:#6fd08f;--okbg:#17301f;--warn:#f0b35a;--warnbg:#33260f;--err:#ff8a80;--errbg:#3a1a18}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{max-width:1100px;margin:0 auto;padding:28px 16px 8px}
+h1{margin:0 0 4px;font-size:30px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+h1 .ver{font-size:14px;font-weight:400;color:var(--mut)}
+header p{margin:4px 0 0;color:var(--mut)}
+header a{color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:8px 16px 170px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}
+h2{margin:0 0 12px;font-size:21px;display:flex;align-items:center;gap:10px}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-size:16px}
+input[type=text],input[type=search],select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input[type=checkbox]{width:19px;height:19px;vertical-align:-3px;accent-color:var(--acc)}
+button{font:inherit;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc)}
+button.mini{font-size:14px;padding:2px 8px}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.status{color:var(--mut);font-size:15px}
+.status.ok{color:var(--ok)}.status.err{color:var(--err)}
+.hint{font-size:15px;color:var(--mut);margin:0 0 10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tab{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.tab.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+.tab .c{opacity:.7;margin-left:4px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.toolbar input[type=search]{flex:1;min-width:200px}
+.item{border-top:1px solid var(--line);padding:12px 2px}
+.item:first-child{border-top:0}
+.item.done{opacity:.65}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.name{font-weight:600}
+.head a{font-size:15px;color:var(--acc)}
+.sub{font-size:15px;color:var(--mut);margin:3px 0 0 27px}
+.chip{display:inline-block;font-size:14px;border-radius:999px;padding:0 9px;margin:2px 4px 2px 0;background:var(--acc2);color:var(--acc)}
+.badge{font-size:14px;border-radius:999px;padding:1px 8px;background:var(--acc2);color:var(--acc)}
+.badge.ok{background:var(--okbg);color:var(--ok)}.badge.err{background:var(--errbg);color:var(--err)}.badge.warn{background:var(--warnbg);color:var(--warn)}
+ul.changes{list-style:none;margin:6px 0 0 27px;padding:0}
+ul.changes li{margin:8px 0}
+.lab{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 0 27px;font-size:16px}
+.lab .tag{color:var(--mut);font-size:14px;margin-right:4px}
+.old{color:var(--err);background:var(--errbg);padding:1px 7px;border-radius:5px}
+.new{color:var(--ok);background:var(--okbg);font-weight:600;padding:1px 7px;border-radius:5px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 0 27px}
+.pick input[type=text]{width:260px;max-width:100%}
+table.rules{width:100%;border-collapse:collapse;font-size:16px}
+table.rules th{text-align:left;font-size:14px;color:var(--mut);font-weight:600;padding:4px 6px}
+table.rules td{padding:4px 6px;vertical-align:top}
+table.rules input{width:100%}
+.more{margin-top:10px}
+.empty{color:var(--mut);padding:16px 2px}
+.applybar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px}
+.applybar .in{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+.overlay .box{background:var(--card);border-radius:12px;padding:20px;width:min(480px,100%)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:12px 0}
+.bar div{height:100%;width:0;background:var(--acc)}
+@media(max-width:700px){table.rules thead{display:none}table.rules tr{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}table.rules td{padding:0}table.rules td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mut)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Labelcontrole <span class="ver">versie 26.12.1</span></h1>
+  <p><a href="./">← LinkedIn → Google Contacts</a> · <a href="kaart.html">Contactenkaart</a></p>
+  <p>Controleert of je labels nog kloppen met de werkgever in Google Contacts, en helpt contacten zonder label er een te geven. Er verandert niets zonder jouw vinkje en klik op Doorvoeren.</p>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="num">1</span> Contacten en labels ophalen</h2>
+    <div class="row">
+      <button id="btnFetch">Inloggen en ophalen</button>
+      <button id="btnBackup" class="ghost" disabled>Back-up labels downloaden</button>
+      <span id="gStatus" class="status"></span>
+    </div>
+  </section>
+
+  <section class="card" id="rulesCard" hidden>
+    <h2><span class="num">2</span> Labelregels</h2>
+    <p class="hint">Welk label hoort bij welk bedrijf, en welk label krijgt iemand die daar vertrekt. De app heeft regels voorgesteld voor labels die op een bedrijfsnaam lijken. Pas ze gerust aan; meerdere bedrijfsnamen scheid je met een komma. Labels zonder regel (zoals "Bob" of "Bussum") worden niet gecontroleerd.</p>
+    <table class="rules"><thead><tr><th>Label</th><th>Hoort bij bedrijf(en)</th><th>Label bij vertrek</th><th></th></tr></thead><tbody id="rules"></tbody></table>
+    <div class="row" style="margin-top:10px">
+      <button class="ghost" id="addRule">+ Regel toevoegen</button>
+      <button class="ghost" id="suggestRules">Regels opnieuw voorstellen</button>
+      <button class="ghost" id="saveFile">Regels en keuzes opslaan als bestand</button>
+      <label class="status" style="cursor:pointer;color:var(--acc);text-decoration:underline">Laden uit bestand<input type="file" id="loadFile" accept=".json" hidden></label>
+      <span id="ruleInfo" class="status"></span>
+    </div>
+  </section>
+
+  <section class="card" id="results" hidden>
+    <h2><span class="num">3</span> Voorstellen</h2>
+    <div class="tabs" id="tabs"></div>
+    <p class="hint" id="tabHint"></p>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Zoek op naam, bedrijf, e-mail of label">
+      <label class="status" id="onlyOrgWrap"><input type="checkbox" id="onlyOrg"> alleen met werkgever</label>
+      <button class="ghost" id="selAll">Alles aanvinken</button>
+      <button class="ghost" id="selNone">Niets aanvinken</button>
+    </div>
+    <div class="toolbar" id="bulk">
+      <input type="text" id="bulkLabel" list="labelList" placeholder="Label voor alle getoonde contacten">
+      <button class="ghost" id="bulkSet">Zet bij alle getoonde</button>
+      <span id="bulkInfo" class="status"></span>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+<datalist id="labelList"></datalist>
+
+<div class="applybar" id="applyBar" hidden>
+  <div class="in"><span id="summary" class="status"></span><button id="btnApply" disabled>Doorvoeren</button></div>
+</div>
+<div class="overlay" id="overlay" hidden>
+  <div class="box"><b id="progTitle">Bezig…</b><div class="bar"><div id="progBar"></div></div><div id="progText" class="status"></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="progClose" hidden>Sluiten</button></div></div>
+</div>
+
+<script>
+{
+'use strict';
+const VERSION = '26.12.1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const PAGE = 100;
+
+/* ---------- Google-inlog ---------- */
+const DEFAULT_CLIENT_ID = '21208591537-p1ks36o6n09i6pik7m2nua7mtg10u2ru.apps.googleusercontent.com';
+const validId = v => /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test((v || '').trim());
+let CLIENT_ID = DEFAULT_CLIENT_ID;
+try { const s = localStorage.getItem('li2g.clientId'); if (validId(s)) CLIENT_ID = s.trim(); } catch (e) {}
+const SCOPE = 'https://www.googleapis.com/auth/contacts';
+const API = 'https://people.googleapis.com/v1/';
+let token = null, tokenExp = 0, tokenClient = null, pending = null;
+function getToken() {
+  if (token && Date.now() < tokenExp - 60000) return Promise.resolve(token);
+  if (!window.google?.accounts?.oauth2) return Promise.reject(new Error('Het Google-inlogscript is nog niet geladen. Wacht een paar seconden en probeer opnieuw.'));
+  if (!tokenClient) tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID, scope: SCOPE,
+    callback: r => { const p = pending; pending = null; if (!p) return;
+      if (r.error) return p.rej(new Error('Inloggen mislukt: ' + r.error));
+      if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return p.rej(new Error('Je hebt geen toegang tot je contacten gegeven.'));
+      token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; p.res(token); },
+    error_callback: e => { const p = pending; pending = null; p && p.rej(new Error(e.type === 'popup_closed' ? 'Inlogvenster gesloten.' : 'Inloggen mislukt (' + e.type + '). Staat je pop-upblokkering uit?')); }
+  });
+  return new Promise((res, rej) => { pending = { res, rej }; tokenClient.requestAccessToken({ prompt: '' }); });
+}
+async function api(path, opts = {}, attempt = 0) {
+  const t = await getToken();
+  const r = await fetch(API + path, { method: opts.method || 'GET',
+    headers: { Authorization: 'Bearer ' + t, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined });
+  if ((r.status === 429 || r.status >= 500) && attempt < 4) { await sleep([5, 15, 30, 60][attempt] * 1000); return api(path, opts, attempt + 1); }
+  if (r.status === 401 && attempt < 1) { token = null; return api(path, opts, attempt + 1); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error?.message || 'HTTP ' + r.status);
+  return d;
+}
+
+/* ---------- tekst vergelijken (zelfde regels als de hoofdapp) ---------- */
+const LEGAL = new Set(['bv','b','v','nv','n','inc','ltd','llc','gmbh','ag','sa','bvba','plc','corp','co','group','the']);
+const words = s => (s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+const normText = s => words(s).join(' ');
+function sameCompany(a, b) {
+  const x = words(a).filter(t => !LEGAL.has(t)).join(' '), y = words(b).filter(t => !LEGAL.has(t)).join(' ');
+  if (!x || !y) return false;
+  return x === y || (x.length > 3 && y.includes(x)) || (y.length > 3 && x.includes(y));
+}
+const lc = s => (s || '').trim().toLowerCase();
+const gName = p => p.names?.[0]?.displayName || [p.names?.[0]?.givenName, p.names?.[0]?.familyName].filter(Boolean).join(' ') || p.emailAddresses?.[0]?.value || '(zonder naam)';
+const primaryOrg = p => { const o = p.organizations || []; return o.find(x => x.metadata?.primary) || o.find(x => x.current) || o[0] || null; };
+const isExName = n => /^ex[\s-]/i.test(n || '');
+
+/* ---------- opslag ---------- */
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch (e) { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let rules = load('li2g.labelRules', null);   // [{label, companies:[], ex}]
+let ignored = load('li2g.labelIgnored', {}); // key -> genegeerde waarde
+const saveRules = () => store('li2g.labelRules', rules);
+const saveIgnored = () => store('li2g.labelIgnored', ignored);
+
+const state = { people: [], byRes: new Map(), groups: new Map(), byName: new Map(), items: [], tab: 'left', q: '', shown: PAGE };
+
+/* ---------- ophalen ---------- */
+async function fetchAll(st) {
+  const people = []; let pt = '';
+  do {
+    st.textContent = `Contacten ophalen… (${people.length})`;
+    const d = await api(`people/me/connections?personFields=names,organizations,memberships,emailAddresses&pageSize=1000${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
+    people.push(...(d.connections || [])); pt = d.nextPageToken;
+  } while (pt);
+  const g = await api('contactGroups?pageSize=1000&groupFields=name,groupType,memberCount');
+  state.groups = new Map((g.contactGroups || []).filter(x => x.groupType === 'USER_CONTACT_GROUP').map(x => [x.resourceName, { rn: x.resourceName, name: x.formattedName || x.name, count: x.memberCount || 0 }]));
+  state.byName = new Map([...state.groups.values()].map(x => [lc(x.name), x]));
+  state.people = people; state.byRes = new Map(people.map(p => [p.resourceName, p]));
+  $('#labelList').innerHTML = [...state.groups.values()].sort((a, b) => a.name.localeCompare(b.name)).map(x => `<option value="${esc(x.name)}">`).join('');
+}
+const labelsOf = p => (p.memberships || []).map(m => state.groups.get(m.contactGroupMembership?.contactGroupResourceName)?.name).filter(Boolean);
+
+$('#btnFetch').addEventListener('click', async () => {
+  const st = $('#gStatus'); $('#btnFetch').disabled = true;
+  try {
+    st.className = 'status'; st.textContent = 'Inloggen…';
+    await getToken(); await fetchAll(st);
+    if (!rules) { rules = suggestRules(); saveRules(); }
+    const unl = state.people.filter(p => !labelsOf(p).length).length;
+    st.className = 'status ok';
+    st.textContent = `${state.people.length} contacten en ${state.groups.size} labels opgehaald. ${unl} contacten hebben nog geen label.`;
+    $('#btnBackup').disabled = false; $('#rulesCard').hidden = false; $('#results').hidden = false; $('#applyBar').hidden = false;
+    renderRules(); compute(); pickTab(); render();
+  } catch (e) { st.className = 'status err'; st.textContent = e.message; }
+  $('#btnFetch').disabled = false;
+});
+$('#btnBackup').addEventListener('click', () => {
+  const data = { app: 'labelcontrole', versie: VERSION, opgeslagen: new Date().toISOString(),
+    labels: [...state.groups.values()], contacten: state.people.map(p => ({ resourceName: p.resourceName, naam: gName(p), labels: labelsOf(p) })) };
+  download(data, 'labels-backup');
+});
+function download(obj, base) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' }));
+  const d = new Date(); a.download = `${base}-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- regels ---------- */
+function exNameFor(label) {
+  const hit = [...state.groups.values()].find(g => isExName(g.name) && sameCompany(g.name.replace(/^ex[\s-]+/i, ''), label) && normText(g.name.replace(/^ex[\s-]+/i, '')) === normText(label));
+  return hit ? hit.name : 'ex-' + label;
+}
+function suggestRules() {
+  const out = [];
+  for (const g of state.groups.values()) {
+    if (isExName(g.name)) continue;
+    let n = 0;
+    for (const p of state.people) if ((p.memberships || []).some(m => m.contactGroupMembership?.contactGroupResourceName === g.rn) && sameCompany(g.name, primaryOrg(p)?.name)) n++;
+    if (n >= 2) out.push({ label: g.name, companies: [g.name], ex: exNameFor(g.name) });
+  }
+  return out.sort((a, b) => a.label.localeCompare(b.label));
+}
+function renderRules() {
+  $('#rules').innerHTML = rules.length ? rules.map((r, i) => `<tr>
+    <td data-l="Label"><input type="text" list="labelList" data-r="${i}" data-f="label" value="${esc(r.label)}"></td>
+    <td data-l="Hoort bij bedrijf(en)"><input type="text" data-r="${i}" data-f="companies" value="${esc(r.companies.join(', '))}"></td>
+    <td data-l="Label bij vertrek"><input type="text" list="labelList" data-r="${i}" data-f="ex" value="${esc(r.ex)}"></td>
+    <td><button class="ghost mini" data-del="${i}">Verwijderen</button></td></tr>`).join('')
+    : '<tr><td colspan="4" class="status">Nog geen regels. Klik op "Regel toevoegen".</td></tr>';
+  $('#ruleInfo').textContent = `${rules.length} ${rules.length === 1 ? 'regel' : 'regels'}`;
+}
+let ruleTimer = null;
+$('#rules').addEventListener('input', e => {
+  const t = e.target, r = rules[+t.dataset.r]; if (!r) return;
+  if (t.dataset.f === 'companies') r.companies = t.value.split(',').map(s => s.trim()).filter(Boolean);
+  else r[t.dataset.f] = t.value.trim();
+  if (t.dataset.f === 'label' && !t.dataset.exTouched) {
+    const exIn = $(`input[data-r="${t.dataset.r}"][data-f="ex"]`);
+    if (exIn && !exIn.dataset.touched) { r.ex = r.label ? exNameFor(r.label) : ''; exIn.value = r.ex; }
+    const coIn = $(`input[data-r="${t.dataset.r}"][data-f="companies"]`);
+    if (coIn && !coIn.dataset.touched && r.companies.length <= 1) { r.companies = r.label ? [r.label] : []; coIn.value = r.label; }
+  }
+  if (t.dataset.f !== 'label') t.dataset.touched = '1';
+  saveRules(); clearTimeout(ruleTimer); ruleTimer = setTimeout(() => { compute(); render(); }, 400);
+});
+$('#rules').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  rules.splice(+b.dataset.del, 1); saveRules(); renderRules(); compute(); render();
+});
+$('#addRule').addEventListener('click', () => { rules.push({ label: '', companies: [], ex: '' }); saveRules(); renderRules(); $(`input[data-r="${rules.length - 1}"][data-f="label"]`)?.focus(); });
+$('#suggestRules').addEventListener('click', () => {
+  const have = new Set(rules.map(r => lc(r.label)));
+  const add = suggestRules().filter(r => !have.has(lc(r.label)));
+  rules.push(...add); saveRules(); renderRules(); compute(); render();
+  $('#ruleInfo').textContent += add.length ? ` · ${add.length} nieuw voorgesteld` : ' · geen nieuwe voorstellen';
+});
+$('#saveFile').addEventListener('click', () => download({ app: 'labelcontrole', versie: VERSION, rules, ignored }, 'labelregels'));
+$('#loadFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (!Array.isArray(d.rules)) throw new Error();
+      rules = d.rules.map(r => ({ label: String(r.label || ''), companies: (r.companies || []).map(String), ex: String(r.ex || '') }));
+      ignored = { ...ignored, ...(d.ignored || {}) };
+      saveRules(); saveIgnored(); renderRules(); if (state.people.length) { compute(); render(); }
+      $('#ruleInfo').textContent += ' · bestand geladen';
+    } catch (err) { $('#ruleInfo').textContent = 'Dit is geen geldig regelbestand.'; }
+    e.target.value = '';
+  };
+  rd.readAsText(f);
+});
+
+/* ---------- voorstellen berekenen ---------- */
+// Een wijziging = { key, kind, remove:[labelnamen], add:[labelnamen], why, on }
+function compute() {
+  const active = rules.filter(r => r.label && r.companies.length);
+  const prevOn = new Map(state.items.flatMap(it => it.changes.map(c => [c.key, c.on])));
+  const prevPick = new Map(state.items.filter(it => it.cat === 'none').map(it => [it.rn, { v: it.pick, on: it.pickOn }]));
+  state.items = state.people.map(p => {
+    const labels = labelsOf(p), has = new Set(labels.map(lc));
+    const org = primaryOrg(p)?.name || '', orgN = normText(org);
+    const changes = [];
+    for (const r of active) {
+      const inL = has.has(lc(r.label)), inEx = r.ex && has.has(lc(r.ex));
+      const match = !!org && r.companies.some(c => sameCompany(c, org));
+      if (inL && !match) changes.push({ kind: org ? 'left' : 'check', remove: [r.label], add: inEx || !r.ex ? [] : [r.ex],
+        why: org ? `werkt volgens Google nu bij ${org}` : 'geen werkgever in Google', base: r.label });
+      if (match && !inL) changes.push({ kind: 'join', remove: inEx ? [r.ex] : [], add: [r.label],
+        why: inEx ? `werkt weer bij ${org}` : `werkt bij ${org}`, base: r.label });
+    }
+    changes.forEach(c => { c.key = `${p.resourceName}|${c.kind === 'join' ? 'join' : 'leave'}|${lc(c.base)}`; c.on = prevOn.get(c.key) || false; });
+    const live = changes.filter(c => ignored[c.key] !== orgN);
+    const ign = changes.filter(c => ignored[c.key] === orgN);
+    let cat = live.some(c => c.kind === 'left') ? 'left' : live.some(c => c.kind === 'check') ? 'check' : live.length && labels.length ? 'join' : null;
+    const it = { rn: p.resourceName, p, labels, org, orgN, changes: live, ign, cat, done: false };
+    if (!labels.length) {
+      const pp = prevPick.get(p.resourceName);
+      const sug = active.find(r => org && r.companies.some(c => sameCompany(c, org)));
+      it.suggest = sug ? sug.label : '';
+      it.pick = pp ? pp.v : it.suggest; it.pickOn = pp ? pp.on : false;
+      it.changes = []; it.ign = [];
+      it.cat = ignored[`${p.resourceName}|none`] ? 'ignored' : 'none';
+    } else if (!cat) it.cat = ign.length ? 'ignored' : null;
+    return it;
+  }).filter(it => it.cat);
+}
+
+/* ---------- tonen ---------- */
+const TABS = {
+  left: ['Vertrokken', 'Contacten met een bedrijfslabel die volgens Google ergens anders werken. Vink aan om het label te vervangen door het vertreklabel.'],
+  join: ['Label ontbreekt', 'Contacten die volgens Google bij een bedrijf met een labelregel werken, maar dat label nog niet hebben.'],
+  none: ['Zonder label', 'Contacten zonder enkel label. Kies of typ per contact een label (bestaand of nieuw). Een voorstel op basis van de werkgever staat al ingevuld, maar is pas aangevinkt als jij het aanvinkt.'],
+  check: ['Controleren', 'Contacten met een bedrijfslabel maar zonder werkgever in Google. De app weet niet of ze vertrokken zijn: beslis zelf, of vul de werkgever aan in Google.'],
+  ignored: ['Genegeerd', 'Voorstellen waarvan je hebt gezegd: niet meer voorstellen. Verandert de werkgever in Google, dan komt het voorstel terug.']
+};
+function matches(it) {
+  if ($('#onlyOrg').checked && state.tab === 'none' && !it.org) return false;
+  if (!state.q) return true;
+  const hay = normText([gName(it.p), it.org, ...(it.p.emailAddresses || []).map(e => e.value), ...it.labels].join(' '));
+  return normText(state.q).split(' ').every(w => hay.includes(w));
+}
+const visible = () => state.items.filter(it => it.cat === state.tab && matches(it));
+function pickTab() { if (!state.items.some(i => i.cat === state.tab)) state.tab = Object.keys(TABS).find(t => state.items.some(i => i.cat === t)) || 'left'; }
+function render() {
+  const n = {}; Object.keys(TABS).forEach(k => n[k] = 0); state.items.forEach(it => n[it.cat]++);
+  $('#tabs').innerHTML = Object.entries(TABS).map(([k, [l]]) => `<button class="tab ${k === state.tab ? 'on' : ''}" data-tab="${k}">${l}<span class="c">${n[k]}</span></button>`).join('');
+  $('#tabHint').textContent = TABS[state.tab][1];
+  $('#bulk').hidden = $('#onlyOrgWrap').hidden = state.tab !== 'none';
+  $('#selAll').hidden = $('#selNone').hidden = state.tab === 'ignored';
+  const list = visible();
+  $('#list').innerHTML = list.length ? list.slice(0, state.shown).map(rowHtml).join('') +
+    (list.length > state.shown ? `<button class="ghost more" id="more">Toon meer (nog ${list.length - state.shown})</button>` : '')
+    : '<div class="empty">Niets in deze lijst.</div>';
+  updateSummary();
+}
+const chips = ls => ls.length ? ls.map(l => `<span class="chip">${esc(l)}</span>`).join('') : '<span class="status">geen labels</span>';
+const contactLink = it => `<a href="https://contacts.google.com/person/${esc(it.rn.split('/')[1])}" target="_blank" rel="noopener">Google Contacts ↗</a>`;
+function changeHtml(it, c, i, ignoredRow) {
+  const parts = c.remove.map(l => `<span><span class="tag">eraf</span><span class="old">${esc(l)}</span></span>`)
+    .concat(c.add.map(l => `<span><span class="tag">erbij</span><span class="new">${esc(l)}</span>${state.byName.has(lc(l)) ? '' : ' <span class="badge warn">nieuw label</span>'}</span>`));
+  const btn = it.done ? '' : ignoredRow
+    ? `<button class="ghost mini" data-act="unign" data-key="${esc(c.key)}">Terugzetten</button>`
+    : `<button class="ghost mini" data-act="ign" data-i="${i}">Niet meer voorstellen</button>`;
+  const cb = ignoredRow ? '' : `<input type="checkbox" data-act="chg" data-i="${i}" ${c.on ? 'checked' : ''} ${it.done ? 'disabled' : ''}> `;
+  return `<li><label>${cb}<b>${c.kind === 'join' ? 'Label toevoegen' : 'Vertrokken'}</b> <span class="status">(${esc(c.why)})</span></label> ${btn}<div class="lab">${parts.join('')}</div></li>`;
+}
+function rowHtml(it) {
+  const idx = state.items.indexOf(it);
+  const res = it.result ? (it.result.ok ? `<span class="badge ok">✓ ${esc(it.result.msg)}</span>` : `<span class="badge err">Fout: ${esc(it.result.msg)}</span>`) : '';
+  const sub = `<div class="sub">${esc(it.org || 'geen werkgever')}${it.p.emailAddresses?.[0] ? ' · ' + esc(it.p.emailAddresses[0].value) : ''}</div><div class="sub">${chips(it.labels)}</div>`;
+  if (it.cat === 'none' || (it.cat === 'ignored' && !it.labels.length)) {
+    if (it.cat === 'ignored') return `<div class="item" data-idx="${idx}"><div class="head"><span class="name">${esc(gName(it.p))}</span>${contactLink(it)}<span class="badge warn">geen label nodig</span><button class="ghost mini" data-act="unnone">Terugzetten</button></div>${sub}</div>`;
+    return `<div class="item ${it.done ? 'done' : ''}" data-idx="${idx}"><div class="head"><label><input type="checkbox" data-act="pickOn" ${it.pickOn ? 'checked' : ''} ${it.done ? 'disabled' : ''}> <span class="name">${esc(gName(it.p))}</span></label>${contactLink(it)}${res}</div>${sub}
+      <div class="pick"><input type="text" list="labelList" data-act="pick" value="${esc(it.pick)}" placeholder="Kies of typ een label" ${it.done ? 'disabled' : ''}>
+      ${it.suggest ? `<span class="badge">voorstel: ${esc(it.suggest)} (werkgever)</span>` : ''}
+      ${it.pick && !state.byName.has(lc(it.pick)) ? '<span class="badge warn">nieuw label</span>' : ''}
+      ${it.done ? '' : '<button class="ghost mini" data-act="none">Geen label nodig</button>'}</div></div>`;
+  }
+  const head = it.cat === 'ignored' ? `<span class="name">${esc(gName(it.p))}</span>`
+    : `<label><input type="checkbox" data-act="all" ${it.changes.length && it.changes.every(c => c.on) ? 'checked' : ''} ${it.done ? 'disabled' : ''}> <span class="name">${esc(gName(it.p))}</span></label>`;
+  return `<div class="item ${it.done ? 'done' : ''}" data-idx="${idx}"><div class="head">${head}${contactLink(it)}${res}</div>${sub}
+    <ul class="changes">${it.cat === 'ignored' ? '' : it.changes.map((c, i) => changeHtml(it, c, i, false)).join('')}${it.done ? '' : it.ign.map(c => changeHtml(it, c, 0, true)).join('')}</ul></div>`;
+}
+
+/* ---------- interactie ---------- */
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { state.tab = b.dataset.tab; state.shown = PAGE; render(); } });
+$('#q').addEventListener('input', e => { state.q = e.target.value; state.shown = PAGE; render(); });
+$('#onlyOrg').addEventListener('change', () => { state.shown = PAGE; render(); });
+const itemOf = el => state.items[+el.closest('[data-idx]')?.dataset.idx];
+$('#list').addEventListener('change', e => {
+  const t = e.target, it = itemOf(t); if (!it) return;
+  const a = t.dataset.act;
+  if (a === 'chg') it.changes[+t.dataset.i].on = t.checked;
+  if (a === 'all') it.changes.forEach(c => c.on = t.checked);
+  if (a === 'pickOn') { it.pickOn = t.checked && !!it.pick; }
+  if (a === 'pick') { it.pick = t.value.trim(); it.pickOn = !!it.pick; }
+  render();
+});
+$('#list').addEventListener('click', e => {
+  if (e.target.id === 'more') { state.shown += PAGE; render(); return; }
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const it = itemOf(b); if (!it) return;
+  const a = b.dataset.act;
+  if (a === 'ign') ignored[it.changes[+b.dataset.i].key] = it.orgN;
+  if (a === 'unign') delete ignored[b.dataset.key];
+  if (a === 'none') ignored[`${it.rn}|none`] = true;
+  if (a === 'unnone') delete ignored[`${it.rn}|none`];
+  saveIgnored(); compute(); render();
+});
+function setAll(v) {
+  visible().forEach(it => {
+    if (it.done) return;
+    if (it.cat === 'none') it.pickOn = v && !!it.pick; else it.changes.forEach(c => c.on = v);
+  });
+  render();
+}
+$('#selAll').addEventListener('click', () => setAll(true));
+$('#selNone').addEventListener('click', () => setAll(false));
+$('#bulkSet').addEventListener('click', () => {
+  const l = $('#bulkLabel').value.trim(); if (!l) { $('#bulkInfo').textContent = 'Typ of kies eerst een label.'; return; }
+  const vis = visible().filter(it => !it.done);
+  vis.forEach(it => { it.pick = l; it.pickOn = true; });
+  $('#bulkInfo').textContent = `“${l}” ingevuld en aangevinkt bij ${vis.length} contacten.`;
+  render();
+});
+
+/* ---------- doorvoeren ---------- */
+function plan() {
+  const add = new Map(), rem = new Map(); let people = 0;
+  const put = (m, l, rn) => { const k = lc(l); if (!m.has(k)) m.set(k, { name: l.trim(), rns: new Set() }); m.get(k).rns.add(rn); };
+  for (const it of state.items) {
+    if (it.done) continue;
+    let any = false;
+    if (it.cat === 'none') { if (it.pickOn && it.pick) { put(add, it.pick, it.rn); any = true; } }
+    else if (it.cat !== 'ignored') for (const c of it.changes) if (c.on) { c.add.forEach(l => put(add, l, it.rn)); c.remove.forEach(l => put(rem, l, it.rn)); any = true; }
+    if (any) people++;
+  }
+  return { add, rem, people };
+}
+function updateSummary() {
+  const { add, rem, people } = plan();
+  const nNew = [...add.keys()].filter(k => !state.byName.has(k)).length;
+  $('#summary').textContent = people ? `${people} contacten · ${add.size} label(s) erbij, ${rem.size} label(s) eraf${nNew ? ` · ${nNew} nieuw label` : ''}` : 'Niets aangevinkt';
+  $('#btnApply').disabled = !people;
+}
+$('#btnApply').addEventListener('click', async () => {
+  const { add, rem, people } = plan();
+  const newLabels = [...add.values()].filter(x => !state.byName.has(lc(x.name))).map(x => x.name);
+  if (!confirm(`Je gaat de labels van ${people} contact(en) aanpassen.${newLabels.length ? `\nNieuwe labels: ${newLabels.join(', ')}` : ''}\n\nTip: download eerst een back-up (stap 1). Doorgaan?`)) return;
+  const touched = new Set(); for (const m of [add, rem]) for (const x of m.values()) x.rns.forEach(r => touched.add(r));
+  $('#overlay').hidden = false; $('#progClose').hidden = true; $('#progTitle').textContent = 'Bezig met doorvoeren…';
+  const txt = $('#progText'), bar = $('#progBar'); const failed = new Map();
+  try {
+    await getToken();
+    for (const name of newLabels) {
+      txt.textContent = `Label “${name}” aanmaken…`;
+      const g = await api('contactGroups', { method: 'POST', body: { contactGroup: { name } } });
+      const rec = { rn: g.resourceName, name: g.name || name, count: 0 };
+      state.groups.set(rec.rn, rec); state.byName.set(lc(rec.name), rec);
+    }
+    const labels = new Set([...add.keys(), ...rem.keys()]); let n = 0;
+    for (const k of labels) {
+      const grp = state.byName.get(k); n++;
+      txt.textContent = `Label ${n} van ${labels.size}: ${grp?.name || k}`; bar.style.width = (n / labels.size * 100) + '%';
+      const a = [...(add.get(k)?.rns || [])], r = [...(rem.get(k)?.rns || [])];
+      if (!grp) { [...a, ...r].forEach(x => failed.set(x, 'label niet gevonden')); continue; }
+      for (let i = 0; i < Math.max(a.length, r.length); i += 1000) {
+        try {
+          const aa = a.slice(i, i + 1000), rr = r.slice(i, i + 1000);
+          await api(`${grp.rn}/members:modify`, { method: 'POST', body: { resourceNamesToAdd: aa, resourceNamesToRemove: rr } });
+          // lokaal bijwerken, zodat de lijst meteen klopt
+          aa.forEach(x => { const p = state.byRes.get(x); if (p && !(p.memberships || []).some(m => m.contactGroupMembership?.contactGroupResourceName === grp.rn)) (p.memberships = p.memberships || []).push({ contactGroupMembership: { contactGroupResourceName: grp.rn } }); });
+          rr.forEach(x => { const p = state.byRes.get(x); if (p) p.memberships = (p.memberships || []).filter(m => m.contactGroupMembership?.contactGroupResourceName !== grp.rn); });
+        } catch (err) { [...a.slice(i, i + 1000), ...r.slice(i, i + 1000)].forEach(x => failed.set(x, err.message)); }
+        await sleep(300);
+      }
+    }
+    compute();
+    for (const it of state.items) if (failed.has(it.rn)) it.result = { ok: false, msg: failed.get(it.rn) };
+    $('#progTitle').textContent = 'Klaar';
+    txt.textContent = `${touched.size - failed.size} contact(en) bijgewerkt${failed.size ? `, ${failed.size} mislukt (zie de rode meldingen)` : ''}. Bijgewerkte contacten zijn uit de lijsten verdwenen.`;
+  } catch (err) { $('#progTitle').textContent = 'Gestopt'; txt.textContent = err.message; }
+  bar.style.width = '100%'; $('#progClose').hidden = false; render();
+});
+$('#progClose').addEventListener('click', () => { $('#overlay').hidden = true; });
+}
+</script>
+</body>
+</html>

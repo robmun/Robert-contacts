@@ -41,7 +41,7 @@ details ul{max-height:30vh;overflow:auto;margin:6px 0;padding-left:20px}
 </head>
 <body>
 <header>
-  <h1>Contactenkaart <a href="./">← terug naar LinkedIn → Google Contacts</a></h1>
+  <h1>Contactenkaart <span style="font-size:14px;font-weight:400;color:var(--mut)">versie 26.12.1</span> <a href="./">← LinkedIn → Google Contacts</a> <a href="labels.html">Labelcontrole</a></h1>
   <div class="row">
     <button id="btnLoad">Inloggen en contacten op de kaart zetten</button>
     <div class="bar" id="barWrap" hidden><div id="bar"></div></div>
@@ -51,6 +51,7 @@ details ul{max-height:30vh;overflow:auto;margin:6px 0;padding-left:20px}
     <input type="search" id="q" placeholder="Zoek op naam, bedrijf, plaats of straat">
     <select id="label"><option value="">Alle labels</option></select>
     <span id="count" class="status"></span>
+    <button class="ghost" id="btnKml">Exporteren voor Google My Maps</button>
   </div>
   <details id="failBox" hidden><summary id="failSum"></summary><ul id="failList"></ul></details>
 </header>
@@ -179,11 +180,41 @@ function redraw() {
     q.every(w => pt.hay.includes(w)));
   cluster.clearLayers();
   cluster.addLayers(shown.map(pt => pt.marker));
+  lastShown = shown;
   const people = new Set(shown.map(pt => pt.p.resourceName)).size;
   $('#count').textContent = `${people} ${people === 1 ? 'contact' : 'contacten'} op de kaart`;
   return shown;
 }
+let lastShown = [];
 let redrawTimer = null;
+/* ---------- export naar Google My Maps (KML) ---------- */
+const x = s => String(s ?? '').replace(/[<>&'"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]));
+function kmlDescription(pt) {
+  const p = pt.p, o = p.organizations?.[0], id = p.resourceName.split('/')[1];
+  const lines = [];
+  if (o) lines.push([o.title, o.name].filter(Boolean).join(' @ '));
+  lines.push(addrText(pt.a));
+  (p.phoneNumbers || []).slice(0, 2).forEach(t => lines.push('Tel: ' + t.value));
+  (p.emailAddresses || []).slice(0, 2).forEach(e => lines.push('E-mail: ' + e.value));
+  lines.push('Google Contacts: https://contacts.google.com/person/' + id);
+  const li = (p.urls || []).find(u => /linkedin\.com\/in\//i.test(u.value || ''));
+  if (li) lines.push('LinkedIn: ' + li.value);
+  return lines.join('\n');
+}
+$('#btnKml').addEventListener('click', () => {
+  const pts = lastShown;
+  if (!pts.length) return;
+  if (pts.length > 2000 && !confirm(`Je exporteert ${pts.length} adressen. Google My Maps accepteert maximaal 2000 per laag, dus het importeren kan mislukken. Tip: filter eerst op een label of plaats en exporteer in delen.\n\nToch doorgaan?`)) return;
+  const lbl = $('#label').selectedOptions[0]?.textContent || '';
+  const title = 'Mijn contacten' + ($('#label').value ? ' – ' + lbl : '') + ($('#q').value.trim() ? ' – ' + $('#q').value.trim() : '');
+  const marks = pts.map(pt => `<Placemark><name>${x(gName(pt.p))}</name><description>${x(kmlDescription(pt))}</description><Point><coordinates>${pt.g.lon},${pt.g.lat},0</coordinates></Point></Placemark>`).join('\n');
+  const kml = `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x(title)}</name>\n${marks}\n</Document></kml>`;
+  const blob = new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.kml';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
 const redrawSoon = () => { clearTimeout(redrawTimer); redrawTimer = setTimeout(redraw, 150); };
 $('#q').addEventListener('input', () => { const s = redraw(); fitTo(s); });
 $('#label').addEventListener('change', () => { const s = redraw(); fitTo(s); });
