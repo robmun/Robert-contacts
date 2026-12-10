@@ -83,7 +83,7 @@ button.pick:hover{border-color:var(--acc)}
 </style>
 <style>
 .appnav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
-.appnav a{flex:1 1 200px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:18px;text-decoration:none;min-height:48px}
+.appnav a{flex:1 1 160px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:17px;text-decoration:none;min-height:48px;text-align:center}
 .appnav a:hover{background:var(--acc2)}
 .appnav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .appnav a[aria-current=page]{background:var(--acc);color:#fff;cursor:default}
@@ -91,8 +91,8 @@ button.pick:hover{border-color:var(--acc)}
 </head>
 <body>
 <header>
-  <nav class="appnav"><a href="./" aria-current="page">🔄 LinkedIn-sync</a><a href="kaart.html">🗺 Contactenkaart</a><a href="labels.html">🏷 Labelcontrole</a><a href="notities.html">📝 Labels → notities</a></nav>
-  <h1>LinkedIn → Google Contacts <span style="font-size:14px;font-weight:400;color:var(--mut)">versie 26.12.6</span></h1>
+  <nav class="appnav"><a href="./" aria-current="page">🔄 LinkedIn-sync</a><a href="kaart.html">🗺 Contactenkaart</a><a href="labels.html">🏷 Labelcontrole</a><a href="notities.html">📝 Labels → notities</a><a href="aanvullen.html">➕ Aanvullen</a><a href="herstel.html">↩ Terugzetten</a></nav>
+  <h1>LinkedIn → Google Contacts <span style="font-size:14px;font-weight:400;color:var(--mut)">versie 26.12.7</span></h1>
   <p>Vergelijk je LinkedIn-connecties met je Google-contacten en kies per persoon wat je bijwerkt. Alles gebeurt in je browser; niets gaat naar een andere server dan Google zelf.</p>
 </header>
 <main>
@@ -116,7 +116,8 @@ button.pick:hover{border-color:var(--acc)}
 
   <section class="card">
     <h2>Onthouden keuzes</h2>
-    <p class="hint">Wat je op “Niet meer voorstellen” of “Nooit toevoegen” zet, onthoudt de app in deze browser. Sla het af en toe op als bestand: dan raak je het niet kwijt als je je browsergegevens wist of een andere computer gebruikt.</p>
+    <p class="hint">Wat je op “Niet meer voorstellen” of “Nooit toevoegen” zet, onthoudt de app. Na het inloggen worden je keuzes bewaard in je Google-account, zodat ze in elke browser gelden. Een bestand opslaan blijft mogelijk als extra reservekopie.</p>
+    <p class="status" data-sync-status style="margin:0 0 10px">Keuzes staan nu alleen in deze browser. Log in om ze uit je Google-account te halen.</p>
     <div class="row"><button class="ghost" id="btnIgnSave">Keuzes opslaan als bestand</button><label class="link">Keuzes laden uit bestand<input type="file" id="ignFile" accept=".json,application/json" hidden></label><span id="ignInfo" class="status"></span></div>
   </section>
 
@@ -151,6 +152,7 @@ button.pick:hover{border-color:var(--acc)}
   </div>
 </div>
 
+<script src="common.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -178,31 +180,8 @@ $('#clientId').addEventListener('change', () => {
 
 function setStatus(el, text, cls = '') { el.textContent = text; el.className = 'status ' + cls; }
 
-/* ---------- Google-inlog ---------- */
-let tokenClient = null, tokenClientId = '', pending = null;
-function initClient() {
-  const id = $('#clientId').value.trim();
-  if (!validId(id)) { $('#clientId').value = DEFAULT_CLIENT_ID; try { localStorage.removeItem('li2g.clientId'); } catch (e) {} throw new Error('Het Client-ID-vak bevatte geen geldige Client-ID; ik heb de juiste teruggezet. Klik nog een keer op Inloggen.'); }
-  if (!window.google?.accounts?.oauth2) throw new Error('Het Google-inlogscript is nog niet geladen. Wacht een paar seconden en probeer opnieuw.');
-  if (tokenClient && tokenClientId === id) return;
-  tokenClientId = id;
-  tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: id, scope: SCOPE,
-    callback: r => {
-      const p = pending; pending = null; if (!p) return;
-      if (r.error) return p.rej(new Error('Inloggen mislukt: ' + r.error));
-      if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return p.rej(new Error('Je hebt geen toegang tot je contacten gegeven. Vink dat aan bij het inloggen.'));
-      state.token = r.access_token; state.tokenExp = Date.now() + (r.expires_in || 3600) * 1000;
-      p.res(state.token);
-    },
-    error_callback: e => { const p = pending; pending = null; p && p.rej(new Error(e.type === 'popup_closed' ? 'Inlogvenster gesloten.' : 'Inloggen mislukt (' + e.type + '). Staat je pop-upblokkering uit voor deze site?')); }
-  });
-}
-function getToken() {
-  if (state.token && Date.now() < state.tokenExp - 60000) return Promise.resolve(state.token);
-  try { initClient(); } catch (e) { return Promise.reject(e); }
-  return new Promise((res, rej) => { pending = { res, rej }; tokenClient.requestAccessToken({ prompt: '' }); });
-}
+/* ---------- Google-inlog (via common.js) ---------- */
+function getToken() { return App.getToken(); }
 
 async function api(path, opts = {}, attempt = 0) {
   const token = await getToken();
@@ -217,7 +196,7 @@ async function api(path, opts = {}, attempt = 0) {
     await sleep(wait * 1000);
     return api(path, opts, attempt + 1);
   }
-  if (r.status === 401 && attempt < 1) { state.token = null; return api(path, opts, attempt + 1); }
+  if (r.status === 401 && attempt < 1) { App.resetToken(); return api(path, opts, attempt + 1); }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(data.error?.message || ('HTTP ' + r.status)); e.status = r.status; e.reason = data.error?.status; throw e; }
   return data;
@@ -240,6 +219,7 @@ $('#btnFetch').addEventListener('click', async () => {
     state.gByRes = new Map(out.map(p => [p.resourceName, p]));
     setStatus(st, `${out.length} Google-contacten opgehaald.`, 'ok');
     $('#btnBackup').disabled = false;
+    if (await App.KeuzeSync.start()) reloadChoices();
     maybeCompare();
   } catch (e) { setStatus(st, e.message, 'err'); }
   $('#btnFetch').disabled = false;
@@ -355,7 +335,12 @@ function gKeys(p) {
 const IGN_KEY = 'li2g.ignored';
 let ignored = {};
 try { ignored = JSON.parse(localStorage.getItem(IGN_KEY) || '{}') || {}; } catch (e) { ignored = {}; }
-function saveIgnored() { try { localStorage.setItem(IGN_KEY, JSON.stringify(ignored)); } catch (e) {} updateIgnInfo(); }
+function saveIgnored() { try { localStorage.setItem(IGN_KEY, JSON.stringify(ignored)); } catch (e) {} App.KeuzeSync.touch(IGN_KEY); updateIgnInfo(); }
+function reloadChoices() {
+  try { ignored = JSON.parse(localStorage.getItem(IGN_KEY) || '{}') || {}; } catch (e) { ignored = {}; }
+  try { autoUrl = localStorage.getItem('li2g.autoUrl') !== '0'; $('#autoUrl').checked = autoUrl; } catch (e) {}
+  updateIgnInfo();
+}
 function personKey(li) { const s = liSlug(li.url); return s ? 'in:' + s : 'nm:' + keysFor(li.first, li.last).full; }
 const ignVal = c => c.k === 'url' ? liSlug(c.to) : normText(c.to);
 function isIgnoredChange(li, c) { const r = ignored[personKey(li)]; return !!r && r[c.k] === ignVal(c); }
@@ -660,6 +645,7 @@ function autoTick(it) {
 $('#autoUrl').addEventListener('change', e => {
   autoUrl = e.target.checked;
   try { localStorage.setItem('li2g.autoUrl', autoUrl ? '1' : '0'); } catch (err) {}
+  App.KeuzeSync.touch('li2g.autoUrl');
   state.items.forEach(it => { const c = it.changes.find(x => x.k === 'url' && x.auto); if (c && !it.result?.ok) { c.on = autoUrl; it.sel = it.changes.some(x => x.on); } });
   render();
 });

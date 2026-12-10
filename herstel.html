@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terugzetten</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="common.js"></script>
+<link rel="stylesheet" href="stijl.css">
+</head>
+<body>
+<header>
+  <nav class="appnav"></nav>
+  <h1>Terugzetten <span class="ver"></span></h1>
+  <p>Zet labels, notities, gegevens of verwijderde contacten terug uit een back-upbestand dat een van de pagina's heeft gemaakt. Je ziet eerst per contact wat er verandert; er gebeurt niets zonder jouw vinkje en klik op Doorvoeren.</p>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="num">1</span> Inloggen en back-up kiezen</h2>
+    <div class="row">
+      <button id="btnFetch">Inloggen en huidige contacten ophalen</button>
+      <span id="gStatus" class="status"></span>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="filebtn" id="fileWrap" aria-disabled="true">Back-upbestand kiezen<input type="file" id="file" accept=".json,application/json" hidden disabled></label>
+      <span id="fStatus" class="status">Eerst inloggen.</span>
+    </div>
+    <details style="margin-top:10px"><summary class="status">Welke bestanden kan ik gebruiken?</summary>
+      <ul class="hint">
+        <li><b>labels-en-notities-backup-….json</b> (Labels → notities): labels en notities terug zoals ze toen waren.</li>
+        <li><b>labels-backup-….json</b> (Labelcontrole): labels terug.</li>
+        <li><b>verwijderde-contacten-….json</b> (Labelcontrole): verwijderde contacten opnieuw aanmaken.</li>
+        <li><b>google-contacten-backup-….json</b> (LinkedIn-sync): functie/werkgever, LinkedIn-link en e-mailadressen terug, en contacten die sindsdien weg zijn opnieuw aanmaken.</li>
+        <li><b>voor-terugzetten-….json</b> (deze pagina): maakt een terugzetting weer ongedaan.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="card" id="results" hidden>
+    <h2><span class="num">2</span> Wat wordt teruggezet</h2>
+    <div class="tabs" id="tabs"></div>
+    <p class="hint" id="tabHint"></p>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Zoek op naam">
+      <button class="ghost" id="selAll">Alles aanvinken</button>
+      <button class="ghost" id="selNone">Niets aanvinken</button>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+<div class="applybar" id="applyBar" hidden>
+  <div class="in"><span id="summary" class="status"></span><button id="btnApply" disabled>Doorvoeren</button></div>
+</div>
+<div class="overlay" id="overlay" hidden>
+  <div class="box"><b id="progTitle">Bezig…</b><div class="bar"><div id="progBar"></div></div><div id="progText" class="status"></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="progClose" hidden>Sluiten</button></div></div>
+</div>
+
+<script src="nav.js"></script>
+<script>
+{
+'use strict';
+const { esc, sleep, api, gName, normText, clean, download } = App;
+const $ = s => document.querySelector(s);
+const PAGE = 100;
+const FIELDS = 'names,emailAddresses,phoneNumbers,organizations,urls,biographies,memberships,addresses';
+const state = { people: [], byRes: new Map(), groups: new Map(), backup: null, backupName: '', items: [], tab: 'labels', q: '', shown: PAGE };
+
+/* ---------- ophalen ---------- */
+async function fetchCurrent(st) {
+  const people = []; let pt = '';
+  do {
+    st.textContent = `Contacten ophalen… (${people.length})`;
+    const d = await api(`people/me/connections?personFields=${FIELDS}&pageSize=1000${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
+    people.push(...(d.connections || [])); pt = d.nextPageToken;
+  } while (pt);
+  const g = await api('contactGroups?pageSize=1000&groupFields=name,groupType,memberCount');
+  state.groups = new Map((g.contactGroups || []).filter(x => x.groupType === 'USER_CONTACT_GROUP').map(x => [x.resourceName, { rn: x.resourceName, name: x.formattedName || x.name }]));
+  state.people = people; state.byRes = new Map(people.map(p => [p.resourceName, p]));
+  st.className = 'status ok'; st.textContent = `${people.length} contacten en ${state.groups.size} labels opgehaald.`;
+}
+const groupLabels = p => (p.memberships || []).map(m => state.groups.get(m.contactGroupMembership?.contactGroupResourceName)?.name).filter(Boolean).sort((a, b) => a.localeCompare(b, 'nl'));
+const groupByName = n => [...state.groups.values()].find(g => normText(g.name) === normText(n));
+$('#btnFetch').addEventListener('click', async () => {
+  const st = $('#gStatus'); $('#btnFetch').disabled = true;
+  try {
+    st.className = 'status'; st.textContent = 'Inloggen…';
+    await App.getToken(); await fetchCurrent(st);
+    $('#file').disabled = false; $('#fileWrap').removeAttribute('aria-disabled');
+    $('#fStatus').textContent = state.backup ? $('#fStatus').textContent : 'Kies nu een back-upbestand.';
+    if (state.backup) { compute(); render(); }
+  } catch (e) { st.className = 'status err'; st.textContent = e.message; }
+  $('#btnFetch').disabled = false;
+});
+
+/* ---------- back-up lezen ---------- */
+$('#file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const st = $('#fStatus');
+    try {
+      const d = JSON.parse(rd.result);
+      const kind = Array.isArray(d) ? 'persons' : Array.isArray(d.verwijderd) ? 'deleted' : Array.isArray(d.contacten) ? 'labels' : null;
+      if (!kind) throw new Error('Dit bestand herken ik niet als back-up. Kies een van de bestanden uit de lijst hieronder.');
+      state.backup = { kind, data: d }; state.backupName = f.name;
+      compute();
+      st.className = 'status ok';
+      st.textContent = `“${f.name}” ingelezen${d.opgeslagen ? ' (gemaakt op ' + new Date(d.opgeslagen).toLocaleString('nl-NL') + ')' : ''}. ${state.items.length} verschil(len) met nu.`;
+      $('#results').hidden = false; $('#applyBar').hidden = false;
+      state.tab = Object.keys(TABS).find(t => state.items.some(i => i.kind === t)) || 'labels';
+      render();
+    } catch (err) { st.className = 'status err'; st.textContent = err.message; }
+    e.target.value = '';
+  };
+  rd.readAsText(f);
+});
+
+/* ---------- verschillen bepalen ---------- */
+const orgText = a => (a || []).map(o => [o.title, o.name].filter(Boolean).join(' @ ')).filter(Boolean).join('; ');
+const valText = a => (a || []).map(x => x.value).filter(Boolean).join('; ');
+const FIELD = {
+  organizations: { label: 'Functie/werkgever', text: orgText },
+  urls: { label: 'Links', text: valText },
+  emailAddresses: { label: 'E-mailadressen', text: valText }
+};
+function compute() {
+  const items = []; const b = state.backup; if (!b) return;
+  const missing = [];
+  if (b.kind === 'labels') {
+    for (const c of b.data.contacten) {
+      const p = state.byRes.get(c.resourceName);
+      if (!p) { missing.push(c.naam); continue; }
+      const now = groupLabels(p), was = [...(c.labels || [])].sort((a, z) => a.localeCompare(z, 'nl'));
+      if (normText(now.join('|')) !== normText(was.join('|'))) items.push({ kind: 'labels', p, from: now, to: was });
+      if ('notitie' in c) { const nowN = App.noteOf(p), wasN = c.notitie || ''; if (nowN !== wasN) items.push({ kind: 'note', p, from: nowN, to: wasN }); }
+    }
+  }
+  if (b.kind === 'persons' || b.kind === 'deleted') {
+    const list = b.kind === 'persons' ? b.data : b.data.verwijderd;
+    for (const o of list) {
+      if (!o?.resourceName) continue;
+      const p = state.byRes.get(o.resourceName);
+      if (!p) { items.push({ kind: 'recreate', p: o, to: o }); continue; }
+      if (b.kind === 'deleted') continue;
+      for (const f of Object.keys(FIELD)) {
+        const a = FIELD[f].text(p[f]), z = FIELD[f].text(o[f]);
+        if (a !== z) items.push({ kind: 'field', field: f, p, from: a, to: z, value: clean(o[f] || []) });
+      }
+    }
+  }
+  items.forEach((it, i) => { it.id = i; it.on = false; });
+  state.items = items; state.missing = missing;
+}
+
+/* ---------- tonen ---------- */
+const TABS = {
+  labels: ['Labels', 'Contacten waarvan de Google-labels nu anders zijn dan in de back-up. Labels die niet meer bestaan, worden bij het doorvoeren opnieuw aangemaakt.'],
+  note: ['Notities', 'Contacten waarvan de notitie nu anders is dan in de back-up.'],
+  field: ['Gegevens', 'Functie/werkgever, links of e-mailadressen die nu anders zijn dan in de back-up.'],
+  recreate: ['Verwijderde contacten', 'Contacten uit de back-up die nu niet meer in Google Contacts staan. Ze worden opnieuw aangemaakt met de gegevens uit de back-up (wel met een nieuw intern nummer).']
+};
+const visible = () => state.items.filter(it => it.kind === state.tab && (!state.q || normText(gName(it.p)).includes(normText(state.q))));
+function render() {
+  const n = {}; Object.keys(TABS).forEach(k => n[k] = 0); state.items.forEach(it => n[it.kind]++);
+  $('#tabs').innerHTML = Object.entries(TABS).map(([k, [l]]) => `<button class="tab ${k === state.tab ? 'on' : ''}" data-tab="${k}">${l}<span class="c">${n[k]}</span></button>`).join('');
+  $('#tabHint').textContent = TABS[state.tab][1] + (state.tab === 'labels' && state.missing?.length ? ` (${state.missing.length} contact(en) uit de back-up bestaan niet meer en worden overgeslagen.)` : '');
+  const list = visible();
+  $('#list').innerHTML = list.length ? list.slice(0, state.shown).map(row).join('') +
+    (list.length > state.shown ? `<button class="ghost more" id="more">Toon meer (nog ${list.length - state.shown})</button>` : '') : '<div class="empty">Niets in deze lijst.</div>';
+  const sel = state.items.filter(i => i.on).length;
+  $('#summary').textContent = sel ? `${sel} wijziging(en) aangevinkt` : 'Niets aangevinkt';
+  $('#btnApply').disabled = !sel;
+}
+const chips = ls => ls.length ? ls.map(l => `<span class="chip">${esc(l)}</span>`).join('') : '<span class="none">(geen)</span>';
+function row(it) {
+  const res = it.result ? (it.result.ok ? `<span class="badge ok">✓ ${esc(it.result.msg)}</span>` : `<span class="badge err">Fout: ${esc(it.result.msg)}</span>`) : '';
+  const head = `<div class="head"><label><input type="checkbox" data-id="${it.id}" ${it.on ? 'checked' : ''}> <span class="name">${esc(gName(it.p))}</span></label>${res}</div>`;
+  let body = '';
+  if (it.kind === 'labels') body = `<div class="cmp"><span class="tag">nu</span><span class="oldbox">${chips(it.from)}</span></div><div class="cmp"><span class="tag">wordt</span><span class="newbox">${chips(it.to)}</span></div>`;
+  if (it.kind === 'note') body = `<div class="cmp"><span class="tag">nu</span><span class="old pre">${esc(it.from) || '<i>(leeg)</i>'}</span></div><div class="cmp"><span class="tag">wordt</span><span class="new pre">${esc(it.to) || '<i>(leeg)</i>'}</span></div>`;
+  if (it.kind === 'field') body = `<div class="sub"><b>${FIELD[it.field].label}</b></div><div class="cmp"><span class="tag">nu</span><span class="old">${esc(it.from) || '<i>(leeg)</i>'}</span></div><div class="cmp"><span class="tag">wordt</span><span class="new">${esc(it.to) || '<i>(leeg)</i>'}</span></div>`;
+  if (it.kind === 'recreate') { const p = it.p; body = `<div class="sub">${esc([App.primaryOrg(p)?.name, p.emailAddresses?.[0]?.value, p.phoneNumbers?.[0]?.value].filter(Boolean).join(' · ') || 'geen verdere gegevens')}</div>`; }
+  return `<div class="item">${head}${body}</div>`;
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { state.tab = b.dataset.tab; state.shown = PAGE; render(); } });
+$('#q').addEventListener('input', e => { state.q = e.target.value; state.shown = PAGE; render(); });
+$('#list').addEventListener('change', e => { const it = state.items[+e.target.dataset.id]; if (it) { it.on = e.target.checked; render(); } });
+$('#list').addEventListener('click', e => { if (e.target.id === 'more') { state.shown += PAGE; render(); } });
+$('#selAll').addEventListener('click', () => { visible().forEach(it => it.on = true); render(); });
+$('#selNone').addEventListener('click', () => { visible().forEach(it => it.on = false); render(); });
+
+/* ---------- doorvoeren ---------- */
+$('#btnApply').addEventListener('click', async () => {
+  const sel = state.items.filter(i => i.on);
+  const cnt = k => sel.filter(i => i.kind === k).length;
+  const newGroups = [...new Set(sel.filter(i => i.kind === 'labels').flatMap(i => i.to).filter(n => !groupByName(n)))];
+  const msg = [cnt('labels') && `labels van ${cnt('labels')} contact(en) terugzetten`, cnt('note') && `${cnt('note')} notitie(s) terugzetten`,
+    cnt('field') && `${cnt('field')} gegeven(s) terugzetten`, cnt('recreate') && `${cnt('recreate')} verwijderd(e) contact(en) opnieuw aanmaken`].filter(Boolean).join('\n• ');
+  if (!confirm(`Je gaat:\n• ${msg}${newGroups.length ? `\n\nDeze labels bestaan niet meer en worden opnieuw aangemaakt: ${newGroups.join(', ')}` : ''}${sel.some(i => i.kind !== 'recreate') ? '\n\nEerst wordt automatisch een bestand met de huidige toestand gedownload, zodat je dit ook weer kunt terugdraaien.' : ''}\n\nDoorgaan?`)) return;
+  // reservekopie van de huidige toestand, in het formaat dat deze pagina zelf weer kan inlezen
+  const rns = [...new Set(sel.filter(i => i.kind !== 'recreate').map(i => i.p.resourceName))];
+  if (rns.length) {
+    const ps = rns.map(r => state.byRes.get(r));
+    if (sel.some(i => i.kind === 'field')) download(ps, 'voor-terugzetten-gegevens');
+    if (sel.some(i => i.kind === 'labels' || i.kind === 'note')) download({ app: 'terugzetten', versie: App.VERSION, opgeslagen: new Date().toISOString(),
+      contacten: ps.map(p => ({ resourceName: p.resourceName, naam: gName(p), labels: groupLabels(p), notitie: App.noteOf(p) })) }, 'voor-terugzetten-labels-notities');
+  }
+  $('#overlay').hidden = false; $('#progClose').hidden = true; $('#progTitle').textContent = 'Bezig met terugzetten…';
+  const txt = $('#progText'), bar = $('#progBar'); const failed = new Map(); const ok = new Set();
+  try {
+    // 1. ontbrekende labels opnieuw aanmaken
+    for (const name of newGroups) {
+      txt.textContent = `Label “${name}” opnieuw aanmaken…`;
+      const g = await api('contactGroups', { method: 'POST', body: { contactGroup: { name } } });
+      state.groups.set(g.resourceName, { rn: g.resourceName, name: g.name || name });
+    }
+    // 2. labels
+    const gAdd = new Map(), gRem = new Map(); const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+    for (const it of sel.filter(i => i.kind === 'labels')) {
+      const want = new Set(it.to.map(normText)), now = new Set(groupLabels(it.p).map(normText));
+      it.to.forEach(n => { if (!now.has(normText(n))) push(gAdd, groupByName(n).rn, it.p.resourceName); });
+      groupLabels(it.p).forEach(n => { if (!want.has(normText(n))) push(gRem, groupByName(n).rn, it.p.resourceName); });
+    }
+    const grs = [...new Set([...gAdd.keys(), ...gRem.keys()])];
+    for (let i = 0; i < grs.length; i++) {
+      const g = grs[i], a = gAdd.get(g) || [], r = gRem.get(g) || [];
+      txt.textContent = `Labels terugzetten… (${i + 1} van ${grs.length})`; bar.style.width = ((i + 1) / grs.length * 33) + '%';
+      for (let k = 0; k < Math.max(a.length, r.length); k += 1000) {
+        try { await api(`${g}/members:modify`, { method: 'POST', body: { resourceNamesToAdd: a.slice(k, k + 1000), resourceNamesToRemove: r.slice(k, k + 1000) } }); }
+        catch (err) { [...a.slice(k, k + 1000), ...r.slice(k, k + 1000)].forEach(x => failed.set(x + '|labels', err.message)); }
+        await sleep(300);
+      }
+    }
+    sel.filter(i => i.kind === 'labels').forEach(it => { if (!failed.has(it.p.resourceName + '|labels')) ok.add(it); });
+    // 3. notities en gegevens: per contact samen, in groepjes met hetzelfde soort velden
+    const per = new Map();
+    for (const it of sel.filter(i => i.kind === 'note' || i.kind === 'field')) {
+      const rn = it.p.resourceName; if (!per.has(rn)) per.set(rn, { p: it.p, fields: {}, items: [] });
+      const e = per.get(rn); e.items.push(it);
+      if (it.kind === 'note') e.fields.biographies = it.to ? [{ value: it.to, contentType: 'TEXT_PLAIN' }] : [];
+      else e.fields[it.field] = it.value;
+    }
+    const byMask = new Map();
+    for (const e of per.values()) { const mask = Object.keys(e.fields).sort().join(','); if (!byMask.has(mask)) byMask.set(mask, []); byMask.get(mask).push(e); }
+    let done = 0; const total = per.size;
+    for (const [mask, list] of byMask) {
+      for (let i = 0; i < list.length; i += 200) {
+        const chunk = list.slice(i, i + 200), contacts = {};
+        chunk.forEach(e => { contacts[e.p.resourceName] = { etag: e.p.etag, ...e.fields }; });
+        txt.textContent = `Notities en gegevens terugzetten… (${done} van ${total})`;
+        try {
+          const d = await api('people:batchUpdateContacts', { method: 'POST', body: { contacts, updateMask: mask, readMask: 'names' } });
+          chunk.forEach(e => { const r = d.updateResult?.[e.p.resourceName];
+            if (r?.person && !r.status?.code) e.items.forEach(it => ok.add(it)); else e.items.forEach(it => failed.set(it.id, r?.status?.message || 'niet bijgewerkt')); });
+        } catch (err) { chunk.forEach(e => e.items.forEach(it => failed.set(it.id, err.message))); }
+        done += chunk.length; bar.style.width = (33 + done / Math.max(total, 1) * 33) + '%';
+        await sleep(1000);
+      }
+    }
+    // 4. verwijderde contacten opnieuw aanmaken
+    const rec = sel.filter(i => i.kind === 'recreate');
+    const KEEP = ['names', 'nicknames', 'emailAddresses', 'phoneNumbers', 'addresses', 'organizations', 'birthdays', 'events', 'relations', 'urls', 'biographies', 'userDefined'];
+    for (let i = 0; i < rec.length; i += 200) {
+      const chunk = rec.slice(i, i + 200);
+      txt.textContent = `Contacten opnieuw aanmaken… (${i} van ${rec.length})`;
+      const contacts = chunk.map(it => {
+        const o = it.to, person = {};
+        KEEP.forEach(f => { if (o[f]?.length) person[f] = clean(o[f]); });
+        const mem = (o.memberships || []).map(m => m.contactGroupMembership?.contactGroupResourceName).filter(r => r && (state.groups.has(r) || r === 'contactGroups/myContacts'));
+        person.memberships = [...new Set(['contactGroups/myContacts', ...mem])].map(r => ({ contactGroupMembership: { contactGroupResourceName: r } }));
+        return { contactPerson: person };
+      });
+      try {
+        const d = await api('people:batchCreateContacts', { method: 'POST', body: { contacts, readMask: 'names' } });
+        const made = d.createdPeople || [];
+        chunk.forEach((it, k) => { const r = made[k]; if (r?.person && !r.status?.code) ok.add(it); else failed.set(it.id, r?.status?.message || 'niet aangemaakt'); });
+      } catch (err) { chunk.forEach(it => failed.set(it.id, err.message)); }
+      bar.style.width = (66 + (i + chunk.length) / rec.length * 34) + '%';
+      await sleep(1000);
+    }
+    sel.forEach(it => { const f = failed.get(it.id) || failed.get(it.p.resourceName + '|labels'); it.result = f ? { ok: false, msg: f } : ok.has(it) ? { ok: true, msg: 'teruggezet' } : it.result; if (!f) it.on = false; });
+    $('#progTitle').textContent = 'Klaar';
+    const nf = sel.filter(it => it.result && !it.result.ok).length;
+    txt.textContent = `${sel.length - nf} wijziging(en) teruggezet${nf ? `, ${nf} mislukt (zie de rode meldingen)` : ''}. Klik op "Inloggen en huidige contacten ophalen" om opnieuw te vergelijken.`;
+  } catch (err) { $('#progTitle').textContent = 'Gestopt'; txt.textContent = err.message; }
+  bar.style.width = '100%'; $('#progClose').hidden = false; render();
+});
+$('#progClose').addEventListener('click', () => { $('#overlay').hidden = true; });
+}
+</script>
+</body>
+</html>

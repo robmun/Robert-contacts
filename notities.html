@@ -47,7 +47,7 @@ input[type=search]{font:inherit;color:var(--fg);background:var(--bg);border:1px 
 .bar div{height:100%;width:0;background:var(--acc)}
 .labels{columns:3 220px;font-size:16px;margin:0;padding-left:20px}
 .appnav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
-.appnav a{flex:1 1 200px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:18px;text-decoration:none;min-height:48px}
+.appnav a{flex:1 1 160px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:17px;text-decoration:none;min-height:48px;text-align:center}
 .appnav a:hover{background:var(--acc2)}
 .appnav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .appnav a[aria-current=page]{background:var(--acc);color:#fff;cursor:default}
@@ -55,8 +55,8 @@ input[type=search]{font:inherit;color:var(--fg);background:var(--bg);border:1px 
 </head>
 <body>
 <header>
-  <nav class="appnav"><a href="./">🔄 LinkedIn-sync</a><a href="kaart.html">🗺 Contactenkaart</a><a href="labels.html">🏷 Labelcontrole</a><a href="notities.html" aria-current="page">📝 Labels → notities</a></nav>
-  <h1>Labels naar notities <span class="ver">versie 26.12.6</span></h1>
+  <nav class="appnav"><a href="./">🔄 LinkedIn-sync</a><a href="kaart.html">🗺 Contactenkaart</a><a href="labels.html">🏷 Labelcontrole</a><a href="notities.html" aria-current="page">📝 Labels → notities</a><a href="aanvullen.html">➕ Aanvullen</a><a href="herstel.html">↩ Terugzetten</a></nav>
+  <h1>Labels naar notities <span class="ver">versie 26.12.7</span></h1>
   <p>Zet de labels van elk contact als regel bovenaan de notitie, en verwijdert daarna de labels uit Google Contacts. De contacten zelf blijven bestaan. Elke stap wordt eerst voorgelegd.</p>
 </header>
 <main>
@@ -99,7 +99,7 @@ input[type=search]{font:inherit;color:var(--fg);background:var(--bg);border:1px 
 <script>
 {
 'use strict';
-const VERSION = '26.12.6';
+const VERSION = '26.12.7';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));

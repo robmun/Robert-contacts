@@ -74,7 +74,7 @@ table.rules input{width:100%}
 </style>
 <style>
 .appnav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
-.appnav a{flex:1 1 200px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:18px;text-decoration:none;min-height:48px}
+.appnav a{flex:1 1 160px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:17px;text-decoration:none;min-height:48px;text-align:center}
 .appnav a:hover{background:var(--acc2)}
 .appnav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .appnav a[aria-current=page]{background:var(--acc);color:#fff;cursor:default}
@@ -82,9 +82,9 @@ table.rules input{width:100%}
 </head>
 <body>
 <header>
-  <nav class="appnav"><a href="./">🔄 LinkedIn-sync</a><a href="kaart.html">🗺 Contactenkaart</a><a href="labels.html" aria-current="page">🏷 Labelcontrole</a><a href="notities.html">📝 Labels → notities</a></nav>
-  <h1>Labelcontrole <span class="ver">versie 26.12.6</span></h1>
-  <p>Twee dingen: contacten zonder label een of meer bestaande labels geven (of ze verwijderen), en bij een nieuwe werkgever het bedrijfslabel wisselen voor het ex-label. Alles wordt eerst voorgelegd; er verandert niets zonder jouw vinkje en klik op Doorvoeren. Er worden geen nieuwe labels gemaakt.</p>
+  <nav class="appnav"><a href="./">🔄 LinkedIn-sync</a><a href="kaart.html">🗺 Contactenkaart</a><a href="labels.html" aria-current="page">🏷 Labelcontrole</a><a href="notities.html">📝 Labels → notities</a><a href="aanvullen.html">➕ Aanvullen</a><a href="herstel.html">↩ Terugzetten</a></nav>
+  <h1>Labelcontrole <span class="ver">versie 26.12.7</span></h1>
+  <p>Twee dingen: contacten zonder label een of meer bestaande labels geven (of ze verwijderen), en bij een nieuwe werkgever het bedrijfslabel wisselen voor het ex-label. Alles wordt eerst voorgelegd; er verandert niets zonder jouw vinkje en klik op Doorvoeren. Er worden geen nieuwe labels gemaakt. Labels mogen in Google staan of als regel “Labels: …” bovenaan de notitie (na “Labels → notities”); beide worden gelezen en bijgewerkt.</p>
 </header>
 <main>
   <section class="card">
@@ -105,6 +105,7 @@ table.rules input{width:100%}
       <label class="status" style="cursor:pointer;color:var(--acc);text-decoration:underline">Keuzes laden uit bestand<input type="file" id="loadFile" accept=".json" hidden></label>
       <span id="ruleInfo" class="status"></span>
     </div>
+    <p class="status" data-sync-status style="margin:10px 0 0">Keuzes staan nu alleen in deze browser.</p>
   </section>
 
   <section class="card" id="results" hidden>
@@ -134,47 +135,19 @@ table.rules input{width:100%}
   <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="progClose" hidden>Sluiten</button></div></div>
 </div>
 
+<script src="common.js"></script>
 <script>
 {
 'use strict';
-const VERSION = '26.12.6';
+const VERSION = '26.12.7';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PAGE = 100;
 
 /* ---------- Google-inlog ---------- */
-const DEFAULT_CLIENT_ID = '21208591537-p1ks36o6n09i6pik7m2nua7mtg10u2ru.apps.googleusercontent.com';
-const validId = v => /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test((v || '').trim());
-let CLIENT_ID = DEFAULT_CLIENT_ID;
-try { const s = localStorage.getItem('li2g.clientId'); if (validId(s)) CLIENT_ID = s.trim(); } catch (e) {}
-const SCOPE = 'https://www.googleapis.com/auth/contacts';
-const API = 'https://people.googleapis.com/v1/';
-let token = null, tokenExp = 0, tokenClient = null, pending = null;
-function getToken() {
-  if (token && Date.now() < tokenExp - 60000) return Promise.resolve(token);
-  if (!window.google?.accounts?.oauth2) return Promise.reject(new Error('Het Google-inlogscript is nog niet geladen. Wacht een paar seconden en probeer opnieuw.'));
-  if (!tokenClient) tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID, scope: SCOPE,
-    callback: r => { const p = pending; pending = null; if (!p) return;
-      if (r.error) return p.rej(new Error('Inloggen mislukt: ' + r.error));
-      if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return p.rej(new Error('Je hebt geen toegang tot je contacten gegeven.'));
-      token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; p.res(token); },
-    error_callback: e => { const p = pending; pending = null; p && p.rej(new Error(e.type === 'popup_closed' ? 'Inlogvenster gesloten.' : 'Inloggen mislukt (' + e.type + '). Staat je pop-upblokkering uit?')); }
-  });
-  return new Promise((res, rej) => { pending = { res, rej }; tokenClient.requestAccessToken({ prompt: '' }); });
-}
-async function api(path, opts = {}, attempt = 0) {
-  const t = await getToken();
-  const r = await fetch(API + path, { method: opts.method || 'GET',
-    headers: { Authorization: 'Bearer ' + t, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
-    body: opts.body ? JSON.stringify(opts.body) : undefined });
-  if ((r.status === 429 || r.status >= 500) && attempt < 4) { await sleep([5, 15, 30, 60][attempt] * 1000); return api(path, opts, attempt + 1); }
-  if (r.status === 401 && attempt < 1) { token = null; return api(path, opts, attempt + 1); }
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error?.message || 'HTTP ' + r.status);
-  return d;
-}
+const getToken = () => App.getToken();
+const api = (path, opts) => App.api(path, opts);
 
 /* ---------- tekst vergelijken (zelfde regels als de hoofdapp) ---------- */
 const LEGAL = new Set(['bv','b','v','nv','n','inc','ltd','llc','gmbh','ag','sa','bvba','plc','corp','co','group','the']);
@@ -194,9 +167,9 @@ const isExName = n => /^ex[\s-]/i.test(n || '');
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch (e) { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 let ignored = load('li2g.labelIgnored', {}); // key -> genegeerde waarde
-const saveIgnored = () => store('li2g.labelIgnored', ignored);
+const saveIgnored = () => { store('li2g.labelIgnored', ignored); App.KeuzeSync.touch('li2g.labelIgnored'); };
 
-const state = { people: [], byRes: new Map(), groups: new Map(), byName: new Map(), items: [], tab: 'none', q: '', shown: PAGE };
+const state = { people: [], byRes: new Map(), groups: new Map(), byName: new Map(), vocab: new Map(), items: [], tab: 'none', q: '', shown: PAGE };
 // De vier wissels. Labels worden in Google gezocht zonder op hoofdletters, spaties of streepjes te letten.
 // labels: de labelnamen die bij deze wissel horen (de eerste die in Google bestaat telt); company: waar de werkgever op moet lijken.
 // De volgorde bepaalt ook het voorstel bij "Zonder label": de specifiekste eerst (NetSuite vóór Oracle).
@@ -206,31 +179,43 @@ const SWAPS = [
   { labels: ['ServiceNow'], company: 'ServiceNow', ex: 'Ex ServiceNow' },
   { labels: ['Oracle'], company: 'Oracle', ex: 'Ex Oracle' }
 ];
-const findGroup = name => [...state.groups.values()].find(g => normText(g.name) === normText(name));
+// Een label bestaat als Google-label of als naam in de notitieregel "Labels: …" van een contact.
+const groupOf = name => [...state.groups.values()].find(g => normText(g.name) === normText(name));
+const findGroup = name => state.vocab.get(normText(name)) ? { name: state.vocab.get(normText(name)) } : null;
 const findAny = names => names.map(findGroup).find(Boolean);
+const isMember = (p, g) => (p.memberships || []).some(m => m.contactGroupMembership?.contactGroupResourceName === g.rn);
 
 /* ---------- ophalen ---------- */
 async function fetchAll(st) {
   const people = []; let pt = '';
   do {
     st.textContent = `Contacten ophalen… (${people.length})`;
-    const d = await api(`people/me/connections?personFields=names,organizations,memberships,emailAddresses&pageSize=1000${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
+    const d = await api(`people/me/connections?personFields=names,organizations,memberships,emailAddresses,biographies&pageSize=1000${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
     people.push(...(d.connections || [])); pt = d.nextPageToken;
   } while (pt);
   const g = await api('contactGroups?pageSize=1000&groupFields=name,groupType,memberCount');
   state.groups = new Map((g.contactGroups || []).filter(x => x.groupType === 'USER_CONTACT_GROUP').map(x => [x.resourceName, { rn: x.resourceName, name: x.formattedName || x.name, count: x.memberCount || 0 }]));
   state.byName = new Map([...state.groups.values()].map(x => [lc(x.name), x]));
   state.people = people; state.byRes = new Map(people.map(p => [p.resourceName, p]));
-  state.labelOptions = [...state.groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'nl')).map(x => x.name);
+  state.vocab = new Map();
+  for (const g of state.groups.values()) state.vocab.set(normText(g.name), g.name);
+  for (const p of people) for (const l of App.noteLabels(p)) if (!state.vocab.has(normText(l))) state.vocab.set(normText(l), l);
+  state.labelOptions = [...state.vocab.values()].sort((a, b) => a.localeCompare(b, 'nl'));
   $('#bulkLabel').innerHTML = '<option value="">— kies een label —</option>' + state.labelOptions.map(n => `<option>${esc(n)}</option>`).join('');
 }
-const labelsOf = p => (p.memberships || []).map(m => state.groups.get(m.contactGroupMembership?.contactGroupResourceName)?.name).filter(Boolean);
+function labelsOf(p) {
+  const out = new Map();
+  (p.memberships || []).forEach(m => { const g = state.groups.get(m.contactGroupMembership?.contactGroupResourceName); if (g) out.set(normText(g.name), g.name); });
+  App.noteLabels(p).forEach(l => { if (!out.has(normText(l))) out.set(normText(l), state.vocab?.get(normText(l)) || l); });
+  return [...out.values()];
+}
 
 $('#btnFetch').addEventListener('click', async () => {
   const st = $('#gStatus'); $('#btnFetch').disabled = true;
   try {
     st.className = 'status'; st.textContent = 'Inloggen…';
     await getToken(); await fetchAll(st);
+    if (await App.KeuzeSync.start()) ignored = load('li2g.labelIgnored', {});
     const unl = state.people.filter(p => !labelsOf(p).length).length;
     st.className = 'status ok';
     st.textContent = `${state.people.length} contacten en ${state.groups.size} labels opgehaald. ${unl} contacten hebben nog geen label.`;
@@ -252,11 +237,12 @@ function download(obj, base) {
 }
 
 /* ---------- wissels ---------- */
+function exFor(w, g) { return findGroup(w.ex) || (g && !groupOf(g.name) ? { name: w.ex, noteOnly: true } : null); }
 function renderRules() {
   $('#rules').innerHTML = SWAPS.map(w => {
-    const a = findAny(w.labels), b = findGroup(w.ex);
-    const st = a && b ? '<span class="badge ok">beide labels gevonden</span>'
-      : `<span class="badge err">label “${esc(!a ? w.labels.join('” of “') : w.ex)}” niet gevonden in Google</span>`;
+    const a = findAny(w.labels), b = exFor(w, a);
+    const st = a && b ? (b.noteOnly ? '<span class="badge ok">wordt in de notitie gezet</span>' : '<span class="badge ok">beide labels gevonden</span>')
+      : `<span class="badge err">label “${esc(!a ? w.labels.join('” of “') : w.ex)}” niet gevonden (niet als label en niet in notities)</span>`;
     return `<tr><td data-l="Bedrijfslabel">${esc(a ? a.name : w.labels.join(' / '))}</td><td data-l="Wordt bij vertrek">${esc(b ? b.name : w.ex)}</td><td data-l="Status">${st}</td></tr>`;
   }).join('');
 }
@@ -282,7 +268,7 @@ $('#loadFile').addEventListener('change', e => {
 function compute() {
   const prevOn = new Map(state.items.flatMap(it => it.changes.map(c => [c.key, c.on])));
   const prevPick = new Map(state.items.filter(it => it.cat === 'none').map(it => [it.rn, { v: it.picks, on: it.pickOn, del: it.del }]));
-  const swaps = SWAPS.map(w => ({ ...w, g: findAny(w.labels), gx: findGroup(w.ex) })).filter(w => w.g && w.gx);
+  const swaps = SWAPS.map(w => { const g = findAny(w.labels); return { ...w, g, gx: exFor(w, g) }; }).filter(w => w.g && w.gx);
   state.items = state.people.map(p => {
     const labels = labelsOf(p), has = new Set(labels.map(normText));
     const org = primaryOrg(p)?.name || '', orgN = normText(org);
@@ -449,22 +435,54 @@ $('#btnApply').addEventListener('click', async () => {
   const txt = $('#progText'), bar = $('#progBar'); const failed = new Map();
   try {
     await getToken();
-    const labels = new Set([...add.keys(), ...rem.keys()]); let n = 0;
-    for (const k of labels) {
-      const grp = state.byName.get(k); n++;
-      txt.textContent = `Label ${n} van ${labels.size}: ${grp?.name || k}`; bar.style.width = (n / labels.size * 100) + '%';
-      const a = [...(add.get(k)?.rns || [])], r = [...(rem.get(k)?.rns || [])];
-      if (!grp) { [...a, ...r].forEach(x => failed.set(x, 'label niet gevonden')); continue; }
+    // Per contact het eindresultaat bepalen; Google-labels via lidmaatschap, en de notitieregel "Labels: …" bijwerken
+    // als het contact die al heeft of als een label alleen in notities bestaat.
+    const per = new Map();
+    const note = (m, kind) => { for (const x of m.values()) x.rns.forEach(r => { if (!per.has(r)) per.set(r, { add: [], rem: [] }); per.get(r)[kind].push(x.name); }); };
+    note(add, 'add'); note(rem, 'rem');
+    const gAdd = new Map(), gRem = new Map(), notes = [];
+    const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+    for (const [rn, d] of per) {
+      const p = state.byRes.get(rn); if (!p) continue;
+      const remN = new Set(d.rem.map(normText));
+      const fin = new Map(labelsOf(p).filter(l => !remN.has(normText(l))).map(l => [normText(l), l]));
+      d.add.forEach(l => fin.set(normText(l), state.vocab.get(normText(l)) || l));
+      for (const l of d.add) { const g = groupOf(l); if (g && !isMember(p, g)) push(gAdd, g.rn, rn); }
+      for (const l of d.rem) { const g = groupOf(l); if (g && isMember(p, g)) push(gRem, g.rn, rn); }
+      const finList = [...fin.values()].sort((a, b) => a.localeCompare(b, 'nl'));
+      if (App.noteLabels(p).length || finList.some(l => !groupOf(l))) {
+        const nn = App.withNoteLabels(App.noteOf(p), finList);
+        if (nn !== App.noteOf(p)) notes.push({ p, nn });
+      }
+    }
+    const grs = new Set([...gAdd.keys(), ...gRem.keys()]); let n = 0;
+    for (const grn of grs) {
+      const grp = state.groups.get(grn); n++;
+      txt.textContent = `Label ${n} van ${grs.size}: ${grp.name}`; bar.style.width = (n / (grs.size + 1) * 100) + '%';
+      const a = gAdd.get(grn) || [], r = gRem.get(grn) || [];
       for (let i = 0; i < Math.max(a.length, r.length); i += 1000) {
+        const aa = a.slice(i, i + 1000), rr = r.slice(i, i + 1000);
         try {
-          const aa = a.slice(i, i + 1000), rr = r.slice(i, i + 1000);
-          await api(`${grp.rn}/members:modify`, { method: 'POST', body: { resourceNamesToAdd: aa, resourceNamesToRemove: rr } });
+          await api(`${grn}/members:modify`, { method: 'POST', body: { resourceNamesToAdd: aa, resourceNamesToRemove: rr } });
           // lokaal bijwerken, zodat de lijst meteen klopt
-          aa.forEach(x => { const p = state.byRes.get(x); if (p && !(p.memberships || []).some(m => m.contactGroupMembership?.contactGroupResourceName === grp.rn)) (p.memberships = p.memberships || []).push({ contactGroupMembership: { contactGroupResourceName: grp.rn } }); });
-          rr.forEach(x => { const p = state.byRes.get(x); if (p) p.memberships = (p.memberships || []).filter(m => m.contactGroupMembership?.contactGroupResourceName !== grp.rn); });
-        } catch (err) { [...a.slice(i, i + 1000), ...r.slice(i, i + 1000)].forEach(x => failed.set(x, err.message)); }
+          aa.forEach(x => { const p = state.byRes.get(x); if (p && !isMember(p, grp)) (p.memberships = p.memberships || []).push({ contactGroupMembership: { contactGroupResourceName: grn } }); });
+          rr.forEach(x => { const p = state.byRes.get(x); if (p) p.memberships = (p.memberships || []).filter(m => m.contactGroupMembership?.contactGroupResourceName !== grn); });
+        } catch (err) { [...aa, ...rr].forEach(x => failed.set(x, err.message)); }
         await sleep(300);
       }
+    }
+    for (let i = 0; i < notes.length; i += 200) {
+      const chunk = notes.slice(i, i + 200).filter(x => !failed.has(x.p.resourceName));
+      if (!chunk.length) continue;
+      txt.textContent = `Notities bijwerken… (${Math.min(i + 200, notes.length)} van ${notes.length})`;
+      const contacts = {}; chunk.forEach(x => { contacts[x.p.resourceName] = { etag: x.p.etag, biographies: [{ value: x.nn, contentType: 'TEXT_PLAIN' }] }; });
+      try {
+        const d = await api('people:batchUpdateContacts', { method: 'POST', body: { contacts, updateMask: 'biographies', readMask: 'biographies,memberships' } });
+        chunk.forEach(x => { const r = d.updateResult?.[x.p.resourceName];
+          if (r?.person && !r.status?.code) { x.p.biographies = r.person.biographies; x.p.etag = r.person.etag; }
+          else failed.set(x.p.resourceName, r?.status?.message || 'notitie niet bijgewerkt'); });
+      } catch (err) { chunk.forEach(x => failed.set(x.p.resourceName, err.message)); }
+      await sleep(1000);
     }
     if (dels.length) {
       const rns = dels.map(it => it.rn), saved = [];
@@ -485,6 +503,7 @@ $('#btnApply').addEventListener('click', async () => {
         } catch (err) { chunk.forEach(r => { touched.add(r); failed.set(r, err.message); }); }
       }
     }
+    state.vocab = state.vocab || new Map();
     compute();
     for (const it of state.items) if (failed.has(it.rn)) it.result = { ok: false, msg: failed.get(it.rn) };
     $('#progTitle').textContent = 'Klaar';

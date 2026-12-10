@@ -1,6 +1,6 @@
 # LinkedIn → Google Contacts
 
-*Versie 26.12.6* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+*Versie 26.12.7* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
 Een webapp van één bestand. Hij vergelijkt je LinkedIn-connecties met je Google-contacten, en jij kiest per persoon (en per veld) wat er in Google Contacts wordt bijgewerkt of toegevoegd. Alles draait in je browser. De gegevens gaan alleen naar Google zelf.
 
@@ -14,7 +14,7 @@ Je doet de installatie hieronder één keer. Reken op zo'n 20 minuten.
    - Repository name: `linkedin-google-contacts`
    - Kies **Public**. GitHub Pages is alleen gratis voor openbare repo's. Het staat er alleen de code; er gaan geen contactgegevens mee.
    - Klik **Create repository**.
-2. Klik op de pagina van je nieuwe repo op **uploading an existing file**, sleep `index.html`, `kaart.html`, `labels.html`, `notities.html` en `README.md` erin en klik **Commit changes**.
+2. Klik op de pagina van je nieuwe repo op **uploading an existing file**, sleep alle bestanden erin (`index.html`, `kaart.html`, `labels.html`, `notities.html`, `aanvullen.html`, `herstel.html`, `common.js`, `nav.js`, `stijl.css` en `README.md`) en klik **Commit changes**. Alle bestanden moeten naast elkaar in de hoofdmap staan.
 3. Ga naar **Settings → Pages**.
    - Source: **Deploy from a branch**
    - Branch: **main**, map **/ (root)** → **Save**
@@ -26,6 +26,9 @@ Je doet de installatie hieronder één keer. Reken op zo'n 20 minuten.
 
 1. **Project aanmaken.** Ga naar https://console.cloud.google.com/, klik bovenaan op de projectkiezer → **Nieuw project** → naam `LinkedIn Contacts` → **Maken**. Kijk of dit project nu bovenaan geselecteerd is.
 2. **People API aanzetten.** Ga naar **API's en services → Bibliotheek**, zoek **Google People API** en klik **Inschakelen**.
+   Zet op dezelfde manier ook aan:
+   - **Google Drive API**: daarmee bewaart de app je keuzes in je eigen Google-account (zie "Keuzes in je Google-account").
+   - **Gmail API**: alleen nodig voor het tabblad "Gmail-handtekeningen" op de pagina Aanvullen.
 3. **Toestemmingsscherm (OAuth) instellen.** Ga naar **API's en services → OAuth-toestemmingsscherm** (in het nieuwe menu heet dit **Google Auth Platform**) en klik **Aan de slag**.
    - App-naam: `LinkedIn Contacts`, ondersteuningsmail: je Gmail-adres
    - Doelgroep: **Extern**
@@ -86,6 +89,12 @@ De app onthoudt precies de waarde die je afwees. Wijs je "Manager @ Bol" af en w
 Deze keuzes worden in je browser bewaard. Klik na een sessie op **Keuzes opslaan als bestand** en bewaar dat bestand (bijvoorbeeld in Google Drive). Heb je je browsergegevens gewist of gebruik je een andere computer, dan zet **Keuzes laden uit bestand** alles terug.
 
 Draai het af en toe opnieuw met een verse LinkedIn-export om nieuwe connecties en LinkedIn-links bij te houden. Contacten die je al hebt bijgewerkt komen dan onder **Up-to-date**. Functies en werkgevers worden met exports van na december 2026 niet meer bijgewerkt (zie hierboven).
+
+### Keuzes in je Google-account
+
+Je keuzes (Niet meer voorstellen, Nooit toevoegen, Geen label nodig, gecontroleerde werkgevers, enzovoort) worden na het inloggen bewaard in een **verborgen app-map in je eigen Google Drive**. Daardoor zie je in elke browser en op elke computer hetzelfde. Bij het inloggen vraagt Google daarvoor eenmalig om toestemming ("bestanden in de app-map van deze app bekijken en beheren"). De app kan alleen in die eigen map; je andere Drive-bestanden ziet hij niet.
+
+Bovenaan de pagina staat of het werkt. Staat er "Keuzes staan alleen in deze browser", dan is de Google Drive API nog niet aangezet (Deel 2 stap 2) of heb je de toestemming niet aangevinkt. De knoppen **Keuzes opslaan als bestand** en **laden uit bestand** blijven werken als extra reservekopie.
 
 ## Wat de app wel en niet doet
 
@@ -149,6 +158,8 @@ Een derde pagina met twee taken. Zet `labels.html` naast de andere bestanden in 
    Staat er geen werkgever in Google, dan gebeurt er niets. Labels worden gevonden zonder op hoofdletters, spaties of streepjes te letten ("ex-Oracle" = "Ex Oracle"). Bestaat een van deze labels niet in Google, dan meldt de pagina dat en stelt hij die wissel niet voor; maak het label dan eerst zelf aan in Google Contacts.
 4. **Genegeerd:** wat je op **Niet meer voorstellen** of **Geen label nodig** hebt gezet. Verandert de werkgever in Google, dan komt een wissel-voorstel terug.
 
+**Labels in de notitie:** heb je je labels met "Labels → notities" naar de notitie verplaatst, dan leest de Labelcontrole ook de regel `Labels: …` bovenaan de notitie, en werkt die regel bij. Een wissel naar bijvoorbeeld *Ex Oracle* wordt dan in de notitie gezet. Staat een label nog als Google-label, dan wordt dat label aangepast. De contactenkaart laat in het labelfilter ook de labels uit de notities zien.
+
 De wissels kijken naar de **werkgever zoals die in Google Contacts staat**. Werk die eerst bij (met de hoofdapp en je oude LinkedIn-export, of zelf in Google).
 
 Je keuzes staan in je browser. Sla ze op met **Keuzes opslaan als bestand** en laad ze in een andere browser met **Keuzes laden uit bestand**.
@@ -164,3 +175,33 @@ Zet de labels van elk contact als regel bovenaan de notitie, en verwijdert daarn
 3. **Labels verwijderen.** Een label komt pas in deze lijst als bij **al** zijn contacten de regel in de notitie staat. Na een bevestiging verwijdert de app die labels uit Google Contacts. Alleen de labels verdwijnen, de contacten niet.
 
 Let op: na stap 3 zijn er geen labels meer, dus werken de Labelcontrole en het labelfilter op de contactenkaart niet meer.
+
+---
+
+## Aanvullen (`aanvullen.html`)
+
+Vindt extra gegevens in je eigen Google-account. Alles wordt eerst voorgelegd: niets is vooraf aangevinkt, en er verandert pas iets na **Doorvoeren**. Bestaande gegevens blijven altijd staan; er wordt alleen toegevoegd.
+
+- **Andere contacten:** Google bewaart iedereen met wie je hebt gemaild. Heeft zo iemand dezelfde naam als een van je contacten (hoofdletters, tussenvoegsels en volgorde tellen niet mee), en een e-mailadres of telefoonnummer dat je nog niet hebt, dan krijg je dat als voorstel. De eerste keer vraagt Google toestemming om Andere contacten te lezen.
+- **Gmail-handtekeningen:** voor contacten zonder telefoonnummer zoekt de app hun laatste mails op en haalt telefoonnummers uit hun handtekening. Geciteerde of doorgestuurde tekst wordt overgeslagen en je eigen nummer genegeerd. Kies hoeveel contacten tegelijk (25, 100, 250 of allemaal); al doorzochte contacten worden de volgende keer overgeslagen. Je mail wordt alleen gelezen, nooit gewijzigd. Hiervoor moet de **Gmail API** aan staan (Deel 2) en geef je de eerste keer toestemming om je mail te lezen.
+- **Werkgever controleren:** je contacten met een LinkedIn-link, de langst niet gecontroleerde bovenaan. Open het profiel met **LinkedIn-profiel ↗** en klik **Klopt nog**, of **Nieuwe functie/werkgever** → invullen → **Opslaan**. De datum van controle wordt onthouden (ook in je Google-account).
+
+Met **Niet meer voorstellen** verdwijnt een voorstel voorgoed.
+
+## Terugzetten (`herstel.html`)
+
+Zet dingen terug uit een back-upbestand dat een van de pagina's heeft gemaakt:
+
+| Bestand | Wat wordt teruggezet |
+|---|---|
+| `labels-en-notities-backup-….json` (Labels → notities) | Labels en notities zoals ze waren. Verwijderde labels worden opnieuw aangemaakt. |
+| `labels-backup-….json` (Labelcontrole) | Labels zoals ze waren. |
+| `verwijderde-contacten-….json` (Labelcontrole) | Verwijderde contacten worden opnieuw aangemaakt. |
+| `google-contacten-backup-….json` (LinkedIn-sync) | Functie/werkgever, links en e-mailadressen; contacten die sindsdien weg zijn worden opnieuw aangemaakt. |
+| `voor-terugzetten-….json` (deze pagina) | Maakt een terugzetting weer ongedaan. |
+
+1. Klik **Inloggen en huidige contacten ophalen** en kies het back-upbestand.
+2. Per tabblad (Labels, Notities, Gegevens, Verwijderde contacten) zie je per contact **nu** (rood) en **wordt** (groen). Vink aan wat je terug wilt.
+3. Klik **Doorvoeren**. De app downloadt eerst automatisch de huidige toestand (`voor-terugzetten-….json`), zodat je ook dit weer kunt terugdraaien.
+
+Een opnieuw aangemaakt contact krijgt in Google een nieuw intern nummer; links naar het oude contact werken dan niet meer.
