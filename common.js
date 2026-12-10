@@ -5,7 +5,7 @@
    - Hulpfuncties om namen en bedrijven te vergelijken */
 (() => {
 'use strict';
-const VERSION = '26.12.7';
+const VERSION = '26.12.9';
 const DEFAULT_CLIENT_ID = '21208591537-p1ks36o6n09i6pik7m2nua7mtg10u2ru.apps.googleusercontent.com';
 const validId = v => /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test((v || '').trim());
 const S = {

@@ -1,6 +1,6 @@
 # LinkedIn → Google Contacts
 
-*Versie 26.12.7* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+*Versie 26.12.9* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
 Een webapp van één bestand. Hij vergelijkt je LinkedIn-connecties met je Google-contacten, en jij kiest per persoon (en per veld) wat er in Google Contacts wordt bijgewerkt of toegevoegd. Alles draait in je browser. De gegevens gaan alleen naar Google zelf.
 
@@ -14,7 +14,7 @@ Je doet de installatie hieronder één keer. Reken op zo'n 20 minuten.
    - Repository name: `linkedin-google-contacts`
    - Kies **Public**. GitHub Pages is alleen gratis voor openbare repo's. Het staat er alleen de code; er gaan geen contactgegevens mee.
    - Klik **Create repository**.
-2. Klik op de pagina van je nieuwe repo op **uploading an existing file**, sleep alle bestanden erin (`index.html`, `kaart.html`, `labels.html`, `notities.html`, `aanvullen.html`, `herstel.html`, `common.js`, `nav.js`, `stijl.css` en `README.md`) en klik **Commit changes**. Alle bestanden moeten naast elkaar in de hoofdmap staan.
+2. Klik op de pagina van je nieuwe repo op **uploading an existing file**, sleep alle bestanden erin (`index.html`, `contacten.html`, `verjaardagen.html`, `kaart.html`, `aanvullen.html`, `herstel.html`, `common.js`, `nav.js`, `stijl.css` en `README.md`) en klik **Commit changes**. Alle bestanden moeten naast elkaar in de hoofdmap staan.
 3. Ga naar **Settings → Pages**.
    - Source: **Deploy from a branch**
    - Branch: **main**, map **/ (root)** → **Save**
@@ -92,13 +92,13 @@ Draai het af en toe opnieuw met een verse LinkedIn-export om nieuwe connecties e
 
 ### Keuzes in je Google-account
 
-Je keuzes (Niet meer voorstellen, Nooit toevoegen, Geen label nodig, gecontroleerde werkgevers, enzovoort) worden na het inloggen bewaard in een **verborgen app-map in je eigen Google Drive**. Daardoor zie je in elke browser en op elke computer hetzelfde. Bij het inloggen vraagt Google daarvoor eenmalig om toestemming ("bestanden in de app-map van deze app bekijken en beheren"). De app kan alleen in die eigen map; je andere Drive-bestanden ziet hij niet.
+Je keuzes (Niet meer voorstellen, Nooit toevoegen, gecontroleerde werkgevers, enzovoort) worden na het inloggen bewaard in een **verborgen app-map in je eigen Google Drive**. Daardoor zie je in elke browser en op elke computer hetzelfde. Bij het inloggen vraagt Google daarvoor eenmalig om toestemming ("bestanden in de app-map van deze app bekijken en beheren"). De app kan alleen in die eigen map; je andere Drive-bestanden ziet hij niet.
 
 Bovenaan de pagina staat of het werkt. Staat er "Keuzes staan alleen in deze browser", dan is de Google Drive API nog niet aangezet (Deel 2 stap 2) of heb je de toestemming niet aangevinkt. De knoppen **Keuzes opslaan als bestand** en **laden uit bestand** blijven werken als extra reservekopie.
 
 ## Wat de app wel en niet doet
 
-- De app (LinkedIn-sync) **voegt alleen toe of werkt bij**. Hij verwijdert nooit contacten of gegevens; verwijderen kan alleen in de Labelcontrole, per contact en na bevestiging. Een nieuwe functie vervangt wel de oude functie/werkgever bij dat contact. Andere velden, zoals telefoon, adres en notities, blijven onaangeraakt.
+- De app (LinkedIn-sync) **voegt alleen toe of werkt bij**. Hij verwijdert nooit contacten of gegevens. Een nieuwe functie vervangt wel de oude functie/werkgever bij dat contact. Andere velden, zoals telefoon, adres en notities, blijven onaangeraakt.
 - De app **past nooit namen aan** in Google Contacts. Een naam als "Jeroen (vader Faas) Jansen" blijft dus precies zo staan.
 - Namen vergelijken: de volgorde van de woorden en tussenvoegsels (de, van, der…) tellen niet mee, dus "Willem Vries de" op LinkedIn = "Willem de Vries" in Google.
 - Koppelen gaat in deze volgorde: e-mailadres → LinkedIn-link → naam. Bij het vergelijken van namen maakt het niet uit of je hoofd- of kleine letters gebruikt (jeroen jansen = Jeroen Jansen), en ook accenten (é = e) tellen niet mee. Tekst tussen haakjes wordt genegeerd, net als titels zoals "MBA" of "Ir.". Twijfelt de app, dan beslist hij niets zelf; zo'n persoon komt onder Twijfelgevallen. Dat gebeurt bijvoorbeeld als twee LinkedIn-connecties dezelfde naam hebben.
@@ -139,45 +139,6 @@ Let op: My Maps accepteert maximaal 2000 punten per laag. Heb je er meer, export
 
 ---
 
-## Labelcontrole (`labels.html`)
-
-Een derde pagina met twee taken. Zet `labels.html` naast de andere bestanden in je repo; hij gebruikt dezelfde Google-inlog. Je opent hem met de knop bovenaan elke pagina. De pagina maakt **nooit nieuwe labels** en verandert niets zonder jouw vinkje en klik op **Doorvoeren**. Contacten verwijderen gebeurt alleen als jij dat per contact aangeeft.
-
-1. Klik **Inloggen en ophalen**, en daarna eerst **Back-up labels downloaden**.
-2. **Zonder label:** contacten die nog geen enkel label hebben. Kies per contact een of meer **bestaande** labels uit de keuzelijst; elk gekozen label verschijnt als groen bolletje, met × haal je het weer weg. Werkt iemand volgens Google bij Oracle, Oracle NetSuite, Ordina of ServiceNow, dan staat dat label al klaar als voorstel (bij Oracle NetSuite het NetSuite-label), maar het is pas aangevinkt als jij het aanvinkt. Met **Zet bij alle getoonde** geef je alle contacten die je met de zoekbalk hebt gevonden in één keer hetzelfde label. **Geen label nodig** haalt iemand voortaan uit deze lijst.
-   **Contact verwijderen** markeert iemand (rood) om te verwijderen; met **Niet verwijderen** draai je dat terug. Pas bij **Doorvoeren** wordt het contact echt uit Google Contacts verwijderd. Je krijgt dan eerst een melding met de namen, en de app downloadt automatisch een bestand `verwijderde-contacten-….json` met alle gegevens van die contacten. Bewaar dat bestand. Maak vooraf ook een export van al je contacten in Google Contacts (Google CSV).
-3. **Nieuwe werkgever:** alleen deze vier wissels, en alleen als de werkgever in Google Contacts niet meer bij dat bedrijf hoort:
-
-   | Label | Wordt bij vertrek |
-   |---|---|
-   | Oracle | Ex Oracle |
-   | Oracle NetSuite (of NetSuite) | Ex NetSuite |
-   | Ordina | Ex Ordina |
-   | ServiceNow | Ex ServiceNow |
-
-   Staat er geen werkgever in Google, dan gebeurt er niets. Labels worden gevonden zonder op hoofdletters, spaties of streepjes te letten ("ex-Oracle" = "Ex Oracle"). Bestaat een van deze labels niet in Google, dan meldt de pagina dat en stelt hij die wissel niet voor; maak het label dan eerst zelf aan in Google Contacts.
-4. **Genegeerd:** wat je op **Niet meer voorstellen** of **Geen label nodig** hebt gezet. Verandert de werkgever in Google, dan komt een wissel-voorstel terug.
-
-**Labels in de notitie:** heb je je labels met "Labels → notities" naar de notitie verplaatst, dan leest de Labelcontrole ook de regel `Labels: …` bovenaan de notitie, en werkt die regel bij. Een wissel naar bijvoorbeeld *Ex Oracle* wordt dan in de notitie gezet. Staat een label nog als Google-label, dan wordt dat label aangepast. De contactenkaart laat in het labelfilter ook de labels uit de notities zien.
-
-De wissels kijken naar de **werkgever zoals die in Google Contacts staat**. Werk die eerst bij (met de hoofdapp en je oude LinkedIn-export, of zelf in Google).
-
-Je keuzes staan in je browser. Sla ze op met **Keuzes opslaan als bestand** en laad ze in een andere browser met **Keuzes laden uit bestand**.
-
----
-
-## Labels naar notities (`notities.html`)
-
-Zet de labels van elk contact als regel bovenaan de notitie, en verwijdert daarna de labels zelf uit Google Contacts. De contacten blijven bestaan. Je opent de pagina met de knop **📝 Labels → notities** bovenaan elke pagina.
-
-1. **Ophalen en back-up.** Klik **Inloggen en ophalen**. Maak ook een volledige export in Google Contacts (Google CSV).
-2. **Labels in de notitie zetten.** Je ziet per contact hoe de notitie wordt: bovenaan een regel als `Labels: Bob BFC 2015/16, Oracle` (groen), met de bestaande notitie daaronder. Klik **Notities bijwerken**; na een bevestiging downloadt de app eerst automatisch een back-up (`labels-en-notities-backup-….json`) en werkt dan de notities bij, 200 tegelijk. Staat de regel er al, dan wordt het contact overgeslagen, dus je kunt deze stap gerust opnieuw doen als er iets misging.
-3. **Labels verwijderen.** Een label komt pas in deze lijst als bij **al** zijn contacten de regel in de notitie staat. Na een bevestiging verwijdert de app die labels uit Google Contacts. Alleen de labels verdwijnen, de contacten niet.
-
-Let op: na stap 3 zijn er geen labels meer, dus werken de Labelcontrole en het labelfilter op de contactenkaart niet meer.
-
----
-
 ## Aanvullen (`aanvullen.html`)
 
 Vindt extra gegevens in je eigen Google-account. Alles wordt eerst voorgelegd: niets is vooraf aangevinkt, en er verandert pas iets na **Doorvoeren**. Bestaande gegevens blijven altijd staan; er wordt alleen toegevoegd.
@@ -194,9 +155,9 @@ Zet dingen terug uit een back-upbestand dat een van de pagina's heeft gemaakt:
 
 | Bestand | Wat wordt teruggezet |
 |---|---|
-| `labels-en-notities-backup-….json` (Labels → notities) | Labels en notities zoals ze waren. Verwijderde labels worden opnieuw aangemaakt. |
-| `labels-backup-….json` (Labelcontrole) | Labels zoals ze waren. |
-| `verwijderde-contacten-….json` (Labelcontrole) | Verwijderde contacten worden opnieuw aangemaakt. |
+| `labels-en-notities-backup-….json` (oudere versie van de app) | Labels en notities zoals ze waren. Verwijderde labels worden opnieuw aangemaakt. |
+| `labels-backup-….json` (oudere versie van de app) | Labels zoals ze waren. |
+| `verwijderde-contacten-….json` (oudere versie van de app) | Verwijderde contacten worden opnieuw aangemaakt. |
 | `google-contacten-backup-….json` (LinkedIn-sync) | Functie/werkgever, links en e-mailadressen; contacten die sindsdien weg zijn worden opnieuw aangemaakt. |
 | `voor-terugzetten-….json` (deze pagina) | Maakt een terugzetting weer ongedaan. |
 
@@ -205,3 +166,23 @@ Zet dingen terug uit een back-upbestand dat een van de pagina's heeft gemaakt:
 3. Klik **Doorvoeren**. De app downloadt eerst automatisch de huidige toestand (`voor-terugzetten-….json`), zodat je ook dit weer kunt terugdraaien.
 
 Een opnieuw aangemaakt contact krijgt in Google een nieuw intern nummer; links naar het oude contact werken dan niet meer.
+
+---
+
+## Contacten (`contacten.html`)
+
+Een overzicht van al je Google-contacten, met profielfoto of initialen, op alfabet.
+
+- **Zoeken** op naam, bedrijf, functie, e-mail, telefoonnummer (ook als je "06…" typt terwijl er "+31 6…" staat), plaats of label. Of kies een **label**; ook labels uit de notitieregel `Labels: …` staan in de lijst.
+- **Klik op een contact** voor alle gegevens: telefoon, e-mail, adres (met link naar de kaart), verjaardag, links, labels en notitie.
+- **✎ Bewerken:** naam, functie en werkgever, telefoonnummers en e-mailadressen (meerdere, met soort), adres, verjaardag (jaar mag leeg), links, Google-labels en notitie. Klik **Bekijk wijzigingen**: je ziet per veld **nu** (rood) en **wordt** (groen). Pas met **Opslaan in Google** wordt het opgeslagen.
+- **+ Nieuw contact:** hetzelfde formulier, leeg. Na **Bekijk wijzigingen** en **Aanmaken** staat het contact in Google Contacts.
+
+Andere gegevens van een contact die het formulier niet toont (zoals een tweede adres of een tweede werkgever) blijven gewoon staan.
+
+## Verjaardagen (`verjaardagen.html`)
+
+- **Vandaag jarig** en de **komende 30 dagen**, met de leeftijd die iemand wordt (als het geboortejaar bekend is) en knoppen om te **WhatsAppen**, **bellen** of **mailen**.
+- **Het hele jaar:** twaalf maanden naast elkaar, te beginnen bij de huidige maand. Vandaag is gemarkeerd, verjaardagen die deze maand al geweest zijn staan lichter. Zoek op naam of filter op label.
+- **Agenda-bestand (.ics) downloaden:** alle (getoonde) verjaardagen als jaarlijks terugkerende afspraken, om te importeren in bijvoorbeeld Outlook of Apple Agenda. Gebruik je Google Agenda, dan heb je dit niet nodig: daar kun je de agenda **Verjaardagen** aanzetten, die dezelfde verjaardagen uit Google Contacts laat zien.
+- Verjaardagen aanvullen of verbeteren doe je op de pagina **Contacten** (✎ Bewerken).
