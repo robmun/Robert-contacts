@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verjaardagen</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="common.js"></script>
+<link rel="stylesheet" href="stijl.css">
+<style>
+/* Verjaardagskalender: een jaarkalender aan de muur, met bovenaan wie er binnenkort jarig is. */
+:root{--party:#e8590c;--partybg:#fff1e6}
+@media (prefers-color-scheme:dark){:root{--party:#ff9f5a;--partybg:#3a2414}}
+main,header{max-width:1240px}
+.soon{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px;align-items:start}
+.today{background:var(--partybg);border:2px solid var(--party);border-radius:14px;padding:18px}
+.today h2{color:var(--party);margin:0 0 10px;font-size:22px}
+.today .who{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--party) 30%,transparent)}
+.today .who:first-of-type{border-top:0}
+.today .nm{font-size:20px;font-weight:700}
+.today .none{color:var(--mut);font-style:normal}
+.up{list-style:none;margin:0;padding:0}
+.up li{display:grid;grid-template-columns:62px 42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.up li:first-child{border-top:0}
+.dchip{display:grid;place-items:center;border-radius:10px;background:var(--acc2);color:var(--acc);line-height:1.05;padding:6px 0;text-align:center}
+.dchip b{font-size:22px}
+.dchip span{font-size:12px;text-transform:lowercase}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;overflow:hidden;font-size:15px}
+.av img{width:100%;height:100%;object-fit:cover}
+.av.big{width:56px;height:56px;font-size:20px}
+.when{font-size:14px;color:var(--mut);text-align:right;white-space:nowrap}
+.when b{display:block;color:var(--fg);font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.acts a{font-size:14px;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.acts a:hover{border-color:var(--acc)}
+.year{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.month{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 10px}
+.month.now{border:2px solid var(--party)}
+.month h3{margin:0 0 6px;font-size:19px;display:flex;justify-content:space-between;align-items:baseline}
+.month h3 span{font-size:14px;color:var(--mut);font-weight:400}
+.month.now h3{color:var(--party)}
+.mrow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;font-size:16px;padding:3px 4px;border-radius:6px;align-items:baseline}
+.mrow .d{font-weight:700;color:var(--mut);text-align:right}
+.mrow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .a{font-size:13px;color:var(--mut)}
+.mrow.past{opacity:.5}
+.mrow.tod{background:var(--partybg);color:var(--party);font-weight:700}
+.mrow.tod .d{color:var(--party)}
+.month .empty{padding:6px 4px;font-size:15px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.controls input[type=search]{flex:1 1 220px}
+select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+@media(max-width:800px){.soon{grid-template-columns:1fr}.up li{grid-template-columns:54px 42px minmax(0,1fr)}.up .when{grid-column:3;text-align:left}}
+</style>
+</head>
+<body>
+<header>
+  <nav class="appnav"></nav>
+  <h1>Verjaardagen <span class="ver"></span></h1>
+  <p>Wie er binnenkort jarig is, en het hele jaar in één oogopslag. De verjaardagen komen uit Google Contacts; aanvullen of verbeteren doe je op de pagina Contacten.</p>
+</header>
+<main>
+  <section class="card" id="login">
+    <div class="row"><button id="btnFetch">Inloggen en verjaardagen ophalen</button><span id="gStatus" class="status"></span></div>
+  </section>
+  <div id="content" hidden>
+    <div class="soon">
+      <section class="today" id="today"></section>
+      <section class="card" style="margin:0"><h2>Komende 30 dagen</h2><ul class="up" id="upcoming"></ul></section>
+    </div>
+    <section style="margin-top:22px">
+      <div class="controls">
+        <h2 style="margin:0 auto 0 0;font-size:24px">Het hele jaar</h2>
+        <input type="search" id="q" placeholder="Zoek op naam">
+        <select id="lbl"><option value="">Alle labels</option></select>
+        <button class="ghost" id="ics">Agenda-bestand (.ics) downloaden</button>
+      </div>
+      <div class="year" id="year"></div>
+      <p class="hint" id="missing" style="margin-top:14px"></p>
+    </section>
+  </div>
+</main>
+
+<script src="nav.js"></script>
+<script>
+{
+'use strict';
+const { esc, api, gName, normText } = App;
+const $ = s => document.querySelector(s);
+const MONTHS = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const SHORT = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const COLORS = ['#0a66c2','#127a3a','#9a5b00','#7a3fb0','#b42318','#0e7c86','#5b6b00','#a3367a'];
+const state = { people: [], groups: new Map(), list: [], total: 0 };
+
+const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+// volgende verjaardag (29 februari valt in een gewoon jaar op 28 februari)
+function next(b, from) {
+  for (const y of [from.getFullYear(), from.getFullYear() + 1]) {
+    const d = b.month === 2 && b.day === 29 && !isLeap(y) ? 28 : b.day;
+    const dt = new Date(y, b.month - 1, d); if (dt >= from) return dt;
+  }
+}
+function avatar(p, big) {
+  const ph = (p.photos || []).find(x => !x.default), name = gName(p);
+  const ini = (name.match(/\b\p{L}/gu) || ['?']).slice(0, 2).join('').toUpperCase();
+  const col = COLORS[[...name].reduce((s, c) => s + c.charCodeAt(0), 0) % COLORS.length];
+  return `<span class="av${big ? ' big' : ''}" style="background:${col}">${ph ? `<img src="${esc(ph.url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : esc(ini)}</span>`;
+}
+function actions(p) {
+  const tel = p.phoneNumbers?.[0], mail = p.emailAddresses?.[0]?.value, id = p.resourceName.split('/')[1];
+  const wa = tel ? (tel.canonicalForm || tel.value).replace(/\D/g, '').replace(/^0(?=6)/, '31') : '';
+  return `<div class="acts">${tel ? `<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:${esc(tel.canonicalForm || tel.value)}">Bellen ${esc(tel.value)}</a>` : ''}${mail ? `<a href="mailto:${esc(mail)}?subject=${encodeURIComponent('Gefeliciteerd!')}">Mailen</a>` : ''}<a href="https://contacts.google.com/person/${esc(id)}" target="_blank" rel="noopener">Contact ↗</a></div>`;
+}
+
+/* ---------- ophalen ---------- */
+$('#btnFetch').addEventListener('click', async () => {
+  const st = $('#gStatus'); $('#btnFetch').disabled = true;
+  try {
+    st.className = 'status'; st.textContent = 'Inloggen…';
+    await App.getToken();
+    const people = []; let pt = '';
+    do {
+      st.textContent = `Contacten ophalen… (${people.length})`;
+      const d = await api(`people/me/connections?personFields=names,birthdays,photos,phoneNumbers,emailAddresses,memberships,biographies&pageSize=1000${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
+      people.push(...(d.connections || [])); pt = d.nextPageToken;
+    } while (pt);
+    try { const g = await api('contactGroups?pageSize=1000&groupFields=name,groupType'); state.groups = new Map((g.contactGroups || []).filter(x => x.groupType === 'USER_CONTACT_GROUP').map(x => [x.resourceName, x.formattedName || x.name])); } catch (e) {}
+    state.total = people.length;
+    state.list = people.map(p => {
+      const b = (p.birthdays || []).map(x => x.date).find(d => d?.month && d?.day);
+      if (!b) return null;
+      const labels = new Map();
+      (p.memberships || []).forEach(m => { const n = state.groups.get(m.contactGroupMembership?.contactGroupResourceName); if (n) labels.set(normText(n), n); });
+      App.noteLabels(p).forEach(l => labels.set(normText(l), l));
+      return { p, b, name: gName(p), labels };
+    }).filter(Boolean);
+    const all = new Map(); state.list.forEach(x => x.labels.forEach((v, k) => all.set(k, v)));
+    $('#lbl').innerHTML = '<option value="">Alle labels</option>' + [...all.entries()].sort((a, b) => a[1].localeCompare(b[1], 'nl')).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+    st.className = 'status ok'; st.textContent = `${state.list.length} van ${people.length} contacten hebben een verjaardag.`;
+    $('#content').hidden = false; render();
+  } catch (e) { st.className = 'status err'; st.textContent = e.message; }
+  $('#btnFetch').disabled = false;
+});
+
+/* ---------- tonen ---------- */
+function shown() {
+  const q = normText($('#q').value), l = $('#lbl').value;
+  return state.list.filter(x => (!q || normText(x.name).includes(q)) && (!l || x.labels.has(l)));
+}
+function render() {
+  const now = midnight(new Date()), list = shown();
+  const withNext = list.map(x => { const n = next(x.b, now); return { ...x, n, days: Math.round((n - now) / 864e5), age: x.b.year ? n.getFullYear() - x.b.year : null }; })
+    .sort((a, b) => a.days - b.days || a.name.localeCompare(b.name, 'nl'));
+  const tod = withNext.filter(x => x.days === 0);
+  $('#today').innerHTML = `<h2>🎉 Vandaag jarig</h2>` + (tod.length ? tod.map(x => `<div class="who">${avatar(x.p, true)}<div><div class="nm">${esc(x.name)}</div>
+    <div>${x.age ? `wordt vandaag ${x.age}` : 'is vandaag jarig'}</div>${actions(x.p)}</div></div>`).join('')
+    : `<p class="none" style="margin:0">Vandaag is er niemand jarig.${withNext[0] ? ` De volgende is <b>${esc(withNext[0].name)}</b>, ${withNext[0].days === 1 ? 'morgen' : `over ${withNext[0].days} dagen`}.` : ''}</p>`);
+  const up = withNext.filter(x => x.days > 0 && x.days <= 30);
+  $('#upcoming').innerHTML = up.length ? up.map(x => `<li><span class="dchip"><b>${x.n.getDate()}</b><span>${SHORT[x.n.getMonth()]}</span></span>${avatar(x.p)}
+    <div style="min-width:0"><b>${esc(x.name)}</b>${actions(x.p)}</div>
+    <span class="when"><b>${x.days === 1 ? 'morgen' : `over ${x.days} dagen`}</b>${x.age ? `wordt ${x.age}` : ''}</span></li>`).join('')
+    : '<li class="status" style="display:block">Niemand jarig in de komende 30 dagen.</li>';
+  // jaarkalender, beginnend bij de huidige maand
+  const m0 = now.getMonth(); let html = '';
+  for (let k = 0; k < 12; k++) {
+    const m = (m0 + k) % 12, y = now.getFullYear() + (m0 + k >= 12 ? 1 : 0);
+    const rows = list.filter(x => x.b.month === m + 1).sort((a, b) => a.b.day - b.b.day || a.name.localeCompare(b.name, 'nl'));
+    html += `<div class="month${k === 0 ? ' now' : ''}"><h3>${MONTHS[m]} ${y !== now.getFullYear() ? y : ''}<span>${rows.length || ''}</span></h3>` +
+      (rows.length ? rows.map(x => {
+        const isTod = k === 0 && x.b.day === now.getDate(), past = k === 0 && x.b.day < now.getDate();
+        return `<div class="mrow${isTod ? ' tod' : ''}${past ? ' past' : ''}" title="${esc(x.name)}"><span class="d">${x.b.day}</span><span class="n">${esc(x.name)}</span><span class="a">${x.b.year ? (y - x.b.year) : ''}</span></div>`;
+      }).join('') : '<div class="empty status">—</div>') + '</div>';
+  }
+  $('#year').innerHTML = html;
+  const nm = state.total - state.list.length;
+  $('#missing').innerHTML = `${nm} ${nm === 1 ? 'contact heeft' : 'contacten hebben'} nog geen verjaardag. Aanvullen kan op de pagina <a href="contacten.html">Contacten</a> (✎ Bewerken). Het getal achter een naam is de leeftijd die iemand dat jaar wordt, als het geboortejaar bekend is.`;
+}
+$('#q').addEventListener('input', render);
+$('#lbl').addEventListener('change', render);
+
+/* ---------- agenda-bestand ---------- */
+$('#ics').addEventListener('click', () => {
+  const list = shown(), pad = n => String(n).padStart(2, '0');
+  const escI = s => String(s).replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
+  const now = new Date(), stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T000000Z`;
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//linkedin-google-contacts//verjaardagen//NL', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Verjaardagen'];
+  list.forEach(x => {
+    const y = x.b.year && x.b.year >= 1900 ? x.b.year : 2000;
+    lines.push('BEGIN:VEVENT', `UID:${x.p.resourceName.replace('/', '-')}@verjaardagen`, `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${y}${pad(x.b.month)}${pad(x.b.day)}`, `RRULE:FREQ=YEARLY${x.b.month === 2 && x.b.day === 29 ? ';BYMONTH=2;BYMONTHDAY=-1' : ''}`,
+      `SUMMARY:${escI('🎂 ' + x.name)}`, ...(x.b.year ? [`DESCRIPTION:${escI('Geboren in ' + x.b.year)}`] : []), 'TRANSP:TRANSPARENT', 'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar' }));
+  a.download = 'verjaardagen.ics'; document.body.appendChild(a); a.click(); a.remove();
+});
+}
+</script>
+</body>
+</html>

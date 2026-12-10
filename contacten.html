@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contacten</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="common.js"></script>
+<link rel="stylesheet" href="stijl.css">
+<style>
+main{max-width:1240px}
+header{max-width:1240px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.listcard{padding:0;overflow:hidden}
+.listhead{padding:14px 14px 8px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.listhead input[type=search]{flex:1 1 220px}
+.count{font-size:14px;color:var(--mut);padding:6px 14px}
+.rows{max-height:calc(100vh - 230px);overflow:auto}
+.crow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;color:var(--fg);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 14px;min-height:60px}
+.crow:hover{background:var(--acc2)}
+.crow.on{background:var(--acc2);box-shadow:inset 4px 0 0 var(--acc)}
+.av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;color:#fff;overflow:hidden;background:var(--acc)}
+.av img{width:100%;height:100%;object-fit:cover}
+.av.big{width:84px;height:84px;font-size:32px}
+.cname{font-weight:600;line-height:1.25}
+.cmeta{font-size:14px;color:var(--mut);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.letter{position:sticky;top:0;background:var(--bg);font-size:13px;font-weight:700;color:var(--mut);padding:2px 14px;border-bottom:1px solid var(--line);z-index:1}
+.detail{position:sticky;top:12px}
+.dhead{display:flex;gap:16px;align-items:center;margin-bottom:12px}
+.dhead h2{margin:0;font-size:26px}
+.dl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px 14px;font-size:17px;margin:0}
+.dl dt{color:var(--mut);font-size:15px;padding-top:2px}
+.dl dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.dl a{color:var(--acc)}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.fgrid label,.flabel{display:block;font-size:14px;color:var(--mut)}
+.fgrid input,.fgrid select,.fgrid textarea,.multi input,.multi select{font:inherit;width:100%;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:3px}
+.fgrid .full{grid-column:1/-1}
+textarea{min-height:110px;resize:vertical}
+.multi .mrow{display:grid;grid-template-columns:minmax(0,1fr) 130px 44px;gap:6px;margin-top:6px}
+.multi button.x{padding:0;min-height:40px;margin-top:3px}
+.bday{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.lchips label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:15px;color:var(--fg);cursor:pointer}
+.lchips input{width:17px;height:17px}
+.review li{margin:6px 0}
+.empty-detail{color:var(--mut);padding:40px 10px;text-align:center}
+.backbtn{display:none}
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .rows{max-height:none}
+  .detail{position:fixed;inset:0;z-index:20;margin:0;border-radius:0;overflow:auto;display:none}
+  .detail.open{display:block}
+  .backbtn{display:inline-flex}
+  .fgrid{grid-template-columns:1fr}
+  .dl{grid-template-columns:1fr}
+  .dl dt{padding-top:6px}
+}
+</style>
+</head>
+<body>
+<header>
+  <nav class="appnav"></nav>
+  <h1>Contacten <span class="ver"></span></h1>
+  <p>Al je Google-contacten op één plek: zoeken, bekijken, bewerken en nieuwe toevoegen. Wijzigingen zie je eerst op een rij voordat ze in Google worden opgeslagen.</p>
+</header>
+<main>
+  <section class="card" id="login">
+    <div class="row"><button id="btnFetch">Inloggen en contacten ophalen</button><span id="gStatus" class="status"></span></div>
+  </section>
+  <div class="layout" id="layout" hidden>
+    <section class="card listcard">
+      <div class="listhead">
+        <input type="search" id="q" placeholder="Zoek op naam, bedrijf, e-mail, telefoon, plaats of label">
+        <select id="lbl"><option value="">Alle labels</option></select>
+        <button id="btnNew">+ Nieuw contact</button>
+      </div>
+      <div class="count" id="count"></div>
+      <div class="rows" id="rows"></div>
+    </section>
+    <section class="card detail" id="detail"><div class="empty-detail">Kies een contact uit de lijst, of klik op “+ Nieuw contact”.</div></section>
+  </div>
+</main>
+
+<script src="nav.js"></script>
+<script>
+{
+'use strict';
+const { esc, api, gName, normText, clean, primaryOrg } = App;
+const $ = s => document.querySelector(s);
+const FIELDS = 'names,emailAddresses,phoneNumbers,organizations,addresses,birthdays,biographies,urls,memberships,photos';
+const state = { people: [], byRes: new Map(), groups: new Map(), sel: null, mode: 'view', form: null, shown: 200 };
+const MONTHS = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const COLORS = ['#0a66c2','#127a3a','#9a5b00','#7a3fb0','#b42318','#0e7c86','#5b6b00','#a3367a'];
+
+/* ---------- ophalen ---------- */
+async function fetchAll(st) {
+  const people = []; let pt = '';
+  do {
+    st.textContent = `Contacten ophalen… (${people.length})`;
+    const d = await api(`people/me/connections?personFields=${FIELDS}&pageSize=1000&sortOrder=FIRST_NAME_ASCENDING${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
+    people.push(...(d.connections || [])); pt = d.nextPageToken;
+  } while (pt);
+  const g = await api('contactGroups?pageSize=1000&groupFields=name,groupType');
+  state.groups = new Map((g.contactGroups || []).filter(x => x.groupType === 'USER_CONTACT_GROUP').map(x => [x.resourceName, x.formattedName || x.name]));
+  state.people = people; state.byRes = new Map(people.map(p => [p.resourceName, p]));
+  indexAll(); fillLabels();
+}
+const groupNames = p => (p.memberships || []).map(m => state.groups.get(m.contactGroupMembership?.contactGroupResourceName)).filter(Boolean);
+const allLabels = p => { const m = new Map(); [...groupNames(p), ...App.noteLabels(p)].forEach(l => m.set(normText(l), l)); return [...m.values()]; };
+const sortName = p => normText(p.names?.[0]?.givenName || gName(p)) + ' ' + normText(p.names?.[0]?.familyName || '');
+function indexAll() {
+  state.people.forEach(p => {
+    p._hay = normText([gName(p), ...(p.organizations || []).flatMap(o => [o.name, o.title]), ...(p.emailAddresses || []).map(e => e.value),
+      ...(p.addresses || []).flatMap(a => [a.city, a.streetAddress, a.formattedValue]), ...allLabels(p)].filter(Boolean).join(' '))
+      + ' ' + (p.phoneNumbers || []).map(x => { const d = (x.canonicalForm || x.value || '').replace(/\D/g, '').replace(/^00/, ''); return d + ' ' + (d.startsWith('31') ? '0' + d.slice(2) : ''); }).join(' ');
+    p._sort = sortName(p);
+  });
+  state.people.sort((a, b) => a._sort.localeCompare(b._sort, 'nl'));
+}
+function fillLabels() {
+  const set = new Map(); state.people.forEach(p => allLabels(p).forEach(l => set.set(normText(l), l)));
+  const cur = $('#lbl').value;
+  $('#lbl').innerHTML = '<option value="">Alle labels</option>' + [...set.entries()].sort((a, b) => a[1].localeCompare(b[1], 'nl')).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+  $('#lbl').value = cur;
+}
+$('#btnFetch').addEventListener('click', async () => {
+  const st = $('#gStatus'); $('#btnFetch').disabled = true;
+  try {
+    st.className = 'status'; st.textContent = 'Inloggen…';
+    await App.getToken(); await fetchAll(st);
+    st.className = 'status ok'; st.textContent = `${state.people.length} contacten opgehaald.`;
+    $('#layout').hidden = false; renderList();
+  } catch (e) { st.className = 'status err'; st.textContent = e.message; }
+  $('#btnFetch').disabled = false;
+});
+
+/* ---------- lijst ---------- */
+function avatar(p, big) {
+  const ph = (p.photos || []).find(x => !x.default);
+  const name = gName(p), ini = (name.match(/\b\p{L}/gu) || ['?']).slice(0, 2).join('').toUpperCase();
+  const col = COLORS[[...name].reduce((s, c) => s + c.charCodeAt(0), 0) % COLORS.length];
+  return `<span class="av${big ? ' big' : ''}" style="background:${col}">${ph ? `<img src="${esc(ph.url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : esc(ini)}</span>`;
+}
+function filtered() {
+  const q = normText($('#q').value), digits = $('#q').value.replace(/\D/g, ''), l = $('#lbl').value;
+  return state.people.filter(p => (!l || allLabels(p).some(x => normText(x) === l)) &&
+    (!q || q.split(' ').every(w => p._hay.includes(w)) || (digits.length >= 4 && p._hay.includes(digits))));
+}
+function renderList() {
+  const list = filtered();
+  $('#count').textContent = `${list.length} van ${state.people.length} contacten`;
+  let last = '', html = '';
+  list.slice(0, state.shown).forEach(p => {
+    const L = (p._sort[0] || '#').toUpperCase(); if (L !== last) { html += `<div class="letter">${esc(/[A-Z]/.test(L) ? L : '#')}</div>`; last = L; }
+    const o = primaryOrg(p);
+    const meta = [[o?.title, o?.name].filter(Boolean).join(' @ '), p.phoneNumbers?.[0]?.value, p.emailAddresses?.[0]?.value].filter(Boolean)[0] || '';
+    html += `<button class="crow${state.sel === p.resourceName ? ' on' : ''}" data-rn="${esc(p.resourceName)}">${avatar(p)}<span style="min-width:0"><span class="cname">${esc(gName(p))}</span><br><span class="cmeta">${esc(meta)}</span></span></button>`;
+  });
+  if (list.length > state.shown) html += `<div style="padding:12px 14px"><button class="ghost" id="more">Toon meer (nog ${list.length - state.shown})</button></div>`;
+  $('#rows').innerHTML = html || '<div class="empty">Geen contacten gevonden.</div>';
+}
+let t = null;
+$('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { state.shown = 200; renderList(); }, 120); });
+$('#lbl').addEventListener('change', () => { state.shown = 200; renderList(); });
+$('#rows').addEventListener('click', e => {
+  if (e.target.id === 'more') { state.shown += 200; renderList(); return; }
+  const b = e.target.closest('[data-rn]'); if (!b) return;
+  state.sel = b.dataset.rn; state.mode = 'view'; renderList(); renderDetail();
+});
+$('#btnNew').addEventListener('click', () => { state.sel = null; state.mode = 'edit'; state.form = toForm(null); renderList(); renderDetail(); });
+
+/* ---------- detail ---------- */
+const bdayText = b => { const d = b?.date; if (!d?.month) return b?.text || ''; return `${d.day} ${MONTHS[d.month - 1]}${d.year ? ' ' + d.year : ''}`; };
+const addrText = a => a ? ([a.streetAddress, [a.postalCode, a.city].filter(Boolean).join(' '), a.country].filter(Boolean).join(', ') || (a.formattedValue || '').replace(/\n/g, ', ')) : '';
+function renderDetail() {
+  const el = $('#detail'); el.classList.add('open');
+  const back = '<button class="ghost backbtn" id="back" style="margin-bottom:10px">← Terug naar de lijst</button>';
+  if (state.mode === 'edit' || state.mode === 'review') { el.innerHTML = back + (state.mode === 'edit' ? formHtml() : reviewHtml()); return; }
+  const p = state.byRes.get(state.sel); if (!p) { el.innerHTML = back + '<div class="empty-detail">Kies een contact uit de lijst.</div>'; return; }
+  const o = primaryOrg(p), rows = [];
+  const add = (k, v) => { if (v) rows.push(`<dt>${k}</dt><dd>${v}</dd>`); };
+  add('Functie', esc([o?.title, o?.name].filter(Boolean).join(' @ ')));
+  (p.phoneNumbers || []).forEach(x => add('Telefoon' + (x.formattedType ? ` (${esc(x.formattedType)})` : ''), `<a href="tel:${esc(x.canonicalForm || x.value)}">${esc(x.value)}</a>`));
+  (p.emailAddresses || []).forEach(x => add('E-mail', `<a href="mailto:${esc(x.value)}">${esc(x.value)}</a>`));
+  (p.addresses || []).forEach(a => add('Adres', `${esc(addrText(a))} · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addrText(a))}" target="_blank" rel="noopener">kaart ↗</a>`));
+  add('Verjaardag', esc(bdayText(p.birthdays?.[0])));
+  (p.urls || []).forEach(u => add(App.liSlug(u.value) ? 'LinkedIn' : 'Link', `<a href="${esc(/^https?:/.test(u.value) ? u.value : 'https://' + u.value)}" target="_blank" rel="noopener">${esc(u.value)}</a>`));
+  add('Labels', esc(groupNames(p).join(', ')));
+  add('Notitie', esc(App.noteOf(p)));
+  el.innerHTML = back + `<div class="dhead">${avatar(p, true)}<div><h2>${esc(gName(p))}</h2>
+    <div class="row" style="margin-top:8px"><button id="edit">✎ Bewerken</button><a class="filebtn" href="https://contacts.google.com/person/${esc(p.resourceName.split('/')[1])}" target="_blank" rel="noopener">Google Contacts ↗</a></div></div></div>
+    <dl class="dl">${rows.join('') || '<dt></dt><dd class="status">Nog geen gegevens.</dd>'}</dl>`;
+}
+$('#detail').addEventListener('click', e => {
+  const id = e.target.id;
+  if (id === 'back') { if (state.mode !== 'view') { state.mode = 'view'; renderDetail(); } $('#detail').classList.remove('open'); return; }
+  if (id === 'edit') { state.form = toForm(state.byRes.get(state.sel)); state.mode = 'edit'; renderDetail(); return; }
+  if (id === 'cancel') { state.mode = 'view'; renderDetail(); if (!state.sel) $('#detail').classList.remove('open'); return; }
+  if (id === 'review') { readForm(); const ch = diff(); if (!ch.length) { $('#fmsg').textContent = 'Er is niets veranderd.'; return; } if (!state.form.given && !state.form.family && !state.form.company) { $('#fmsg').textContent = 'Vul minstens een naam of bedrijf in.'; return; } state.mode = 'review'; renderDetail(); return; }
+  if (id === 'backedit') { state.mode = 'edit'; renderDetail(); return; }
+  if (id === 'save') { save(); return; }
+  const b = e.target.closest('[data-addrow]'); if (b) { readForm(); state.form[b.dataset.addrow].push({ value: '', type: b.dataset.addrow === 'phones' ? 'mobile' : b.dataset.addrow === 'emails' ? 'home' : '' }); renderDetail(); return; }
+  const x = e.target.closest('[data-delrow]'); if (x) { readForm(); state.form[x.dataset.delrow].splice(+x.dataset.i, 1); renderDetail(); }
+});
+
+/* ---------- formulier ---------- */
+function toForm(p) {
+  const n = p?.names?.[0] || {}, o = p ? primaryOrg(p) : null, a = p?.addresses?.[0] || {}, b = p?.birthdays?.[0]?.date || {};
+  const list = (arr, def) => (arr || []).map(x => ({ value: x.value || '', type: x.type || def }));
+  return { given: n.givenName || '', family: n.familyName || '', title: o?.title || '', company: o?.name || '',
+    emails: list(p?.emailAddresses, 'home'), phones: list(p?.phoneNumbers, 'mobile'), links: list(p?.urls, ''),
+    street: a.streetAddress || (!a.city && a.formattedValue ? a.formattedValue.replace(/\n/g, ', ') : ''), postal: a.postalCode || '', city: a.city || '', country: a.country || '',
+    bd: b.day || '', bm: b.month || '', by: b.year || '', note: p ? App.noteOf(p) : '', groups: p ? (p.memberships || []).map(m => m.contactGroupMembership?.contactGroupResourceName).filter(r => state.groups.has(r)) : [] };
+}
+const TYPES = { emails: [['home', 'privé'], ['work', 'werk'], ['other', 'overig']], phones: [['mobile', 'mobiel'], ['home', 'thuis'], ['work', 'werk'], ['other', 'overig']], links: [['', 'link'], ['profile', 'profiel'], ['work', 'werk'], ['homePage', 'website']] };
+function multi(key, label, ph) {
+  const rows = state.form[key].map((x, i) => `<div class="mrow"><input data-m="${key}" data-i="${i}" data-k="value" value="${esc(x.value)}" placeholder="${ph}">
+    <select data-m="${key}" data-i="${i}" data-k="type">${TYPES[key].map(([v, l]) => `<option value="${v}" ${v === x.type ? 'selected' : ''}>${l}</option>`).join('')}${TYPES[key].some(t => t[0] === x.type) ? '' : `<option value="${esc(x.type)}" selected>${esc(x.type)}</option>`}</select>
+    <button class="ghost x" data-delrow="${key}" data-i="${i}" aria-label="verwijderen" title="verwijderen">×</button></div>`).join('');
+  return `<div class="full multi"><span class="flabel">${label}</span>${rows}<button class="ghost mini" data-addrow="${key}" style="margin-top:6px">+ ${label.toLowerCase().replace(/en$/, '')} toevoegen</button></div>`;
+}
+function formHtml() {
+  const f = state.form, isNew = !state.sel;
+  const inp = (k, l, extra = '') => `<label>${l}<input data-f="${k}" value="${esc(f[k])}" ${extra}></label>`;
+  const months = '<option value="">maand</option>' + MONTHS.map((m, i) => `<option value="${i + 1}" ${+f.bm === i + 1 ? 'selected' : ''}>${m}</option>`).join('');
+  const glist = [...state.groups.entries()].sort((a, b) => a[1].localeCompare(b[1], 'nl'));
+  return `<h2 style="margin-bottom:14px">${isNew ? 'Nieuw contact' : 'Bewerken: ' + esc(gName(state.byRes.get(state.sel)))}</h2>
+  <div class="fgrid">
+    ${inp('given', 'Voornaam', 'autocomplete="off"')}${inp('family', 'Achternaam (met tussenvoegsel)', 'autocomplete="off"')}
+    ${inp('title', 'Functie')}${inp('company', 'Werkgever')}
+    ${multi('phones', 'Telefoonnummers', '+31 6 12345678')}
+    ${multi('emails', 'E-mailadressen', 'naam@voorbeeld.nl')}
+    <div class="full">${inp('street', 'Straat en huisnummer')}</div>
+    ${inp('postal', 'Postcode')}${inp('city', 'Plaats')}
+    ${inp('country', 'Land')}
+    <div><span class="flabel">Verjaardag (jaar mag leeg)</span><div class="bday"><input data-f="bd" value="${esc(f.bd)}" inputmode="numeric" placeholder="dag" maxlength="2"><select data-f="bm">${months}</select><input data-f="by" value="${esc(f.by)}" inputmode="numeric" placeholder="jaar" maxlength="4"></div></div>
+    ${multi('links', 'Links', 'https://www.linkedin.com/in/…')}
+    ${glist.length ? `<div class="full"><span class="flabel">Labels</span><div class="lchips">${glist.map(([rn, n]) => `<label><input type="checkbox" data-g="${esc(rn)}" ${f.groups.includes(rn) ? 'checked' : ''}>${esc(n)}</label>`).join('')}</div></div>` : ''}
+    <label class="full">Notitie<textarea data-f="note">${esc(f.note)}</textarea></label>
+  </div>
+  <div class="row" style="margin-top:16px"><button id="review">Bekijk wijzigingen</button><button class="ghost" id="cancel">Annuleren</button><span id="fmsg" class="status err"></span></div>`;
+}
+function readForm() {
+  const f = state.form;
+  document.querySelectorAll('#detail [data-f]').forEach(i => { f[i.dataset.f] = i.value.trim(); });
+  document.querySelectorAll('#detail [data-m]').forEach(i => { f[i.dataset.m][+i.dataset.i][i.dataset.k] = i.dataset.k === 'value' ? i.value.trim() : i.value; });
+  if (document.querySelector('#detail [data-g]')) f.groups = [...document.querySelectorAll('#detail [data-g]')].filter(i => i.checked).map(i => i.dataset.g);
+  if (f.note === undefined) f.note = '';
+}
+
+/* ---------- wijzigingen bepalen ---------- */
+const listText = (arr, key) => arr.filter(x => x.value).map(x => x.value + (TYPES[key].find(t => t[0] === x.type)?.[1] && key !== 'links' ? ` (${TYPES[key].find(t => t[0] === x.type)[1]})` : '')).join('; ');
+function diff() {
+  const f = state.form, o = toForm(state.sel ? state.byRes.get(state.sel) : null), ch = [];
+  const cmp = (label, a, b, field) => { if ((a || '') !== (b || '')) ch.push({ label, from: a, to: b, field }); };
+  cmp('Naam', [o.given, o.family].filter(Boolean).join(' '), [f.given, f.family].filter(Boolean).join(' '), 'names');
+  cmp('Functie/werkgever', [o.title, o.company].filter(Boolean).join(' @ '), [f.title, f.company].filter(Boolean).join(' @ '), 'organizations');
+  cmp('Telefoon', listText(o.phones, 'phones'), listText(f.phones, 'phones'), 'phoneNumbers');
+  cmp('E-mail', listText(o.emails, 'emails'), listText(f.emails, 'emails'), 'emailAddresses');
+  const at = x => [x.street, [x.postal, x.city].filter(Boolean).join(' '), x.country].filter(Boolean).join(', ');
+  cmp('Adres', at(o), at(f), 'addresses');
+  const bt = x => x.bm ? `${x.bd} ${MONTHS[x.bm - 1]}${x.by ? ' ' + x.by : ''}` : '';
+  cmp('Verjaardag', bt(o), bt(f), 'birthdays');
+  cmp('Links', listText(o.links, 'links'), listText(f.links, 'links'), 'urls');
+  cmp('Notitie', o.note, f.note, 'biographies');
+  const gn = rs => rs.map(r => state.groups.get(r)).sort((a, b) => a.localeCompare(b, 'nl')).join(', ');
+  cmp('Labels', gn(o.groups), gn(f.groups), 'groups');
+  return ch;
+}
+function reviewHtml() {
+  const ch = diff(), isNew = !state.sel;
+  const bad = [];
+  const f = state.form;
+  if (f.bm && !(+f.bd >= 1 && +f.bd <= 31)) bad.push('Vul bij de verjaardag een geldige dag in (1–31).');
+  if (f.by && !/^\d{4}$/.test(f.by)) bad.push('Het geboortejaar moet uit 4 cijfers bestaan, of leeg zijn.');
+  if (f.bd && !f.bm) bad.push('Kies bij de verjaardag ook een maand.');
+  return `<h2 style="margin-bottom:6px">${isNew ? 'Nieuw contact aanmaken' : 'Wijzigingen opslaan'}</h2><p class="hint">Dit wordt in Google Contacts ${isNew ? 'aangemaakt' : 'aangepast'}:</p>
+    <ul class="review" style="list-style:none;padding:0">${ch.map(c => `<li><b>${esc(c.label)}</b>${isNew ? '' : `<div class="cmp"><span class="tag">nu</span><span class="${c.from ? 'old pre' : 'none'}">${esc(c.from) || '(leeg)'}</span></div>`}
+      <div class="cmp"><span class="tag">wordt</span><span class="${c.to ? 'new pre' : 'none'}">${esc(c.to) || '(leeg)'}</span></div></li>`).join('')}</ul>
+    ${bad.length ? `<p class="status err">${bad.map(esc).join('<br>')}</p>` : ''}
+    <div class="row" style="margin-top:14px"><button id="save" ${bad.length ? 'disabled' : ''}>${isNew ? 'Aanmaken' : 'Opslaan'} in Google</button><button class="ghost" id="backedit">← Terug naar bewerken</button><span id="smsg" class="status"></span></div>`;
+}
+
+/* ---------- opslaan ---------- */
+function buildPerson(p) {
+  const f = state.form, out = {};
+  const names = clean(p?.names || []); names[0] = { ...(names[0] || {}), givenName: f.given, familyName: f.family }; delete names[0].middleName;
+  out.names = names;
+  const orgs = clean(p?.organizations || []); const po = p ? primaryOrg(p) : null; const oi = po ? p.organizations.indexOf(po) : -1;
+  if (f.title || f.company) { const next = { title: f.title, name: f.company }; if (oi >= 0) orgs[oi] = { ...orgs[oi], ...next }; else orgs.unshift({ ...next, current: true }); }
+  else if (oi >= 0) orgs.splice(oi, 1);
+  out.organizations = orgs;
+  out.phoneNumbers = f.phones.filter(x => x.value).map(x => ({ value: x.value, type: x.type }));
+  out.emailAddresses = f.emails.filter(x => x.value).map(x => ({ value: x.value, type: x.type }));
+  out.urls = f.links.filter(x => x.value).map(x => ({ value: x.value, ...(x.type ? { type: x.type } : {}) }));
+  const addrs = clean(p?.addresses || []);
+  if (f.street || f.postal || f.city || f.country) {
+    const a = { ...(addrs[0] || { type: 'home' }) }; delete a.formattedValue;
+    [['streetAddress', f.street], ['postalCode', f.postal], ['city', f.city], ['country', f.country]].forEach(([k, v]) => { if (v) a[k] = v; else delete a[k]; });
+    addrs[0] = a;
+  }
+  else addrs.splice(0, 1);
+  out.addresses = addrs;
+  out.birthdays = f.bm ? [{ date: { day: +f.bd, month: +f.bm, ...(f.by ? { year: +f.by } : {}) } }] : [];
+  out.biographies = f.note ? [{ value: f.note, contentType: 'TEXT_PLAIN' }] : [];
+  return out;
+}
+async function save() {
+  const msg = $('#smsg'); $('#save').disabled = true; msg.className = 'status'; msg.textContent = 'Opslaan…';
+  const f = state.form, ch = diff(), isNew = !state.sel;
+  try {
+    let p = isNew ? null : state.byRes.get(state.sel);
+    const person = buildPerson(p);
+    if (isNew) {
+      for (const k of Object.keys(person)) if (!person[k].length) delete person[k];
+      person.memberships = ['contactGroups/myContacts', ...f.groups].map(r => ({ contactGroupMembership: { contactGroupResourceName: r } }));
+      p = await api(`people:createContact?personFields=${FIELDS}`, { method: 'POST', body: person });
+      state.people.push(p);
+    } else {
+      const fields = [...new Set(ch.map(c => c.field).filter(x => x !== 'groups'))];
+      if (fields.length) {
+        const body = { etag: p.etag }; fields.forEach(k => body[k] = person[k]);
+        p = await api(`${p.resourceName}:updateContact?updatePersonFields=${fields.join(',')}&personFields=${FIELDS}`, { method: 'PATCH', body });
+      }
+      const before = toForm(state.byRes.get(state.sel)).groups;
+      const add = f.groups.filter(r => !before.includes(r)), rem = before.filter(r => !f.groups.includes(r));
+      for (const r of [...new Set([...add, ...rem])]) await api(`${r}/members:modify`, { method: 'POST', body: { resourceNamesToAdd: add.includes(r) ? [p.resourceName] : [], resourceNamesToRemove: rem.includes(r) ? [p.resourceName] : [] } });
+      if (add.length || rem.length) p = await api(`${p.resourceName}?personFields=${FIELDS}`);
+      const i = state.people.findIndex(x => x.resourceName === p.resourceName); state.people[i] = p;
+    }
+    state.byRes.set(p.resourceName, p); state.sel = p.resourceName; state.mode = 'view';
+    indexAll(); fillLabels(); renderList(); renderDetail();
+    $('#gStatus').className = 'status ok'; $('#gStatus').textContent = `✓ ${gName(p)} ${isNew ? 'aangemaakt' : 'opgeslagen'} in Google Contacts.`;
+  } catch (e) { msg.className = 'status err'; msg.textContent = 'Mislukt: ' + e.message; $('#save').disabled = false; }
+}
+}
+</script>
+</body>
+</html>

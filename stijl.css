@@ -1,4 +1,4 @@
-/* Gedeelde opmaak voor de pagina's Aanvullen en Terugzetten */
+/* Gedeelde opmaak voor de pagina's Contacten, Verjaardagen, Aanvullen en Terugzetten */
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#667085;--line:#e3e6ea;--acc:#0a66c2;--acc2:#e8f1fb;--ok:#127a3a;--okbg:#e6f4ea;--warn:#9a5b00;--warnbg:#fff4e0;--err:#b42318;--errbg:#fdecea}
 @media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--fg:#e8eaed;--mut:#9aa3ae;--line:#2e343d;--acc:#5aa9f5;--acc2:#1c2c3f;--ok:#6fd08f;--okbg:#17301f;--warn:#f0b35a;--warnbg:#33260f;--err:#ff8a80;--errbg:#3a1a18}}
 *{box-sizing:border-box;min-width:0}
@@ -74,12 +74,12 @@ table.rules input{width:100%}
 .oldbox .chip{background:var(--errbg);color:var(--err)}
 .newbox .chip{background:var(--okbg);color:var(--ok);font-weight:600}
 .none{color:var(--mut);font-style:italic}
-.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--acc);color:var(--acc);cursor:pointer}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--acc);color:var(--acc);cursor:pointer;text-decoration:none}
 .filebtn[aria-disabled=true]{opacity:.45;cursor:default}
 details summary{cursor:pointer}
 .ok{color:var(--ok)}
-.appnav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
-.appnav a{flex:1 1 160px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:17px;text-decoration:none;min-height:48px;text-align:center}
+.appnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.appnav a{flex:1 1 128px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:16px;text-decoration:none;min-height:48px;text-align:center}
 .appnav a:hover{background:var(--acc2)}
 .appnav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .appnav a[aria-current=page]{background:var(--acc);color:#fff;cursor:default}
