@@ -24,6 +24,16 @@
     if (!document.getElementById('sessionbar')) { const bar = document.createElement('div'); bar.id = 'sessionbar'; n.after(bar); }
   });
   document.querySelectorAll('.ver').forEach(v => { v.textContent = 'versie ' + (window.App?.VERSION || ''); });
+  // Nieuwste versie die deze browser ooit zag onthouden. Opent een pagina toch een oudere versie uit het
+  // browsergeheugen, dan wordt die pagina één keer opnieuw opgevraagd (met het versienummer in het adres).
+  const vnum = v => (v || '0').split('.').map(Number).reduce((s, x) => s * 1000 + (x || 0), 0);
+  try {
+    const mine = window.NAV_VERSION || '', seen = localStorage.getItem('li2g.latestVersion') || '';
+    if (vnum(mine) > vnum(seen)) localStorage.setItem('li2g.latestVersion', mine);
+    else if (vnum(seen) > vnum(mine) && !location.search.includes('v=' + seen)) {
+      location.replace(location.pathname + '?v=' + seen + location.hash); return;
+    }
+  } catch (e) {}
   // Oude versie van common.js in het geheugen van de browser? Dan duidelijk melden in plaats van een lege balk.
   const bar = document.getElementById('sessionbar');
   if (!window.App?.Data || (window.NAV_VERSION && window.App.VERSION !== window.NAV_VERSION)) {
