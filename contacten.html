@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Contacten</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="common.js"></script>
-<link rel="stylesheet" href="stijl.css">
+<script src="common.js?v=26.12.11"></script>
+<link rel="stylesheet" href="stijl.css?v=26.12.11">
 <style>
 main{max-width:1240px}
 header{max-width:1240px}
@@ -39,13 +39,22 @@ header{max-width:1240px}
 textarea{min-height:110px;resize:vertical}
 .multi .mrow{display:grid;grid-template-columns:minmax(0,1fr) 130px 44px;gap:6px;margin-top:6px}
 .multi button.x{padding:0;min-height:40px;margin-top:3px}
-.bday{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.bday{display:grid;grid-template-columns:72px minmax(0,1fr) 90px;gap:6px}
+.fgrid label input,.fgrid label textarea{font-size:17px}
 .lchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .lchips label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:15px;color:var(--fg);cursor:pointer}
 .lchips input{width:17px;height:17px}
 .review li{margin:6px 0}
 .empty-detail{color:var(--mut);padding:40px 10px;text-align:center}
 .backbtn{display:none}
+.abox{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px}
+.ahead{display:flex;gap:8px;align-items:center}
+.ahead .flabel{flex:1}
+.ahead select{width:auto;margin:0}
+.agrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:6px;margin-top:6px}
+.agrid input{font:inherit;width:100%;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.agrid .wide{grid-column:1/-1}
+@media(max-width:600px){.agrid{grid-template-columns:1fr}}
 .dbtns{margin-bottom:14px}
 .dhead{display:flex;gap:16px;align-items:center;margin-bottom:12px}
 .avwrap{position:relative;display:inline-block}
@@ -88,7 +97,8 @@ button.hide:hover{border-color:var(--err);color:var(--err);background:var(--errb
   </div>
 </main>
 
-<script src="nav.js"></script>
+<script>window.NAV_VERSION = '26.12.11';</script>
+<script src="nav.js?v=26.12.11"></script>
 <script>
 {
 'use strict';
@@ -200,25 +210,44 @@ $('#detail').addEventListener('click', e => {
   if (id === 'review') { readForm(); const ch = diff(); if (!ch.length) { $('#fmsg').textContent = 'Er is niets veranderd.'; return; } if (!state.form.given && !state.form.family && !state.form.company) { $('#fmsg').textContent = 'Vul minstens een naam of bedrijf in.'; return; } state.mode = 'review'; renderDetail(); return; }
   if (id === 'backedit') { state.mode = 'edit'; renderDetail(); return; }
   if (id === 'save') { save(); return; }
-  const b = e.target.closest('[data-addrow]'); if (b) { readForm(); state.form[b.dataset.addrow].push({ value: '', type: b.dataset.addrow === 'phones' ? 'mobile' : b.dataset.addrow === 'emails' ? 'home' : '' }); renderDetail(); return; }
+  const b = e.target.closest('[data-addrow]'); if (b) { readForm(); const k = b.dataset.addrow;
+    state.form[k].push(k === 'addrs' ? { street: '', postal: '', city: '', country: '', type: 'home', orig: -1 } : { value: '', type: k === 'phones' ? 'mobile' : k === 'emails' ? 'home' : '' }); renderDetail(); return; }
   const x = e.target.closest('[data-delrow]'); if (x) { readForm(); state.form[x.dataset.delrow].splice(+x.dataset.i, 1); renderDetail(); }
 });
 
 /* ---------- formulier ---------- */
 function toForm(p) {
-  const n = p?.names?.[0] || {}, o = p ? primaryOrg(p) : null, a = p?.addresses?.[0] || {}, b = p?.birthdays?.[0]?.date || {};
+  const n = p?.names?.[0] || {}, o = p ? primaryOrg(p) : null, b = p?.birthdays?.[0]?.date || {};
   const list = (arr, def) => (arr || []).map(x => ({ value: x.value || '', type: x.type || def }));
   return { given: n.givenName || '', family: n.familyName || '', title: o?.title || '', company: o?.name || '',
     emails: list(p?.emailAddresses, 'home'), phones: list(p?.phoneNumbers, 'mobile'), links: list(p?.urls, ''),
-    street: a.streetAddress || (!a.city && a.formattedValue ? a.formattedValue.replace(/\n/g, ', ') : ''), postal: a.postalCode || '', city: a.city || '', country: a.country || '',
+    addrs: (p?.addresses || []).map(addrForm),
     bd: b.day || '', bm: b.month || '', by: b.year || '', note: p ? App.noteOf(p) : '', groups: p ? (p.memberships || []).map(m => m.contactGroupMembership?.contactGroupResourceName).filter(r => state.groups.has(r)) : [] };
 }
+// Een adres in het formulier; orig verwijst naar het adres in Google, zodat ongewijzigde adressen precies zo blijven staan
+function addrForm(a, i) {
+  const onlyText = !a.streetAddress && !a.city && !a.postalCode && a.formattedValue;
+  return { street: a.streetAddress || (onlyText ? a.formattedValue.replace(/\n/g, ', ') : ''), postal: a.postalCode || '', city: a.city || '', country: a.country || '', type: a.type || 'home', orig: i };
+}
+const ATYPES = [['home', 'thuis'], ['work', 'werk'], ['other', 'overig']];
+const addrLine = x => [x.street, [x.postal, x.city].filter(Boolean).join(' '), x.country].filter(Boolean).join(', ');
+const sameAddr = (a, b) => ['street', 'postal', 'city', 'country', 'type'].every(k => (a[k] || '') === (b[k] || ''));
+function addrBlock() {
+  const rows = state.form.addrs.map((a, i) => `<div class="abox"><div class="ahead"><span class="flabel">Adres ${state.form.addrs.length > 1 ? i + 1 : ''}</span>
+      <select data-a="${i}" data-k="type">${ATYPES.map(([v, l]) => `<option value="${v}" ${v === a.type ? 'selected' : ''}>${l}</option>`).join('')}${ATYPES.some(t => t[0] === a.type) ? '' : `<option value="${esc(a.type)}" selected>${esc(a.type)}</option>`}</select>
+      <button class="ghost x" data-delrow="addrs" data-i="${i}" aria-label="adres verwijderen" title="adres verwijderen">×</button></div>
+    <div class="agrid"><input class="wide" data-a="${i}" data-k="street" value="${esc(a.street)}" placeholder="Straat en huisnummer">
+      <input data-a="${i}" data-k="postal" value="${esc(a.postal)}" placeholder="Postcode"><input data-a="${i}" data-k="city" value="${esc(a.city)}" placeholder="Plaats">
+      <input data-a="${i}" data-k="country" value="${esc(a.country)}" placeholder="Land"></div></div>`).join('');
+  return `<div class="full"><span class="flabel">Adressen</span>${rows}<button class="ghost mini" data-addrow="addrs" style="margin-top:6px">+ adres toevoegen</button></div>`;
+}
 const TYPES = { emails: [['home', 'privé'], ['work', 'werk'], ['other', 'overig']], phones: [['mobile', 'mobiel'], ['home', 'thuis'], ['work', 'werk'], ['other', 'overig']], links: [['', 'link'], ['profile', 'profiel'], ['work', 'werk'], ['homePage', 'website']] };
+const ADD = { phones: 'telefoonnummer', emails: 'e-mailadres', links: 'link' };
 function multi(key, label, ph) {
   const rows = state.form[key].map((x, i) => `<div class="mrow"><input data-m="${key}" data-i="${i}" data-k="value" value="${esc(x.value)}" placeholder="${ph}">
     <select data-m="${key}" data-i="${i}" data-k="type">${TYPES[key].map(([v, l]) => `<option value="${v}" ${v === x.type ? 'selected' : ''}>${l}</option>`).join('')}${TYPES[key].some(t => t[0] === x.type) ? '' : `<option value="${esc(x.type)}" selected>${esc(x.type)}</option>`}</select>
     <button class="ghost x" data-delrow="${key}" data-i="${i}" aria-label="verwijderen" title="verwijderen">×</button></div>`).join('');
-  return `<div class="full multi"><span class="flabel">${label}</span>${rows}<button class="ghost mini" data-addrow="${key}" style="margin-top:6px">+ ${label.toLowerCase().replace(/en$/, '')} toevoegen</button></div>`;
+  return `<div class="full multi"><span class="flabel">${label}</span>${rows}<button class="ghost mini" data-addrow="${key}" style="margin-top:6px">+ ${ADD[key]} toevoegen</button></div>`;
 }
 function formHtml() {
   const f = state.form, isNew = !state.sel;
@@ -231,9 +260,7 @@ function formHtml() {
     ${inp('title', 'Functie')}${inp('company', 'Werkgever')}
     ${multi('phones', 'Telefoonnummers', '+31 6 12345678')}
     ${multi('emails', 'E-mailadressen', 'naam@voorbeeld.nl')}
-    <div class="full">${inp('street', 'Straat en huisnummer')}</div>
-    ${inp('postal', 'Postcode')}${inp('city', 'Plaats')}
-    ${inp('country', 'Land')}
+    ${addrBlock()}
     <div><span class="flabel">Verjaardag (jaar mag leeg)</span><div class="bday"><input data-f="bd" value="${esc(f.bd)}" inputmode="numeric" placeholder="dag" maxlength="2"><select data-f="bm">${months}</select><input data-f="by" value="${esc(f.by)}" inputmode="numeric" placeholder="jaar" maxlength="4"></div></div>
     ${multi('links', 'Links', 'https://www.linkedin.com/in/…')}
     ${glist.length ? `<div class="full"><span class="flabel">Labels</span><div class="lchips">${glist.map(([rn, n]) => `<label><input type="checkbox" data-g="${esc(rn)}" ${f.groups.includes(rn) ? 'checked' : ''}>${esc(n)}</label>`).join('')}</div></div>` : ''}
@@ -245,6 +272,7 @@ function readForm() {
   const f = state.form;
   document.querySelectorAll('#detail [data-f]').forEach(i => { f[i.dataset.f] = i.value.trim(); });
   document.querySelectorAll('#detail [data-m]').forEach(i => { f[i.dataset.m][+i.dataset.i][i.dataset.k] = i.dataset.k === 'value' ? i.value.trim() : i.value; });
+  document.querySelectorAll('#detail [data-a]').forEach(i => { f.addrs[+i.dataset.a][i.dataset.k] = i.dataset.k === 'type' ? i.value : i.value.trim(); });
   if (document.querySelector('#detail [data-g]')) f.groups = [...document.querySelectorAll('#detail [data-g]')].filter(i => i.checked).map(i => i.dataset.g);
   if (f.note === undefined) f.note = '';
 }
@@ -258,8 +286,8 @@ function diff() {
   cmp('Functie/werkgever', [o.title, o.company].filter(Boolean).join(' @ '), [f.title, f.company].filter(Boolean).join(' @ '), 'organizations');
   cmp('Telefoon', listText(o.phones, 'phones'), listText(f.phones, 'phones'), 'phoneNumbers');
   cmp('E-mail', listText(o.emails, 'emails'), listText(f.emails, 'emails'), 'emailAddresses');
-  const at = x => [x.street, [x.postal, x.city].filter(Boolean).join(' '), x.country].filter(Boolean).join(', ');
-  cmp('Adres', at(o), at(f), 'addresses');
+  const at = list => list.filter(a => addrLine(a)).map(a => addrLine(a) + ` (${ATYPES.find(t => t[0] === a.type)?.[1] || a.type})`).join('\n');
+  cmp('Adressen', at(o.addrs), at(f.addrs), 'addresses');
   const bt = x => x.bm ? `${x.bd} ${MONTHS[x.bm - 1]}${x.by ? ' ' + x.by : ''}` : '';
   cmp('Verjaardag', bt(o), bt(f), 'birthdays');
   cmp('Links', listText(o.links, 'links'), listText(f.links, 'links'), 'urls');
@@ -294,14 +322,14 @@ function buildPerson(p) {
   out.phoneNumbers = f.phones.filter(x => x.value).map(x => ({ value: x.value, type: x.type }));
   out.emailAddresses = f.emails.filter(x => x.value).map(x => ({ value: x.value, type: x.type }));
   out.urls = f.links.filter(x => x.value).map(x => ({ value: x.value, ...(x.type ? { type: x.type } : {}) }));
-  const addrs = clean(p?.addresses || []);
-  if (f.street || f.postal || f.city || f.country) {
-    const a = { ...(addrs[0] || { type: 'home' }) }; delete a.formattedValue;
-    [['streetAddress', f.street], ['postalCode', f.postal], ['city', f.city], ['country', f.country]].forEach(([k, v]) => { if (v) a[k] = v; else delete a[k]; });
-    addrs[0] = a;
-  }
-  else addrs.splice(0, 1);
-  out.addresses = addrs;
+  const src = p?.addresses || [];
+  out.addresses = f.addrs.filter(a => addrLine(a)).map(a => {
+    const o = a.orig >= 0 ? src[a.orig] : null;
+    if (o && sameAddr(addrForm(o, a.orig), a)) return clean(o);          // ongewijzigd: precies laten staan
+    const n = { ...(o ? clean(o) : {}), type: a.type }; delete n.formattedValue; delete n.extendedAddress;
+    [['streetAddress', a.street], ['postalCode', a.postal], ['city', a.city], ['country', a.country]].forEach(([k, v]) => { if (v) n[k] = v; else delete n[k]; });
+    return n;
+  });
   out.birthdays = f.bm ? [{ date: { day: +f.bd, month: +f.bm, ...(f.by ? { year: +f.by } : {}) } }] : [];
   out.biographies = f.note ? [{ value: f.note, contentType: 'TEXT_PLAIN' }] : [];
   return out;

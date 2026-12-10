@@ -1,6 +1,6 @@
 # LinkedIn → Google Contacts
 
-*Versie 26.12.10* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+*Versie 26.12.11* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
 Een webapp van één bestand. Hij vergelijkt je LinkedIn-connecties met je Google-contacten, en jij kiest per persoon (en per veld) wat er in Google Contacts wordt bijgewerkt of toegevoegd. Alles draait in je browser. De gegevens gaan alleen naar Google zelf.
 
@@ -123,6 +123,7 @@ Bovenaan de pagina staat of het werkt. Staat er "Keuzes staan alleen in deze bro
 | "Je hebt geen toegang tot je contacten gegeven" | Log opnieuw in en vink het vakje voor contacten aan. |
 | `People API has not been used in project…` | De People API staat niet aan (Deel 2 stap 2), of er stond een ander project geselecteerd. |
 | Er gebeurt niets bij inloggen | Zet de pop-upblokkering uit voor je github.io-adres. |
+| In de balk bovenaan staat "Je browser gebruikt nog een oude versie", of de balk is leeg | Druk op **Ctrl+F5**. Helpt dat niet, controleer dan of `common.js` en `nav.js` op GitHub de nieuwste zijn (upload na een update altijd alle bestanden). |
 | Werkt niet als je `index.html` dubbelklikt | Dat klopt. Google-inlog werkt alleen vanaf het GitHub Pages-adres. |
 
 ---
@@ -184,10 +185,10 @@ Een overzicht van al je Google-contacten, met profielfoto of initialen, op alfab
 - **Zoeken** op naam, bedrijf, functie, e-mail, telefoonnummer (ook als je "06…" typt terwijl er "+31 6…" staat), plaats of label. Of kies een **label**; ook labels uit de notitieregel `Labels: …` staan in de lijst.
 - **Klik op een contact** voor alle gegevens: telefoon, e-mail, adres (met link naar de kaart), verjaardag, links, labels en notitie. Bovenaan staan de knoppen **✎ Bewerken**, **Google Contacts ↗** en **Google Foto's ↗** (zoekt in Google Foto's op de naam; werkt als je in Google Foto's gezichten een naam hebt gegeven).
 - **Voor een schermafbeelding:** klik op het **×** achter een veld (of bij de foto) om het te verbergen. Er verandert niets in Google: open je het contact opnieuw, of klik je **Alles weer tonen**, dan staat alles er weer.
-- **✎ Bewerken:** naam, functie en werkgever, telefoonnummers en e-mailadressen (meerdere, met soort), adres, verjaardag (jaar mag leeg), links, Google-labels en notitie. Klik **Bekijk wijzigingen**: je ziet per veld **nu** (rood) en **wordt** (groen). Pas met **Opslaan in Google** wordt het opgeslagen.
+- **✎ Bewerken:** naam, functie en werkgever, telefoonnummers en e-mailadressen (meerdere, met soort), alle adressen (thuis/werk/overig; toevoegen en weghalen kan), verjaardag (jaar mag leeg), links, Google-labels en notitie. Klik **Bekijk wijzigingen**: je ziet per veld **nu** (rood) en **wordt** (groen). Pas met **Opslaan in Google** wordt het opgeslagen.
 - **+ Nieuw contact:** hetzelfde formulier, leeg. Na **Bekijk wijzigingen** en **Aanmaken** staat het contact in Google Contacts.
 
-Andere gegevens van een contact die het formulier niet toont (zoals een tweede adres of een tweede werkgever) blijven gewoon staan.
+Andere gegevens van een contact die het formulier niet toont (zoals een tweede werkgever) blijven gewoon staan, net als adressen die je niet wijzigt.
 
 ## Verjaardagen (`verjaardagen.html`)
 

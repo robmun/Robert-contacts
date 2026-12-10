@@ -24,6 +24,12 @@
     if (!document.getElementById('sessionbar')) { const bar = document.createElement('div'); bar.id = 'sessionbar'; n.after(bar); }
   });
   document.querySelectorAll('.ver').forEach(v => { v.textContent = 'versie ' + (window.App?.VERSION || ''); });
+  // Oude versie van common.js in het geheugen van de browser? Dan duidelijk melden in plaats van een lege balk.
+  const bar = document.getElementById('sessionbar');
+  if (!window.App?.Data || (window.NAV_VERSION && window.App.VERSION !== window.NAV_VERSION)) {
+    if (bar) bar.innerHTML = '<span class="sb-err">Je browser gebruikt nog een oude versie van de app. Druk op <b>Ctrl+F5</b> om te vernieuwen. Helpt dat niet, controleer dan of <b>common.js</b> en <b>nav.js</b> op GitHub zijn bijgewerkt.</span>';
+    return;
+  }
   // Contacten laden uit de kopie in deze browser, en (als je ingelogd bent) bijwerken vanuit Google.
   // Even wachten tot het script van de pagina zelf zich heeft aangemeld.
   if (window.App) setTimeout(() => App.Data.init(), 0);
