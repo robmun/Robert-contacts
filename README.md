@@ -1,6 +1,6 @@
 # LinkedIn → Google Contacts
 
-*Versie 26.12.5* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+*Versie 26.12.6* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
 Een webapp van één bestand. Hij vergelijkt je LinkedIn-connecties met je Google-contacten, en jij kiest per persoon (en per veld) wat er in Google Contacts wordt bijgewerkt of toegevoegd. Alles draait in je browser. De gegevens gaan alleen naar Google zelf.
 
@@ -14,7 +14,7 @@ Je doet de installatie hieronder één keer. Reken op zo'n 20 minuten.
    - Repository name: `linkedin-google-contacts`
    - Kies **Public**. GitHub Pages is alleen gratis voor openbare repo's. Het staat er alleen de code; er gaan geen contactgegevens mee.
    - Klik **Create repository**.
-2. Klik op de pagina van je nieuwe repo op **uploading an existing file**, sleep `index.html`, `kaart.html`, `labels.html` en `README.md` erin en klik **Commit changes**.
+2. Klik op de pagina van je nieuwe repo op **uploading an existing file**, sleep `index.html`, `kaart.html`, `labels.html`, `notities.html` en `README.md` erin en klik **Commit changes**.
 3. Ga naar **Settings → Pages**.
    - Source: **Deploy from a branch**
    - Branch: **main**, map **/ (root)** → **Save**
@@ -152,3 +152,15 @@ Een derde pagina met twee taken. Zet `labels.html` naast de andere bestanden in 
 De wissels kijken naar de **werkgever zoals die in Google Contacts staat**. Werk die eerst bij (met de hoofdapp en je oude LinkedIn-export, of zelf in Google).
 
 Je keuzes staan in je browser. Sla ze op met **Keuzes opslaan als bestand** en laad ze in een andere browser met **Keuzes laden uit bestand**.
+
+---
+
+## Labels naar notities (`notities.html`)
+
+Zet de labels van elk contact als regel bovenaan de notitie, en verwijdert daarna de labels zelf uit Google Contacts. De contacten blijven bestaan. Je opent de pagina met de knop **📝 Labels → notities** bovenaan elke pagina.
+
+1. **Ophalen en back-up.** Klik **Inloggen en ophalen**. Maak ook een volledige export in Google Contacts (Google CSV).
+2. **Labels in de notitie zetten.** Je ziet per contact hoe de notitie wordt: bovenaan een regel als `Labels: Bob BFC 2015/16, Oracle` (groen), met de bestaande notitie daaronder. Klik **Notities bijwerken**; na een bevestiging downloadt de app eerst automatisch een back-up (`labels-en-notities-backup-….json`) en werkt dan de notities bij, 200 tegelijk. Staat de regel er al, dan wordt het contact overgeslagen, dus je kunt deze stap gerust opnieuw doen als er iets misging.
+3. **Labels verwijderen.** Een label komt pas in deze lijst als bij **al** zijn contacten de regel in de notitie staat. Na een bevestiging verwijdert de app die labels uit Google Contacts. Alleen de labels verdwijnen, de contacten niet.
+
+Let op: na stap 3 zijn er geen labels meer, dus werken de Labelcontrole en het labelfilter op de contactenkaart niet meer.

@@ -82,8 +82,8 @@ table.rules input{width:100%}
 </head>
 <body>
 <header>
-  <nav class="appnav"><a href="./">🔄 LinkedIn-sync</a><a href="kaart.html">🗺 Contactenkaart</a><a href="labels.html" aria-current="page">🏷 Labelcontrole</a></nav>
-  <h1>Labelcontrole <span class="ver">versie 26.12.5</span></h1>
+  <nav class="appnav"><a href="./">🔄 LinkedIn-sync</a><a href="kaart.html">🗺 Contactenkaart</a><a href="labels.html" aria-current="page">🏷 Labelcontrole</a><a href="notities.html">📝 Labels → notities</a></nav>
+  <h1>Labelcontrole <span class="ver">versie 26.12.6</span></h1>
   <p>Twee dingen: contacten zonder label een of meer bestaande labels geven (of ze verwijderen), en bij een nieuwe werkgever het bedrijfslabel wisselen voor het ex-label. Alles wordt eerst voorgelegd; er verandert niets zonder jouw vinkje en klik op Doorvoeren. Er worden geen nieuwe labels gemaakt.</p>
 </header>
 <main>
@@ -137,7 +137,7 @@ table.rules input{width:100%}
 <script>
 {
 'use strict';
-const VERSION = '26.12.5';
+const VERSION = '26.12.6';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
