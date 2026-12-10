@@ -1,6 +1,6 @@
 # LinkedIn → Google Contacts
 
-*Versie 26.12.11* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+*Versie 26.12.12* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
 Een webapp van één bestand. Hij vergelijkt je LinkedIn-connecties met je Google-contacten, en jij kiest per persoon (en per veld) wat er in Google Contacts wordt bijgewerkt of toegevoegd. Alles draait in je browser. De gegevens gaan alleen naar Google zelf.
 

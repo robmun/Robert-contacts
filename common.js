@@ -5,15 +5,18 @@
    - Hulpfuncties om namen en bedrijven te vergelijken */
 (() => {
 'use strict';
-const VERSION = '26.12.11';
+const VERSION = '26.12.12';
 const DEFAULT_CLIENT_ID = '21208591537-p1ks36o6n09i6pik7m2nua7mtg10u2ru.apps.googleusercontent.com';
 const validId = v => /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test((v || '').trim());
 const S = {
   contacts: 'https://www.googleapis.com/auth/contacts',
   drive: 'https://www.googleapis.com/auth/drive.appdata',
   other: 'https://www.googleapis.com/auth/contacts.other.readonly',
-  gmail: 'https://www.googleapis.com/auth/gmail.readonly'
+  gmail: 'https://www.googleapis.com/auth/gmail.readonly',
+  profile: 'https://www.googleapis.com/auth/userinfo.profile',
+  email: 'https://www.googleapis.com/auth/userinfo.email'
 };
+const LOGIN_SCOPES = [S.contacts, S.drive, S.profile, S.email];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -29,7 +32,7 @@ try {
 } catch (e) {}
 const tokenValid = () => !!token && Date.now() < tokenExp - 60000;
 function clientIdNow() { const s = lsGet('li2g.clientId'); return validId(s) ? s.trim() : DEFAULT_CLIENT_ID; }
-function getToken(scopes = [S.contacts, S.drive]) {
+function getToken(scopes = [S.contacts]) {
   const want = [...new Set([S.contacts, ...scopes])];
   const missing = want.filter(s => !granted.has(s));
   if (tokenValid() && !missing.length) return Promise.resolve(token);
@@ -58,7 +61,7 @@ const has = scope => granted.has(scope);
 const resetToken = () => { token = null; tokenExp = 0; try { localStorage.removeItem('li2g.token'); } catch (e) {} };
 
 async function api(path, opts = {}, attempt = 0) {
-  const t = await getToken(opts.scopes);
+  const t = await getToken(opts.scopes || [S.contacts]);
   const url = /^https?:/.test(path) ? path : 'https://people.googleapis.com/v1/' + path;
   const r = await fetch(url, { method: opts.method || 'GET',
     headers: { Authorization: 'Bearer ' + t, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
@@ -123,7 +126,7 @@ const pullListeners = [];
 const KeuzeSync = {
   onPull(cb) { pullListeners.push(cb); },
   // Start na het inloggen. Geeft true terug als er keuzes uit Drive zijn binnengekomen (de pagina laadt ze dan opnieuw).
-  async start(tokenFn = () => getToken()) {
+  async start(tokenFn = () => getToken([S.contacts, S.drive])) {
     Sync.tokenFn = tokenFn;
     if (!has(S.drive)) { setState('uit', 'Keuzes staan alleen in deze browser: bij het inloggen is geen toegang tot de app-map in Google Drive gegeven.'); return false; }
     try {
@@ -184,11 +187,15 @@ const Data = {
     this.busy = true; this.error = ''; Bar.render();
     this._p = (async () => {
       try {
-        await getToken();
-        if (!this.me) {
-          const me = await api('people/me?personFields=names,emailAddresses,phoneNumbers');
-          this.me = { name: me.names?.[0]?.displayName || '', email: me.emailAddresses?.[0]?.value || '', phones: (me.phoneNumbers || []).map(x => x.value) };
-          lsSet('li2g.me', JSON.stringify({ email: this.me.email }));
+        // Alleen de rechten gebruiken die er al zijn, zodat er zonder klik geen inlogvenster verschijnt
+        await getToken([S.contacts]);
+        if (!this.me?.name && has(S.profile)) {
+          // je eigen naam voor de balk; mag mislukken zonder dat het ophalen stopt
+          try {
+            const me = await api('people/me?personFields=names,emailAddresses,phoneNumbers', { scopes: [S.contacts] });
+            this.me = { name: me.names?.[0]?.displayName || '', email: me.emailAddresses?.[0]?.value || '', phones: (me.phoneNumbers || []).map(x => x.value) };
+            if (this.me.email) lsSet('li2g.me', JSON.stringify({ email: this.me.email }));
+          } catch (e) { this.me = this.me || null; }
         }
         const g = await api('contactGroups?pageSize=1000&groupFields=name,groupType,memberCount');
         this.groups = (g.contactGroups || []).filter(x => x.groupType === 'USER_CONTACT_GROUP').map(x => ({ resourceName: x.resourceName, name: x.formattedName || x.name, count: x.memberCount || 0 }));
@@ -256,7 +263,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-sb]'); if (!b) return;
   const a = b.dataset.sb;
   if (a === 'login' || a === 'sync') {
-    getToken().then(() => Data.sync({ full: false })).catch(err => { Data.error = err.message; Bar.render(); });
+    getToken(LOGIN_SCOPES).then(() => Data.sync({ full: false })).catch(err => { Data.error = err.message; Bar.render(); });
   }
   if (a === 'logout') {
     if (!confirm('Uitloggen? De kopie van je contacten in deze browser wordt gewist. Je keuzes blijven bewaard in je Google-account.')) return;
