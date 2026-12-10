@@ -91,21 +91,22 @@ button.pick:hover{border-color:var(--acc)}
 </head>
 <body>
 <header>
-  <nav class="appnav"><a href="./" aria-current="page">🔄 LinkedIn-sync</a><a href="contacten.html">👥 Contacten</a><a href="verjaardagen.html">🎂 Verjaardagen</a><a href="kaart.html">🗺 Kaart</a><a href="aanvullen.html">➕ Aanvullen</a><a href="herstel.html">↩ Terugzetten</a></nav>
-  <h1>LinkedIn → Google Contacts <span style="font-size:14px;font-weight:400;color:var(--mut)">versie 26.12.9</span></h1>
+  <nav class="appnav"></nav>
+  <h1>LinkedIn → Google Contacts <span class="ver" style="font-size:14px;font-weight:400;color:var(--mut)"></span></h1>
   <p>Vergelijk je LinkedIn-connecties met je Google-contacten en kies per persoon wat je bijwerkt. Alles gebeurt in je browser; niets gaat naar een andere server dan Google zelf.</p>
 </header>
 <main>
   <section class="card">
-    <h2><span class="num">1</span> Google-koppeling</h2>
-    <label class="field">OAuth Client-ID (eenmalig invullen, wordt in deze browser onthouden)
-      <input type="text" id="clientId" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off">
-    </label>
+    <h2><span class="num">1</span> Google-contacten</h2>
     <div class="row">
-      <button id="btnFetch">Inloggen en Google-contacten ophalen</button>
+      <span id="gStatus" class="status">Even geduld… Ben je nog niet ingelogd, klik dan bovenaan op “Inloggen bij Google”.</span>
       <button id="btnBackup" class="ghost" disabled>Back-up downloaden</button>
-      <span id="gStatus" class="status"></span>
     </div>
+    <details style="margin-top:10px"><summary class="status">Instellingen</summary>
+      <label class="field" style="margin-top:8px">OAuth Client-ID (alleen aanpassen als je een andere Google Cloud-koppeling gebruikt)
+        <input type="text" id="clientId" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off">
+      </label>
+    </details>
   </section>
 
   <section class="card">
@@ -153,6 +154,7 @@ button.pick:hover{border-color:var(--acc)}
 </div>
 
 <script src="common.js"></script>
+<script src="nav.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -202,28 +204,20 @@ async function api(path, opts = {}, attempt = 0) {
   return data;
 }
 
-$('#btnFetch').addEventListener('click', async () => {
-  const st = $('#gStatus');
-  try { localStorage.setItem('li2g.clientId', $('#clientId').value.trim()); } catch (e) {}
-  $('#btnFetch').disabled = true;
-  try {
-    setStatus(st, 'Inloggen…');
-    await getToken();
-    const out = []; let pt = '';
-    do {
-      setStatus(st, `Contacten ophalen… (${out.length})`);
-      const d = await api(`people/me/connections?personFields=${FIELDS}&pageSize=1000${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
-      out.push(...(d.connections || [])); pt = d.nextPageToken;
-    } while (pt);
-    state.google = out;
-    state.gByRes = new Map(out.map(p => [p.resourceName, p]));
-    setStatus(st, `${out.length} Google-contacten opgehaald.`, 'ok');
-    $('#btnBackup').disabled = false;
-    if (await App.KeuzeSync.start()) reloadChoices();
-    maybeCompare();
-  } catch (e) { setStatus(st, e.message, 'err'); }
-  $('#btnFetch').disabled = false;
+// Google-contacten komen uit de gedeelde kopie (zie de balk bovenaan). Zolang je nog niets hebt aangevinkt
+// of doorgevoerd, wordt de vergelijking bij elke synchronisatie opnieuw gemaakt.
+App.Data.onChange(d => {
+  if (!d.people) return;
+  const busy = state.items.some(it => it.sel || it.result || it.changes.some(c => c.on));
+  if (busy && state.google) return;
+  state.google = d.people.map(p => ({ ...p }));
+  state.gByRes = new Map(state.google.map(p => [p.resourceName, p]));
+  setStatus($('#gStatus'), `${state.google.length} Google-contacten geladen.`, 'ok');
+  $('#btnBackup').disabled = false;
+  maybeCompare();
 });
+App.KeuzeSync.onPull(() => { reloadChoices(); if (state.google && state.li) maybeCompare(); });
+
 
 $('#btnBackup').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(state.google, null, 2)], { type: 'application/json' });
@@ -802,6 +796,7 @@ $('#btnApply').addEventListener('click', async () => {
   bar.style.width = '100%';
   $('#progTitle').textContent = 'Klaar';
   txt.textContent = `${ok} gelukt${fail ? `, ${fail} mislukt (zie de rode meldingen in de lijst)` : ''}.`;
+  App.Data.sync().catch(() => {});   // gedeelde kopie bijwerken voor de andere pagina's
   $('#progClose').hidden = false;
   render();
 });

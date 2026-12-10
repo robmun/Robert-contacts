@@ -5,7 +5,7 @@
    - Hulpfuncties om namen en bedrijven te vergelijken */
 (() => {
 'use strict';
-const VERSION = '26.12.9';
+const VERSION = '26.12.10';
 const DEFAULT_CLIENT_ID = '21208591537-p1ks36o6n09i6pik7m2nua7mtg10u2ru.apps.googleusercontent.com';
 const validId = v => /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test((v || '').trim());
 const S = {
@@ -20,25 +20,34 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return 
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
 /* ---------- inloggen ---------- */
+// De toegangssleutel van Google is een uur geldig. Hij wordt in deze browser bewaard, zodat je niet per pagina
+// opnieuw hoeft in te loggen. "Uitloggen" (balk bovenaan) wist hem.
 let token = null, tokenExp = 0, granted = new Set(), client = null, clientId = '', pending = null;
+try {
+  const t = JSON.parse(lsGet('li2g.token') || 'null');
+  if (t && t.exp > Date.now() + 60000) { token = t.token; tokenExp = t.exp; granted = new Set(t.scope || []); }
+} catch (e) {}
+const tokenValid = () => !!token && Date.now() < tokenExp - 60000;
 function clientIdNow() { const s = lsGet('li2g.clientId'); return validId(s) ? s.trim() : DEFAULT_CLIENT_ID; }
 function getToken(scopes = [S.contacts, S.drive]) {
   const want = [...new Set([S.contacts, ...scopes])];
   const missing = want.filter(s => !granted.has(s));
-  if (token && Date.now() < tokenExp - 60000 && !missing.length) return Promise.resolve(token);
+  if (tokenValid() && !missing.length) return Promise.resolve(token);
   if (!window.google?.accounts?.oauth2) return Promise.reject(new Error('Het Google-inlogscript is nog niet geladen. Wacht een paar seconden en probeer opnieuw.'));
   const id = clientIdNow();
   if (!client || clientId !== id) {
     clientId = id;
+    const hint = lsGet('li2g.me') ? JSON.parse(lsGet('li2g.me')).email : '';
     client = google.accounts.oauth2.initTokenClient({
-      client_id: id, scope: S.contacts, include_granted_scopes: true,
+      client_id: id, scope: S.contacts, include_granted_scopes: true, ...(hint ? { hint } : {}),
       callback: r => {
         const p = pending; pending = null; if (!p) return;
         if (r.error) return p.rej(new Error('Inloggen mislukt: ' + r.error));
         granted = new Set((r.scope || '').split(/\s+/).filter(Boolean));
         if (!granted.has(S.contacts)) return p.rej(new Error('Je hebt geen toegang tot je contacten gegeven. Vink dat aan bij het inloggen.'));
         token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000;
-        p.res(token);
+        lsSet('li2g.token', JSON.stringify({ token, exp: tokenExp, scope: [...granted] }));
+        p.res(token); Bar.render();
       },
       error_callback: e => { const p = pending; pending = null; p && p.rej(new Error(e.type === 'popup_closed' ? 'Inlogvenster gesloten.' : 'Inloggen mislukt (' + e.type + '). Staat je pop-upblokkering uit voor deze site?')); }
     });
@@ -46,7 +55,7 @@ function getToken(scopes = [S.contacts, S.drive]) {
   return new Promise((res, rej) => { pending = { res, rej }; client.requestAccessToken({ prompt: '', scope: [...new Set([...granted, ...want])].join(' ') }); });
 }
 const has = scope => granted.has(scope);
-const resetToken = () => { token = null; };
+const resetToken = () => { token = null; tokenExp = 0; try { localStorage.removeItem('li2g.token'); } catch (e) {} };
 
 async function api(path, opts = {}, attempt = 0) {
   const t = await getToken(opts.scopes);
@@ -55,7 +64,7 @@ async function api(path, opts = {}, attempt = 0) {
     headers: { Authorization: 'Bearer ' + t, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
     body: opts.body ? JSON.stringify(opts.body) : undefined });
   if ((r.status === 429 || r.status >= 500) && attempt < 5) { opts.onWait?.(); await sleep([10, 20, 40, 60, 90][attempt] * 1000); return api(path, opts, attempt + 1); }
-  if (r.status === 401 && attempt < 1) { token = null; return api(path, opts, attempt + 1); }
+  if (r.status === 401 && attempt < 1) { resetToken(); return api(path, opts, attempt + 1); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(d.error?.message || 'HTTP ' + r.status); e.status = r.status; e.reason = d.error?.status; throw e; }
   return d;
@@ -110,7 +119,9 @@ async function push() {
     Sync.fileId = (await r.json()).id;
   }
 }
+const pullListeners = [];
 const KeuzeSync = {
+  onPull(cb) { pullListeners.push(cb); },
   // Start na het inloggen. Geeft true terug als er keuzes uit Drive zijn binnengekomen (de pagina laadt ze dan opnieuw).
   async start(tokenFn = () => getToken()) {
     Sync.tokenFn = tokenFn;
@@ -118,6 +129,7 @@ const KeuzeSync = {
     try {
       setState('bezig', 'Keuzes ophalen uit je Google-account…');
       const ch = await pull(); await push();
+      if (ch) pullListeners.forEach(f => { try { f(); } catch (e) {} });
       setState('aan', 'Keuzes worden bewaard in je Google-account (verborgen app-map in Google Drive), dus ze gelden in elke browser.');
       return ch;
     } catch (e) {
@@ -137,6 +149,122 @@ const KeuzeSync = {
   get state() { return Sync.state; },
   get msg() { return Sync.msg; }
 };
+
+/* ---------- gedeelde kopie van je contacten (in deze browser) ---------- */
+// Alle pagina's gebruiken dezelfde kopie. Eerst wordt alles opgehaald; daarna alleen wat in Google is veranderd
+// (met een "sync token" van Google). Na 7 dagen zonder synchroniseren haalt de app alles opnieuw op.
+const FIELDS = 'names,emailAddresses,phoneNumbers,organizations,addresses,birthdays,biographies,urls,memberships,photos,metadata';
+function idb() {
+  return new Promise((res, rej) => { const r = indexedDB.open('li2g', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+async function idbGet(k) { const db = await idb(); return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function idbSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+async function idbDel(k) { const db = await idb(); return new Promise(res => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = () => res(); t.onerror = () => res(); }); }
+const strip = p => Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith('_')));
+const Data = {
+  FIELDS, people: null, groups: [], me: null, syncToken: null, syncedAt: 0, busy: false, error: '', listeners: [],
+  // cb(Data) wordt aangeroepen zodra er gegevens zijn, en na elke synchronisatie
+  onChange(cb) { this.listeners.push(cb); if (this.people) cb(this); },
+  emit() { this.listeners.forEach(f => { try { f(this); } catch (e) { console.error(e); } }); Bar.render(); },
+  byRes(rn) { return this.people?.find(p => p.resourceName === rn); },
+  groupName(rn) { return this.groups.find(g => g.resourceName === rn)?.name; },
+  async save() {
+    try { await idbSet('cache', { fields: FIELDS, people: this.people.map(strip), groups: this.groups, me: this.me, syncToken: this.syncToken, syncedAt: this.syncedAt }); } catch (e) {}
+  },
+  async init() {
+    try {
+      const c = await idbGet('cache');
+      if (c && c.fields === FIELDS && Array.isArray(c.people)) Object.assign(this, { people: c.people, groups: c.groups || [], me: c.me, syncToken: c.syncToken, syncedAt: c.syncedAt });
+    } catch (e) {}
+    if (this.people) this.emit(); else Bar.render();
+    if (tokenValid()) this.sync().catch(() => {});
+  },
+  async sync({ full = false } = {}) {
+    if (this.busy) return this._p;
+    this.busy = true; this.error = ''; Bar.render();
+    this._p = (async () => {
+      try {
+        await getToken();
+        if (!this.me) {
+          const me = await api('people/me?personFields=names,emailAddresses,phoneNumbers');
+          this.me = { name: me.names?.[0]?.displayName || '', email: me.emailAddresses?.[0]?.value || '', phones: (me.phoneNumbers || []).map(x => x.value) };
+          lsSet('li2g.me', JSON.stringify({ email: this.me.email }));
+        }
+        const g = await api('contactGroups?pageSize=1000&groupFields=name,groupType,memberCount');
+        this.groups = (g.contactGroups || []).filter(x => x.groupType === 'USER_CONTACT_GROUP').map(x => ({ resourceName: x.resourceName, name: x.formattedName || x.name, count: x.memberCount || 0 }));
+        let delta = !full && this.syncToken && this.people;
+        const fetchAll = async useToken => {
+          const out = []; let pt = '', next = null;
+          do {
+            Bar.note(`Contacten ophalen… ${useToken ? '' : '(' + out.length + ')'}`);
+            const d = await api(`people/me/connections?personFields=${FIELDS}&pageSize=1000${useToken ? '&syncToken=' + encodeURIComponent(this.syncToken) : '&requestSyncToken=true'}${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
+            out.push(...(d.connections || [])); pt = d.nextPageToken; if (d.nextSyncToken) next = d.nextSyncToken;
+          } while (pt);
+          return { out, next };
+        };
+        let r;
+        if (delta) {
+          try { r = await fetchAll(true); }
+          catch (e) { if (/sync token|expired|EXPIRED_SYNC_TOKEN|FAILED_PRECONDITION/i.test(e.message + ' ' + e.reason) || e.status === 400 || e.status === 410) delta = false; else throw e; }
+        }
+        if (delta) {
+          const map = new Map(this.people.map(p => [p.resourceName, p]));
+          r.out.forEach(p => { if (p.metadata?.deleted) map.delete(p.resourceName); else map.set(p.resourceName, p); });
+          this.people = [...map.values()];
+        } else {
+          r = await fetchAll(false); this.people = r.out;
+        }
+        this.syncToken = r.next || this.syncToken; this.syncedAt = Date.now();
+        await this.save();
+        if (KeuzeSync.state !== 'aan') await KeuzeSync.start();
+      } catch (e) { this.error = e.message; throw e; }
+      finally { this.busy = false; Bar.note(''); this.emit(); }
+    })();
+    return this._p;
+  },
+  // Na een wijziging door een pagina: dit contact (met alle velden uit FIELDS) in de kopie zetten
+  async put(...ps) {
+    if (!this.people) return;
+    const map = new Map(this.people.map(p => [p.resourceName, p]));
+    ps.forEach(p => p && p.resourceName && map.set(p.resourceName, strip(p)));
+    this.people = [...map.values()]; await this.save(); this.emit();
+  },
+  async remove(...rns) { if (!this.people) return; this.people = this.people.filter(p => !rns.includes(p.resourceName)); await this.save(); this.emit(); },
+  async clear() { this.people = null; this.groups = []; this.me = null; this.syncToken = null; this.syncedAt = 0; await idbDel('cache'); this.emit(); }
+};
+
+/* ---------- balk bovenaan: inloggen, synchroniseren, uitloggen ---------- */
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'zojuist' : m < 60 ? `${m} min geleden` : m < 1440 ? `${Math.round(m / 60)} uur geleden` : new Date(t).toLocaleDateString('nl-NL'); };
+const Bar = {
+  msg: '',
+  note(m) { this.msg = m; this.render(); },
+  render() {
+    const el = document.getElementById('sessionbar'); if (!el) return;
+    const logged = tokenValid(), d = Data;
+    const who = d.me?.name || d.me?.email || '';
+    let left = logged ? `<span class="sb-who">👤 ${esc(who || 'Ingelogd')}</span>` : `<button class="sb-btn" data-sb="login">Inloggen bij Google</button>`;
+    let mid = '';
+    if (d.busy) mid = `<span class="sb-st">🔄 ${esc(this.msg || 'Synchroniseren…')}</span>`;
+    else if (d.error) mid = `<span class="sb-st sb-err">Synchroniseren mislukt: ${esc(d.error)}</span>`;
+    else if (d.people) mid = `<span class="sb-st">${d.people.length} contacten · bijgewerkt ${ago(d.syncedAt)}</span>`;
+    else mid = `<span class="sb-st">${logged ? 'Nog geen contacten opgehaald.' : 'Log in om je contacten op te halen.'}</span>`;
+    const right = `${logged || d.people ? `<button class="sb-btn ghost" data-sb="sync" ${d.busy ? 'disabled' : ''}>🔄 Synchroniseren</button>` : ''}${logged || d.people ? `<button class="sb-link" data-sb="logout">Uitloggen</button>` : ''}`;
+    el.innerHTML = `${left}${mid}<span class="sb-right">${right}</span>`;
+  }
+};
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-sb]'); if (!b) return;
+  const a = b.dataset.sb;
+  if (a === 'login' || a === 'sync') {
+    getToken().then(() => Data.sync({ full: false })).catch(err => { Data.error = err.message; Bar.render(); });
+  }
+  if (a === 'logout') {
+    if (!confirm('Uitloggen? De kopie van je contacten in deze browser wordt gewist. Je keuzes blijven bewaard in je Google-account.')) return;
+    resetToken(); await Data.clear(); try { localStorage.removeItem('li2g.me'); } catch (err) {}
+    location.reload();
+  }
+});
+setInterval(() => Bar.render(), 30000);
 
 /* ---------- namen en bedrijven vergelijken ---------- */
 const TITLES = new Set(['mba','emba','msc','bsc','ma','ba','bba','phd','dr','drs','ir','ing','mr','prof','llm','cpa','ra','rc','pmp','cfa','jr','sr','ii','iii']);
@@ -188,6 +316,6 @@ function download(obj, base) {
 const READONLY = new Set(['metadata', 'formattedType', 'displayName', 'displayNameLastFirst', 'canonicalForm', 'formattedProtocol', 'unstructuredName', 'phoneticFullName']);
 const clean = v => Array.isArray(v) ? v.map(clean) : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).filter(([k]) => !READONLY.has(k)).map(([k, x]) => [k, clean(x)])) : v;
 
-window.App = { VERSION, S, sleep, esc, getToken, has, resetToken, api, KeuzeSync, words, normText, nameWords, nameKey, personKeys, sameCompany,
+window.App = { VERSION, S, sleep, esc, getToken, has, resetToken, tokenValid, api, KeuzeSync, Data, Bar, words, normText, nameWords, nameKey, personKeys, sameCompany,
   gName, primaryOrg, liSlug, phoneKey, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
 })();

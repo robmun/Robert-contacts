@@ -1,6 +1,6 @@
 # LinkedIn → Google Contacts
 
-*Versie 26.12.9* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+*Versie 26.12.10* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
 Een webapp van één bestand. Hij vergelijkt je LinkedIn-connecties met je Google-contacten, en jij kiest per persoon (en per veld) wat er in Google Contacts wordt bijgewerkt of toegevoegd. Alles draait in je browser. De gegevens gaan alleen naar Google zelf.
 
@@ -64,7 +64,7 @@ Wat dat betekent voor de app:
 ## Gebruiken
 
 1. Open je GitHub Pages-adres in Chrome.
-2. **Stap 1:** plak de Client-ID en klik **Inloggen en Google-contacten ophalen**.
+2. Klik in de balk bovenaan op **Inloggen bij Google** (zie "Inloggen en synchroniseren" hieronder).
    - Je krijgt de melding *"Google heeft deze app niet geverifieerd"*. Dat klopt, want het is je eigen app. Klik **Doorgaan**.
    - Vink **toegang tot je contacten** aan.
    - Klik daarna op **Back-up downloaden**. Daarmee heb je een kopie van alles zoals het was.
@@ -90,6 +90,15 @@ Deze keuzes worden in je browser bewaard. Klik na een sessie op **Keuzes opslaan
 
 Draai het af en toe opnieuw met een verse LinkedIn-export om nieuwe connecties en LinkedIn-links bij te houden. Contacten die je al hebt bijgewerkt komen dan onder **Up-to-date**. Functies en werkgevers worden met exports van na december 2026 niet meer bijgewerkt (zie hierboven).
 
+### Inloggen en synchroniseren
+
+Bovenaan elke pagina staat een balk met je naam, het aantal contacten en wanneer ze voor het laatst zijn bijgewerkt.
+
+- **Inloggen bij Google:** één keer. De inlog blijft bewaard voor alle pagina's en tabbladen. Google geeft een app zonder eigen server een inlog van een uur; daarna staat er weer **Inloggen bij Google** in de balk. Je contacten blijven intussen gewoon zichtbaar.
+- **Je contacten worden één keer opgehaald** en als kopie in deze browser bewaard. Alle pagina's gebruiken die kopie, dus ze openen meteen. Bij het openen van een pagina (als je ingelogd bent) en met **🔄 Synchroniseren** haalt de app alleen op wat er in Google is veranderd, bijvoorbeeld iets wat je op je telefoon hebt aangepast. Na meer dan 7 dagen zonder synchroniseren haalt de app alles opnieuw op.
+- Wijzigingen die je in de app doorvoert, komen meteen in de kopie.
+- **Uitloggen** wist de inlog en de kopie van je contacten uit deze browser. Je keuzes blijven bewaard in je Google-account. Gebruik je een gedeelde computer, log dan altijd uit.
+
 ### Keuzes in je Google-account
 
 Je keuzes (Niet meer voorstellen, Nooit toevoegen, gecontroleerde werkgevers, enzovoort) worden na het inloggen bewaard in een **verborgen app-map in je eigen Google Drive**. Daardoor zie je in elke browser en op elke computer hetzelfde. Bij het inloggen vraagt Google daarvoor eenmalig om toestemming ("bestanden in de app-map van deze app bekijken en beheren"). De app kan alleen in die eigen map; je andere Drive-bestanden ziet hij niet.
@@ -103,8 +112,7 @@ Bovenaan de pagina staat of het werkt. Staat er "Keuzes staan alleen in deze bro
 - Namen vergelijken: de volgorde van de woorden en tussenvoegsels (de, van, der…) tellen niet mee, dus "Willem Vries de" op LinkedIn = "Willem de Vries" in Google.
 - Koppelen gaat in deze volgorde: e-mailadres → LinkedIn-link → naam. Bij het vergelijken van namen maakt het niet uit of je hoofd- of kleine letters gebruikt (jeroen jansen = Jeroen Jansen), en ook accenten (é = e) tellen niet mee. Tekst tussen haakjes wordt genegeerd, net als titels zoals "MBA" of "Ir.". Twijfelt de app, dan beslist hij niets zelf; zo'n persoon komt onder Twijfelgevallen. Dat gebeurt bijvoorbeeld als twee LinkedIn-connecties dezelfde naam hebben.
 - **De app onthoudt koppelingen via de LinkedIn-link.** Als je een wijziging doorvoert, zet de app de LinkedIn-link van die persoon in het Google-contact. Bij een volgende export herkent de app hem daaraan, hoe je hem in Google ook genoemd hebt. Dat onthouden gebeurt in Google zelf, dus het werkt ook op een andere computer. Laat het vinkje bij **LinkedIn-link** daarom aan staan.
-- Je Client-ID wordt in je browser onthouden. Contactgegevens worden nergens opgeslagen: ververs je de pagina, dan zijn ze weg.
-- De inlog geldt een uur. Daarna vraagt Google gewoon opnieuw om in te loggen.
+- Een kopie van je contacten staat in deze browser, tot je op **Uitloggen** klikt (zie hieronder). Er gaat niets naar een andere server dan Google zelf.
 
 ## Problemen
 
@@ -123,7 +131,7 @@ Bovenaan de pagina staat of het werkt. Staat er "Keuzes staan alleen in deze bro
 
 Een tweede pagina die al je Google-contacten met een adres op een kaart zet. Zet `kaart.html` naast `index.html` in je repo; hij gebruikt dezelfde Google-inlog en er hoeft in Google Cloud niets extra ingesteld te worden. Je opent hem met de knop bovenaan elke pagina, of direct via `…/linkedin-google-contacts/kaart.html`.
 
-- Klik **Inloggen en contacten op de kaart zetten**. De eerste keer duurt het even: elk adres wordt omgezet naar een plek op de kaart (Nederlandse adressen via PDOK van het Kadaster, buitenlandse via OpenStreetMap — die laatste max. 1 per seconde). Alleen de adrestekst gaat daarheen, geen namen. De uitkomsten worden in je browser onthouden, dus de volgende keer is de kaart direct klaar.
+- De kaart wordt vanzelf getekend zodra je contacten er zijn. De eerste keer duurt het even: elk adres wordt omgezet naar een plek op de kaart (Nederlandse adressen via PDOK van het Kadaster, buitenlandse via OpenStreetMap — die laatste max. 1 per seconde). Alleen de adrestekst gaat daarheen, geen namen. De uitkomsten worden in je browser onthouden, dus de volgende keer is de kaart direct klaar.
 - Klik op een punt voor naam, bedrijf, adres, telefoon en e-mail, met links naar **Google Contacts**, **LinkedIn** en **Route**.
 - Zoek op naam, bedrijf, straat of plaats, of filter op een **label** (bijvoorbeeld "Bussum").
 - Adressen die niet gevonden werden staan onder de zoekbalk, met een link om ze in Google Contacts te verbeteren.
@@ -161,7 +169,7 @@ Zet dingen terug uit een back-upbestand dat een van de pagina's heeft gemaakt:
 | `google-contacten-backup-….json` (LinkedIn-sync) | Functie/werkgever, links en e-mailadressen; contacten die sindsdien weg zijn worden opnieuw aangemaakt. |
 | `voor-terugzetten-….json` (deze pagina) | Maakt een terugzetting weer ongedaan. |
 
-1. Klik **Inloggen en huidige contacten ophalen** en kies het back-upbestand.
+1. Kies het back-upbestand (je huidige contacten komen uit de kopie in je browser).
 2. Per tabblad (Labels, Notities, Gegevens, Verwijderde contacten) zie je per contact **nu** (rood) en **wordt** (groen). Vink aan wat je terug wilt.
 3. Klik **Doorvoeren**. De app downloadt eerst automatisch de huidige toestand (`voor-terugzetten-….json`), zodat je ook dit weer kunt terugdraaien.
 
@@ -174,7 +182,8 @@ Een opnieuw aangemaakt contact krijgt in Google een nieuw intern nummer; links n
 Een overzicht van al je Google-contacten, met profielfoto of initialen, op alfabet.
 
 - **Zoeken** op naam, bedrijf, functie, e-mail, telefoonnummer (ook als je "06…" typt terwijl er "+31 6…" staat), plaats of label. Of kies een **label**; ook labels uit de notitieregel `Labels: …` staan in de lijst.
-- **Klik op een contact** voor alle gegevens: telefoon, e-mail, adres (met link naar de kaart), verjaardag, links, labels en notitie.
+- **Klik op een contact** voor alle gegevens: telefoon, e-mail, adres (met link naar de kaart), verjaardag, links, labels en notitie. Bovenaan staan de knoppen **✎ Bewerken**, **Google Contacts ↗** en **Google Foto's ↗** (zoekt in Google Foto's op de naam; werkt als je in Google Foto's gezichten een naam hebt gegeven).
+- **Voor een schermafbeelding:** klik op het **×** achter een veld (of bij de foto) om het te verbergen. Er verandert niets in Google: open je het contact opnieuw, of klik je **Alles weer tonen**, dan staat alles er weer.
 - **✎ Bewerken:** naam, functie en werkgever, telefoonnummers en e-mailadressen (meerdere, met soort), adres, verjaardag (jaar mag leeg), links, Google-labels en notitie. Klik **Bekijk wijzigingen**: je ziet per veld **nu** (rood) en **wordt** (groen). Pas met **Opslaan in Google** wordt het opgeslagen.
 - **+ Nieuw contact:** hetzelfde formulier, leeg. Na **Bekijk wijzigingen** en **Aanmaken** staat het contact in Google Contacts.
 

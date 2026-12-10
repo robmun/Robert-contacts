@@ -16,14 +16,11 @@
 </header>
 <main>
   <section class="card">
-    <h2><span class="num">1</span> Inloggen en back-up kiezen</h2>
-    <div class="row">
-      <button id="btnFetch">Inloggen en huidige contacten ophalen</button>
-      <span id="gStatus" class="status"></span>
-    </div>
+    <h2><span class="num">1</span> Back-up kiezen</h2>
+    <p class="status" id="gStatus">Even geduld… Ben je nog niet ingelogd, klik dan bovenaan op “Inloggen bij Google”.</p>
     <div class="row" style="margin-top:12px">
       <label class="filebtn" id="fileWrap" aria-disabled="true">Back-upbestand kiezen<input type="file" id="file" accept=".json,application/json" hidden disabled></label>
-      <span id="fStatus" class="status">Eerst inloggen.</span>
+      <span id="fStatus" class="status"></span>
     </div>
     <details style="margin-top:10px"><summary class="status">Welke bestanden kan ik gebruiken?</summary>
       <ul class="hint">
@@ -66,33 +63,17 @@ const PAGE = 100;
 const FIELDS = 'names,emailAddresses,phoneNumbers,organizations,urls,biographies,memberships,addresses';
 const state = { people: [], byRes: new Map(), groups: new Map(), backup: null, backupName: '', items: [], tab: 'labels', q: '', shown: PAGE };
 
-/* ---------- ophalen ---------- */
-async function fetchCurrent(st) {
-  const people = []; let pt = '';
-  do {
-    st.textContent = `Contacten ophalen… (${people.length})`;
-    const d = await api(`people/me/connections?personFields=${FIELDS}&pageSize=1000${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
-    people.push(...(d.connections || [])); pt = d.nextPageToken;
-  } while (pt);
-  const g = await api('contactGroups?pageSize=1000&groupFields=name,groupType,memberCount');
-  state.groups = new Map((g.contactGroups || []).filter(x => x.groupType === 'USER_CONTACT_GROUP').map(x => [x.resourceName, { rn: x.resourceName, name: x.formattedName || x.name }]));
-  state.people = people; state.byRes = new Map(people.map(p => [p.resourceName, p]));
-  st.className = 'status ok'; st.textContent = `${people.length} contacten en ${state.groups.size} labels opgehaald.`;
-}
+/* ---------- gegevens uit de gedeelde kopie ---------- */
+App.Data.onChange(d => {
+  if (!d.people) return;
+  state.groups = new Map(d.groups.map(g => [g.resourceName, { rn: g.resourceName, name: g.name }]));
+  state.people = d.people; state.byRes = new Map(d.people.map(p => [p.resourceName, p]));
+  $('#gStatus').className = 'status ok'; $('#gStatus').textContent = `Vergeleken wordt met je ${d.people.length} huidige contacten. Kies een back-upbestand.`;
+  $('#file').disabled = false; $('#fileWrap').removeAttribute('aria-disabled');
+  if (state.backup && !state.applying) { const on = new Set(state.items.filter(i => i.on).map(i => i.kind + i.p.resourceName + (i.field || ''))); compute(); state.items.forEach(i => i.on = on.has(i.kind + i.p.resourceName + (i.field || ''))); render(); }
+});
 const groupLabels = p => (p.memberships || []).map(m => state.groups.get(m.contactGroupMembership?.contactGroupResourceName)?.name).filter(Boolean).sort((a, b) => a.localeCompare(b, 'nl'));
 const groupByName = n => [...state.groups.values()].find(g => normText(g.name) === normText(n));
-$('#btnFetch').addEventListener('click', async () => {
-  const st = $('#gStatus'); $('#btnFetch').disabled = true;
-  try {
-    st.className = 'status'; st.textContent = 'Inloggen…';
-    await App.getToken(); await fetchCurrent(st);
-    $('#file').disabled = false; $('#fileWrap').removeAttribute('aria-disabled');
-    $('#fStatus').textContent = state.backup ? $('#fStatus').textContent : 'Kies nu een back-upbestand.';
-    if (state.backup) { compute(); render(); }
-  } catch (e) { st.className = 'status err'; st.textContent = e.message; }
-  $('#btnFetch').disabled = false;
-});
-
 /* ---------- back-up lezen ---------- */
 $('#file').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
@@ -206,6 +187,7 @@ $('#btnApply').addEventListener('click', async () => {
     if (sel.some(i => i.kind === 'labels' || i.kind === 'note')) download({ app: 'terugzetten', versie: App.VERSION, opgeslagen: new Date().toISOString(),
       contacten: ps.map(p => ({ resourceName: p.resourceName, naam: gName(p), labels: groupLabels(p), notitie: App.noteOf(p) })) }, 'voor-terugzetten-labels-notities');
   }
+  state.applying = true;
   $('#overlay').hidden = false; $('#progClose').hidden = true; $('#progTitle').textContent = 'Bezig met terugzetten…';
   const txt = $('#progText'), bar = $('#progBar'); const failed = new Map(); const ok = new Set();
   try {
@@ -282,11 +264,11 @@ $('#btnApply').addEventListener('click', async () => {
     sel.forEach(it => { const f = failed.get(it.id) || failed.get(it.p.resourceName + '|labels'); it.result = f ? { ok: false, msg: f } : ok.has(it) ? { ok: true, msg: 'teruggezet' } : it.result; if (!f) it.on = false; });
     $('#progTitle').textContent = 'Klaar';
     const nf = sel.filter(it => it.result && !it.result.ok).length;
-    txt.textContent = `${sel.length - nf} wijziging(en) teruggezet${nf ? `, ${nf} mislukt (zie de rode meldingen)` : ''}. Klik op "Inloggen en huidige contacten ophalen" om opnieuw te vergelijken.`;
+    txt.textContent = `${sel.length - nf} wijziging(en) teruggezet${nf ? `, ${nf} mislukt (zie de rode meldingen)` : ''}. Na het sluiten wordt opnieuw vergeleken met de bijgewerkte contacten.`;
   } catch (err) { $('#progTitle').textContent = 'Gestopt'; txt.textContent = err.message; }
   bar.style.width = '100%'; $('#progClose').hidden = false; render();
 });
-$('#progClose').addEventListener('click', () => { $('#overlay').hidden = true; });
+$('#progClose').addEventListener('click', async () => { $('#overlay').hidden = true; state.applying = false; try { await App.Data.sync(); } catch (e) {} });
 }
 </script>
 </body>

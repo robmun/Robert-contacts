@@ -22,11 +22,7 @@ select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--
   <p>Vind extra e-mailadressen en telefoonnummers in je eigen Google-gegevens, en houd werkgevers actueel nu LinkedIn die niet meer levert. Alles wordt eerst voorgelegd; er verandert niets zonder jouw vinkje of klik.</p>
 </header>
 <main>
-  <section class="card">
-    <h2><span class="num">1</span> Inloggen en contacten ophalen</h2>
-    <div class="row"><button id="btnFetch">Inloggen en ophalen</button><span id="gStatus" class="status"></span></div>
-    <p class="status" data-sync-status style="margin:10px 0 0"></p>
-  </section>
+  <p class="status" id="gStatus">Even geduld… Ben je nog niet ingelogd, klik dan bovenaan op “Inloggen bij Google”.</p>
 
   <section class="card" id="main" hidden>
     <div class="tabs" id="tabs">
@@ -79,28 +75,18 @@ const save = (k, v) => { App.lsSet(k, JSON.stringify(v)); App.KeuzeSync.touch(k)
 const state = { people: [], byRes: new Map(), byKey: new Map(), props: new Map(), q: '', shown: 100, own: new Set(), stop: false };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
-/* ---------- ophalen ---------- */
-$('#btnFetch').addEventListener('click', async () => {
-  const st = $('#gStatus'); $('#btnFetch').disabled = true;
-  try {
-    st.className = 'status'; st.textContent = 'Inloggen…';
-    await App.getToken();
-    const people = []; let pt = '';
-    do {
-      st.textContent = `Contacten ophalen… (${people.length})`;
-      const d = await api(`people/me/connections?personFields=names,emailAddresses,phoneNumbers,organizations,urls&pageSize=1000${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
-      people.push(...(d.connections || [])); pt = d.nextPageToken;
-    } while (pt);
-    state.people = people; state.byRes = new Map(people.map(p => [p.resourceName, p]));
-    state.byKey = new Map();
-    people.forEach(p => personKeys(p).forEach(k => { if (!state.byKey.has(k)) state.byKey.set(k, []); state.byKey.get(k).push(p); }));
-    try { const me = await api('people/me?personFields=phoneNumbers'); (me.phoneNumbers || []).forEach(x => state.own.add(phoneKey(x.value))); } catch (e) {}
-    st.className = 'status ok'; st.textContent = `${people.length} contacten opgehaald.`;
-    if (await App.KeuzeSync.start()) { ignored = lsJSON('li2g.enrichIgnored', {}); checked = lsJSON('li2g.checked', {}); scanned = lsJSON('li2g.gmailScanned', {}); }
-    $('#main').hidden = false; renderCheck();
-  } catch (e) { st.className = 'status err'; st.textContent = e.message; }
-  $('#btnFetch').disabled = false;
+/* ---------- gegevens uit de gedeelde kopie ---------- */
+App.Data.onChange(d => {
+  if (!d.people) return;
+  state.people = d.people; state.byRes = new Map(d.people.map(p => [p.resourceName, p]));
+  state.byKey = new Map();
+  d.people.forEach(p => personKeys(p).forEach(k => { if (!state.byKey.has(k)) state.byKey.set(k, []); state.byKey.get(k).push(p); }));
+  state.own = new Set((d.me?.phones || []).map(phoneKey));
+  // voorstellen bijwerken: wat inmiddels in Google staat, verdwijnt uit de lijst
+  for (const [rn, e] of state.props) { const p = state.byRes.get(rn); if (!p) { state.props.delete(rn); continue; } e.p = p; e.adds = e.adds.filter(a => !hasValue(p, a.type, a.value)); }
+  $('#gStatus').hidden = true; $('#main').hidden = false; renderCheck(); if (state.props.size) renderProps();
 });
+App.KeuzeSync.onPull(() => { ignored = lsJSON('li2g.enrichIgnored', {}); checked = lsJSON('li2g.checked', {}); scanned = lsJSON('li2g.gmailScanned', {}); renderCheck(); });
 $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
   document.querySelectorAll('#tabs .tab').forEach(t => t.classList.toggle('on', t === b));
@@ -268,6 +254,7 @@ $('#btnApply').addEventListener('click', async () => {
     await sleep(1000);
   }
   renderProps();
+  App.Data.sync().catch(() => {});   // gedeelde kopie bijwerken
 });
 
 /* ---------- werkgever controleren ---------- */
@@ -307,9 +294,9 @@ $('#checkList').addEventListener('click', async e => {
     if (i >= 0) orgs[i] = { ...orgs[i], ...next }; else orgs.unshift(next);
     t.disabled = true; t.textContent = 'Opslaan…';
     try {
-      const r = await api(`${rn}:updateContact?updatePersonFields=organizations&personFields=names,emailAddresses,phoneNumbers,organizations,urls`, { method: 'PATCH', body: { etag: p.etag, organizations: orgs } });
-      Object.assign(p, r); state.byRes.set(rn, p);
-      checked[rn] = today(); save('li2g.checked', checked); editing.delete(rn); renderCheck();
+      const r = await api(`${rn}:updateContact?updatePersonFields=organizations&personFields=${App.Data.FIELDS}`, { method: 'PATCH', body: { etag: p.etag, organizations: orgs } });
+      checked[rn] = today(); save('li2g.checked', checked); editing.delete(rn);
+      await App.Data.put(r);
     } catch (err) { t.disabled = false; t.textContent = 'Opslaan'; alert('Opslaan mislukt: ' + err.message); }
   }
 });

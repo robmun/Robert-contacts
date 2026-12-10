@@ -10,6 +10,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="common.js"></script>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#667085;--line:#e3e6ea;--acc:#0a66c2;--acc2:#e8f1fb;--ok:#127a3a;--err:#b42318}
 @media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--fg:#e8eaed;--mut:#9aa3ae;--line:#2e343d;--acc:#5aa9f5;--acc2:#1c2c3f;--ok:#6fd08f;--err:#ff8a80}}
@@ -48,12 +49,11 @@ details ul{max-height:30vh;overflow:auto;margin:6px 0;padding-left:20px}
 </head>
 <body>
 <header>
-  <nav class="appnav"><a href="./">🔄 LinkedIn-sync</a><a href="contacten.html">👥 Contacten</a><a href="verjaardagen.html">🎂 Verjaardagen</a><a href="kaart.html" aria-current="page">🗺 Kaart</a><a href="aanvullen.html">➕ Aanvullen</a><a href="herstel.html">↩ Terugzetten</a></nav>
-  <h1>Contactenkaart <span style="font-size:14px;font-weight:400;color:var(--mut)">versie 26.12.9</span></h1>
+  <nav class="appnav"></nav>
+  <h1>Contactenkaart <span class="ver" style="font-size:14px;font-weight:400;color:var(--mut)"></span></h1>
   <div class="row">
-    <button id="btnLoad">Inloggen en contacten op de kaart zetten</button>
     <div class="bar" id="barWrap" hidden><div id="bar"></div></div>
-    <span id="status" class="status">Je contacten worden alleen in deze browser geladen.</span>
+    <span id="status" class="status">Even geduld… Ben je nog niet ingelogd, klik dan bovenaan op “Inloggen bij Google”.</span>
   </div>
   <div class="row" id="filters" hidden>
     <input type="search" id="q" placeholder="Zoek op naam, bedrijf, plaats of straat">
@@ -65,18 +65,12 @@ details ul{max-height:30vh;overflow:auto;margin:6px 0;padding-left:20px}
 </header>
 <div id="map"></div>
 
+<script src="nav.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const DEFAULT_CLIENT_ID = '21208591537-p1ks36o6n09i6pik7m2nua7mtg10u2ru.apps.googleusercontent.com';
-const validId = v => /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test((v || '').trim());
-let CLIENT_ID = DEFAULT_CLIENT_ID;
-try { const s = localStorage.getItem('li2g.clientId'); if (validId(s)) CLIENT_ID = s.trim(); } catch (e) {}
-const SCOPE = 'https://www.googleapis.com/auth/contacts';
-const API = 'https://people.googleapis.com/v1/';
-
 /* ---------- kaart ---------- */
 const map = L.map('map', { preferCanvas: true }).setView([52.2, 5.3], 7);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -84,29 +78,6 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 }).addTo(map);
 const cluster = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 45 });
 map.addLayer(cluster);
-
-/* ---------- Google-inlog ---------- */
-let token = null, tokenExp = 0, tokenClient = null, pending = null;
-function getToken() {
-  if (token && Date.now() < tokenExp - 60000) return Promise.resolve(token);
-  if (!window.google?.accounts?.oauth2) return Promise.reject(new Error('Het Google-inlogscript is nog niet geladen. Wacht een paar seconden en probeer opnieuw.'));
-  if (!tokenClient) tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID, scope: SCOPE,
-    callback: r => { const p = pending; pending = null; if (!p) return;
-      if (r.error) return p.rej(new Error('Inloggen mislukt: ' + r.error));
-      if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return p.rej(new Error('Je hebt geen toegang tot je contacten gegeven.'));
-      token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; p.res(token); },
-    error_callback: e => { const p = pending; pending = null; p && p.rej(new Error(e.type === 'popup_closed' ? 'Inlogvenster gesloten.' : 'Inloggen mislukt (' + e.type + '). Staat je pop-upblokkering uit?')); }
-  });
-  return new Promise((res, rej) => { pending = { res, rej }; tokenClient.requestAccessToken({ prompt: '' }); });
-}
-async function api(path) {
-  const t = await getToken();
-  const r = await fetch(API + path, { headers: { Authorization: 'Bearer ' + t } });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error?.message || 'HTTP ' + r.status);
-  return d;
-}
 
 /* ---------- adressen omzetten naar coördinaten ---------- */
 // Nederlandse adressen: PDOK Locatieserver (Kadaster, gratis). Buitenland: OpenStreetMap Nominatim (max 1 per seconde).
@@ -232,24 +203,18 @@ function fitTo(pts) {
   else map.fitBounds(L.latLngBounds(pts.map(pt => pt.marker.getLatLng())), { padding: [30, 30], maxZoom: 15 });
 }
 
-$('#btnLoad').addEventListener('click', async () => {
-  const st = $('#status'); $('#btnLoad').disabled = true;
+// De kaart wordt getekend zodra de contacten er zijn (uit de gedeelde kopie), en opnieuw na elke synchronisatie.
+let runId = 0, fitted = false;
+App.Data.onChange(d => { if (d.people) run(d); });
+async function run(d) {
+  const my = ++runId;
+  const st = $('#status');
   try {
-    st.className = 'status'; st.textContent = 'Inloggen…';
-    await getToken();
-    const people = []; let pt = '';
-    do {
-      st.textContent = `Contacten ophalen… (${people.length})`;
-      const d = await api(`people/me/connections?personFields=names,addresses,organizations,phoneNumbers,emailAddresses,urls,memberships,biographies&pageSize=1000${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
-      people.push(...(d.connections || [])); pt = d.nextPageToken;
-    } while (pt);
+    const people = d.people;
     // Labels: Google-labels én de regel "Labels: …" bovenaan de notitie
     const lnorm = s => (s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const gnames = new Map(), vocab = new Map();
-    try {
-      const g = await api('contactGroups?pageSize=1000');
-      (g.contactGroups || []).filter(x => x.groupType === 'USER_CONTACT_GROUP').forEach(x => { const n = x.formattedName || x.name; gnames.set(x.resourceName, n); vocab.set(lnorm(n), n); });
-    } catch (e) { /* labels zijn optioneel */ }
+    d.groups.forEach(x => { gnames.set(x.resourceName, x.name); vocab.set(lnorm(x.name), x.name); });
     state.lbl = new Map();
     people.forEach(p => {
       const set = new Set();
@@ -258,8 +223,10 @@ $('#btnLoad').addEventListener('click', async () => {
       if (m) m[1].split(',').map(x => x.trim()).filter(Boolean).forEach(n => { set.add(lnorm(n)); if (!vocab.has(lnorm(n))) vocab.set(lnorm(n), n); });
       state.lbl.set(p.resourceName, set);
     });
+    const curLbl = $('#label').value;
     $('#label').innerHTML = '<option value="">Alle labels</option>' + [...vocab.entries()].sort((a, b) => a[1].localeCompare(b[1], 'nl'))
       .map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('');
+    $('#label').value = curLbl;
 
     const todo = [];
     people.forEach(p => (p.addresses || []).forEach(a => { if (addrText(a)) todo.push({ p, a }); }));
@@ -268,8 +235,9 @@ $('#btnLoad').addEventListener('click', async () => {
     $('#filters').hidden = false; $('#barWrap').hidden = false;
     state.points = []; cluster.clearLayers();
     const fails = [];
-    let first = true;
+    let first = !fitted;
     for (let i = 0; i < todo.length; i++) {
+      if (my !== runId) return; // er kwamen intussen nieuwe gegevens binnen
       const t = todo[i];
       st.textContent = `Adressen op de kaart zetten: ${i + 1} van ${todo.length}`;
       $('#bar').style.width = ((i + 1) / todo.length * 100) + '%';
@@ -282,18 +250,17 @@ $('#btnLoad').addEventListener('click', async () => {
       redrawSoon();
       if (first && state.points.length >= 20) { first = false; fitTo(state.points); }
     }
-    redraw(); fitTo(state.points);
+    redraw(); if (!fitted) fitTo(state.points); fitted = true;
     $('#barWrap').hidden = true;
     st.className = 'status ok';
-    st.textContent = `${people.length} contacten opgehaald, ${withAddr} met een adres. ${state.points.length} adressen staan op de kaart.`;
+    st.textContent = `${people.length} contacten, ${withAddr} met een adres. ${state.points.length} adressen staan op de kaart.`;
     if (fails.length) {
       $('#failBox').hidden = false;
       $('#failSum').textContent = `${fails.length} adres(sen) niet gevonden — klik om te zien welke`;
       $('#failList').innerHTML = fails.map(f => `<li>${esc(gName(f.p))}: ${esc(addrText(f.a))} — <a href="https://contacts.google.com/person/${esc(f.p.resourceName.split('/')[1])}" target="_blank" rel="noopener">aanpassen ↗</a></li>`).join('');
     }
   } catch (e) { st.className = 'status err'; st.textContent = e.message; }
-  finally { $('#btnLoad').disabled = false; }
-});
+}
 </script>
 </body>
 </html>

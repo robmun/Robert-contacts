@@ -46,6 +46,14 @@ textarea{min-height:110px;resize:vertical}
 .review li{margin:6px 0}
 .empty-detail{color:var(--mut);padding:40px 10px;text-align:center}
 .backbtn{display:none}
+.dbtns{margin-bottom:14px}
+.dhead{display:flex;gap:16px;align-items:center;margin-bottom:12px}
+.avwrap{position:relative;display:inline-block}
+.avwrap .hide{position:absolute;top:-4px;right:-4px;background:var(--card);border:1px solid var(--line)}
+.dl dd{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.dl dd .val{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+button.hide{flex:none;min-height:0;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--mut);font-size:17px;line-height:1;cursor:pointer}
+button.hide:hover{border-color:var(--err);color:var(--err);background:var(--errbg)}
 @media(max-width:900px){
   .layout{grid-template-columns:1fr}
   .rows{max-height:none}
@@ -65,9 +73,7 @@ textarea{min-height:110px;resize:vertical}
   <p>Al je Google-contacten op één plek: zoeken, bekijken, bewerken en nieuwe toevoegen. Wijzigingen zie je eerst op een rij voordat ze in Google worden opgeslagen.</p>
 </header>
 <main>
-  <section class="card" id="login">
-    <div class="row"><button id="btnFetch">Inloggen en contacten ophalen</button><span id="gStatus" class="status"></span></div>
-  </section>
+  <p class="status" id="gStatus">Even geduld… Ben je nog niet ingelogd, klik dan bovenaan op “Inloggen bij Google”.</p>
   <div class="layout" id="layout" hidden>
     <section class="card listcard">
       <div class="listhead">
@@ -88,24 +94,20 @@ textarea{min-height:110px;resize:vertical}
 'use strict';
 const { esc, api, gName, normText, clean, primaryOrg } = App;
 const $ = s => document.querySelector(s);
-const FIELDS = 'names,emailAddresses,phoneNumbers,organizations,addresses,birthdays,biographies,urls,memberships,photos';
-const state = { people: [], byRes: new Map(), groups: new Map(), sel: null, mode: 'view', form: null, shown: 200 };
+const FIELDS = App.Data.FIELDS;
+const state = { people: [], byRes: new Map(), groups: new Map(), sel: null, mode: 'view', form: null, shown: 200, hidden: new Set() };
 const MONTHS = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 const COLORS = ['#0a66c2','#127a3a','#9a5b00','#7a3fb0','#b42318','#0e7c86','#5b6b00','#a3367a'];
 
-/* ---------- ophalen ---------- */
-async function fetchAll(st) {
-  const people = []; let pt = '';
-  do {
-    st.textContent = `Contacten ophalen… (${people.length})`;
-    const d = await api(`people/me/connections?personFields=${FIELDS}&pageSize=1000&sortOrder=FIRST_NAME_ASCENDING${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
-    people.push(...(d.connections || [])); pt = d.nextPageToken;
-  } while (pt);
-  const g = await api('contactGroups?pageSize=1000&groupFields=name,groupType');
-  state.groups = new Map((g.contactGroups || []).filter(x => x.groupType === 'USER_CONTACT_GROUP').map(x => [x.resourceName, x.formattedName || x.name]));
-  state.people = people; state.byRes = new Map(people.map(p => [p.resourceName, p]));
+/* ---------- gegevens uit de gedeelde kopie ---------- */
+App.Data.onChange(d => {
+  if (!d.people) return;
+  state.groups = new Map(d.groups.map(g => [g.resourceName, g.name]));
+  state.people = d.people.slice(); state.byRes = new Map(state.people.map(p => [p.resourceName, p]));
   indexAll(); fillLabels();
-}
+  $('#gStatus').hidden = true; $('#layout').hidden = false; renderList();
+  if (state.mode === 'view' && state.sel) renderDetail();
+});
 const groupNames = p => (p.memberships || []).map(m => state.groups.get(m.contactGroupMembership?.contactGroupResourceName)).filter(Boolean);
 const allLabels = p => { const m = new Map(); [...groupNames(p), ...App.noteLabels(p)].forEach(l => m.set(normText(l), l)); return [...m.values()]; };
 const sortName = p => normText(p.names?.[0]?.givenName || gName(p)) + ' ' + normText(p.names?.[0]?.familyName || '');
@@ -124,17 +126,6 @@ function fillLabels() {
   $('#lbl').innerHTML = '<option value="">Alle labels</option>' + [...set.entries()].sort((a, b) => a[1].localeCompare(b[1], 'nl')).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
   $('#lbl').value = cur;
 }
-$('#btnFetch').addEventListener('click', async () => {
-  const st = $('#gStatus'); $('#btnFetch').disabled = true;
-  try {
-    st.className = 'status'; st.textContent = 'Inloggen…';
-    await App.getToken(); await fetchAll(st);
-    st.className = 'status ok'; st.textContent = `${state.people.length} contacten opgehaald.`;
-    $('#layout').hidden = false; renderList();
-  } catch (e) { st.className = 'status err'; st.textContent = e.message; }
-  $('#btnFetch').disabled = false;
-});
-
 /* ---------- lijst ---------- */
 function avatar(p, big) {
   const ph = (p.photos || []).find(x => !x.default);
@@ -166,7 +157,7 @@ $('#lbl').addEventListener('change', () => { state.shown = 200; renderList(); })
 $('#rows').addEventListener('click', e => {
   if (e.target.id === 'more') { state.shown += 200; renderList(); return; }
   const b = e.target.closest('[data-rn]'); if (!b) return;
-  state.sel = b.dataset.rn; state.mode = 'view'; renderList(); renderDetail();
+  state.sel = b.dataset.rn; state.mode = 'view'; state.hidden = new Set(); renderList(); renderDetail();
 });
 $('#btnNew').addEventListener('click', () => { state.sel = null; state.mode = 'edit'; state.form = toForm(null); renderList(); renderDetail(); });
 
@@ -178,8 +169,10 @@ function renderDetail() {
   const back = '<button class="ghost backbtn" id="back" style="margin-bottom:10px">← Terug naar de lijst</button>';
   if (state.mode === 'edit' || state.mode === 'review') { el.innerHTML = back + (state.mode === 'edit' ? formHtml() : reviewHtml()); return; }
   const p = state.byRes.get(state.sel); if (!p) { el.innerHTML = back + '<div class="empty-detail">Kies een contact uit de lijst.</div>'; return; }
-  const o = primaryOrg(p), rows = [];
-  const add = (k, v) => { if (v) rows.push(`<dt>${k}</dt><dd>${v}</dd>`); };
+  const o = primaryOrg(p), rows = []; let k = 0;
+  // elk veld krijgt een × om het tijdelijk te verbergen (bijvoorbeeld voor een schermafbeelding)
+  const add = (label, v) => { const key = 'f' + (k++); if (!v || state.hidden.has(key)) return;
+    rows.push(`<dt>${label}</dt><dd><span class="val">${v}</span><button class="hide" data-hide="${key}" title="Verbergen (tot je dit contact opnieuw opent)" aria-label="Verbergen">×</button></dd>`); };
   add('Functie', esc([o?.title, o?.name].filter(Boolean).join(' @ ')));
   (p.phoneNumbers || []).forEach(x => add('Telefoon' + (x.formattedType ? ` (${esc(x.formattedType)})` : ''), `<a href="tel:${esc(x.canonicalForm || x.value)}">${esc(x.value)}</a>`));
   (p.emailAddresses || []).forEach(x => add('E-mail', `<a href="mailto:${esc(x.value)}">${esc(x.value)}</a>`));
@@ -188,12 +181,19 @@ function renderDetail() {
   (p.urls || []).forEach(u => add(App.liSlug(u.value) ? 'LinkedIn' : 'Link', `<a href="${esc(/^https?:/.test(u.value) ? u.value : 'https://' + u.value)}" target="_blank" rel="noopener">${esc(u.value)}</a>`));
   add('Labels', esc(groupNames(p).join(', ')));
   add('Notitie', esc(App.noteOf(p)));
-  el.innerHTML = back + `<div class="dhead">${avatar(p, true)}<div><h2>${esc(gName(p))}</h2>
-    <div class="row" style="margin-top:8px"><button id="edit">✎ Bewerken</button><a class="filebtn" href="https://contacts.google.com/person/${esc(p.resourceName.split('/')[1])}" target="_blank" rel="noopener">Google Contacts ↗</a></div></div></div>
-    <dl class="dl">${rows.join('') || '<dt></dt><dd class="status">Nog geen gegevens.</dd>'}</dl>`;
+  const photoHidden = state.hidden.has('photo');
+  const fotoQ = encodeURIComponent(gName(p).replace(/\s*\(.*?\)\s*/g, ' ').trim());
+  el.innerHTML = back + `<div class="row dbtns"><button id="edit">✎ Bewerken</button>
+      <a class="filebtn" href="https://contacts.google.com/person/${esc(p.resourceName.split('/')[1])}" target="_blank" rel="noopener">Google Contacts ↗</a>
+      <a class="filebtn" href="https://photos.google.com/search/${fotoQ}" target="_blank" rel="noopener">Google Foto's ↗</a>
+      ${state.hidden.size ? `<button class="ghost" id="unhide">Alles weer tonen (${state.hidden.size})</button>` : ''}</div>
+    <div class="dhead">${photoHidden ? '' : `<span class="avwrap">${avatar(p, true)}<button class="hide" data-hide="photo" title="Foto verbergen" aria-label="Foto verbergen">×</button></span>`}<h2>${esc(gName(p))}</h2></div>
+    <dl class="dl">${rows.join('') || '<dt></dt><dd class="status">Geen gegevens (of alles verborgen).</dd>'}</dl>`;
 }
 $('#detail').addEventListener('click', e => {
   const id = e.target.id;
+  const h = e.target.closest('[data-hide]'); if (h) { state.hidden.add(h.dataset.hide); renderDetail(); return; }
+  if (id === 'unhide') { state.hidden = new Set(); renderDetail(); return; }
   if (id === 'back') { if (state.mode !== 'view') { state.mode = 'view'; renderDetail(); } $('#detail').classList.remove('open'); return; }
   if (id === 'edit') { state.form = toForm(state.byRes.get(state.sel)); state.mode = 'edit'; renderDetail(); return; }
   if (id === 'cancel') { state.mode = 'view'; renderDetail(); if (!state.sel) $('#detail').classList.remove('open'); return; }
@@ -316,7 +316,6 @@ async function save() {
       for (const k of Object.keys(person)) if (!person[k].length) delete person[k];
       person.memberships = ['contactGroups/myContacts', ...f.groups].map(r => ({ contactGroupMembership: { contactGroupResourceName: r } }));
       p = await api(`people:createContact?personFields=${FIELDS}`, { method: 'POST', body: person });
-      state.people.push(p);
     } else {
       const fields = [...new Set(ch.map(c => c.field).filter(x => x !== 'groups'))];
       if (fields.length) {
@@ -326,12 +325,11 @@ async function save() {
       const before = toForm(state.byRes.get(state.sel)).groups;
       const add = f.groups.filter(r => !before.includes(r)), rem = before.filter(r => !f.groups.includes(r));
       for (const r of [...new Set([...add, ...rem])]) await api(`${r}/members:modify`, { method: 'POST', body: { resourceNamesToAdd: add.includes(r) ? [p.resourceName] : [], resourceNamesToRemove: rem.includes(r) ? [p.resourceName] : [] } });
-      if (add.length || rem.length) p = await api(`${p.resourceName}?personFields=${FIELDS}`);
-      const i = state.people.findIndex(x => x.resourceName === p.resourceName); state.people[i] = p;
+      if (add.length || rem.length || !fields.length) p = await api(`${p.resourceName}?personFields=${FIELDS}`);
     }
-    state.byRes.set(p.resourceName, p); state.sel = p.resourceName; state.mode = 'view';
-    indexAll(); fillLabels(); renderList(); renderDetail();
-    $('#gStatus').className = 'status ok'; $('#gStatus').textContent = `✓ ${gName(p)} ${isNew ? 'aangemaakt' : 'opgeslagen'} in Google Contacts.`;
+    state.sel = p.resourceName; state.mode = 'view'; state.hidden = new Set();
+    await App.Data.put(p);   // kopie bijwerken; lijst en detail worden opnieuw getekend
+    App.Bar.note(`✓ ${gName(p)} ${isNew ? 'aangemaakt' : 'opgeslagen'} in Google Contacts`); setTimeout(() => App.Bar.note(''), 4000);
   } catch (e) { msg.className = 'status err'; msg.textContent = 'Mislukt: ' + e.message; $('#save').disabled = false; }
 }
 }

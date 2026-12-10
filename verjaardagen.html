@@ -60,9 +60,7 @@ select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--
   <p>Wie er binnenkort jarig is, en het hele jaar in één oogopslag. De verjaardagen komen uit Google Contacts; aanvullen of verbeteren doe je op de pagina Contacten.</p>
 </header>
 <main>
-  <section class="card" id="login">
-    <div class="row"><button id="btnFetch">Inloggen en verjaardagen ophalen</button><span id="gStatus" class="status"></span></div>
-  </section>
+  <p class="status" id="gStatus">Even geduld… Ben je nog niet ingelogd, klik dan bovenaan op “Inloggen bij Google”.</p>
   <div id="content" hidden>
     <div class="soon">
       <section class="today" id="today"></section>
@@ -113,34 +111,25 @@ function actions(p) {
   return `<div class="acts">${tel ? `<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:${esc(tel.canonicalForm || tel.value)}">Bellen ${esc(tel.value)}</a>` : ''}${mail ? `<a href="mailto:${esc(mail)}?subject=${encodeURIComponent('Gefeliciteerd!')}">Mailen</a>` : ''}<a href="https://contacts.google.com/person/${esc(id)}" target="_blank" rel="noopener">Contact ↗</a></div>`;
 }
 
-/* ---------- ophalen ---------- */
-$('#btnFetch').addEventListener('click', async () => {
-  const st = $('#gStatus'); $('#btnFetch').disabled = true;
-  try {
-    st.className = 'status'; st.textContent = 'Inloggen…';
-    await App.getToken();
-    const people = []; let pt = '';
-    do {
-      st.textContent = `Contacten ophalen… (${people.length})`;
-      const d = await api(`people/me/connections?personFields=names,birthdays,photos,phoneNumbers,emailAddresses,memberships,biographies&pageSize=1000${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
-      people.push(...(d.connections || [])); pt = d.nextPageToken;
-    } while (pt);
-    try { const g = await api('contactGroups?pageSize=1000&groupFields=name,groupType'); state.groups = new Map((g.contactGroups || []).filter(x => x.groupType === 'USER_CONTACT_GROUP').map(x => [x.resourceName, x.formattedName || x.name])); } catch (e) {}
-    state.total = people.length;
-    state.list = people.map(p => {
-      const b = (p.birthdays || []).map(x => x.date).find(d => d?.month && d?.day);
-      if (!b) return null;
-      const labels = new Map();
-      (p.memberships || []).forEach(m => { const n = state.groups.get(m.contactGroupMembership?.contactGroupResourceName); if (n) labels.set(normText(n), n); });
-      App.noteLabels(p).forEach(l => labels.set(normText(l), l));
-      return { p, b, name: gName(p), labels };
-    }).filter(Boolean);
-    const all = new Map(); state.list.forEach(x => x.labels.forEach((v, k) => all.set(k, v)));
-    $('#lbl').innerHTML = '<option value="">Alle labels</option>' + [...all.entries()].sort((a, b) => a[1].localeCompare(b[1], 'nl')).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
-    st.className = 'status ok'; st.textContent = `${state.list.length} van ${people.length} contacten hebben een verjaardag.`;
-    $('#content').hidden = false; render();
-  } catch (e) { st.className = 'status err'; st.textContent = e.message; }
-  $('#btnFetch').disabled = false;
+/* ---------- gegevens uit de gedeelde kopie ---------- */
+App.Data.onChange(d => {
+  if (!d.people) return;
+  state.groups = new Map(d.groups.map(g => [g.resourceName, g.name]));
+  const people = d.people;
+  state.total = people.length;
+  state.list = people.map(p => {
+    const b = (p.birthdays || []).map(x => x.date).find(x => x?.month && x?.day);
+    if (!b) return null;
+    const labels = new Map();
+    (p.memberships || []).forEach(m => { const n = state.groups.get(m.contactGroupMembership?.contactGroupResourceName); if (n) labels.set(normText(n), n); });
+    App.noteLabels(p).forEach(l => labels.set(normText(l), l));
+    return { p, b, name: gName(p), labels };
+  }).filter(Boolean);
+  const all = new Map(); state.list.forEach(x => x.labels.forEach((v, k) => all.set(k, v)));
+  const cur = $('#lbl').value;
+  $('#lbl').innerHTML = '<option value="">Alle labels</option>' + [...all.entries()].sort((a, b) => a[1].localeCompare(b[1], 'nl')).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+  $('#lbl').value = cur;
+  $('#gStatus').hidden = true; $('#content').hidden = false; render();
 });
 
 /* ---------- tonen ---------- */
