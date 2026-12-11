@@ -17,12 +17,52 @@
 #sessionbar .sb-btn{font:inherit;font-size:15px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;padding:6px 12px;cursor:pointer;min-height:38px}
 #sessionbar .sb-btn.ghost{background:transparent;color:var(--acc)}
 #sessionbar .sb-btn:disabled{opacity:.5}
-#sessionbar .sb-link{font:inherit;font-size:15px;border:0;background:none;color:var(--mut);text-decoration:underline;cursor:pointer;padding:4px}`;
+#sessionbar .sb-link{font:inherit;font-size:15px;border:0;background:none;color:var(--mut);text-decoration:underline;cursor:pointer;padding:4px}
+/* zoekveld met wisknop */
+.sx{position:relative;display:flex;flex:1 1 220px;min-width:0}
+.sx input{flex:1;width:100%;padding-right:42px!important}
+.sx .sx-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--line);color:var(--fg);font-size:18px;line-height:1;cursor:pointer;display:none}
+.sx.has .sx-clear{display:block}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+/* routeknop met keuze */
+details.route{display:inline-block;position:relative}
+details.route summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--acc);font-size:15px}
+details.route summary::-webkit-details-marker{display:none}
+details.route .routemenu{position:absolute;z-index:30;left:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:4px;display:grid;min-width:170px}
+details.route .routemenu a{padding:10px 12px;border-radius:8px;color:var(--fg);text-decoration:none;font-size:16px}
+details.route .routemenu a:hover{background:var(--acc2)}
+.chipbtn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--acc);font-size:15px;text-decoration:none}
+/* iPhone en andere smalle schermen */
+@media (max-width:600px){
+  body{-webkit-text-size-adjust:100%}
+  header{padding-top:max(10px,env(safe-area-inset-top))!important}
+  header > p{display:none}
+  header h1{font-size:24px!important;margin-bottom:6px!important}
+  .appnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+  .appnav a{font-size:13.5px;padding:6px 4px;min-height:44px;border-width:1.5px;border-radius:9px;gap:4px}
+  #sessionbar{font-size:13.5px;padding:6px 10px;gap:4px 10px;margin-bottom:10px}
+  #sessionbar .sb-right{margin-left:0;width:100%;justify-content:space-between}
+  #sessionbar .sb-btn{font-size:14px;min-height:36px;padding:4px 10px}
+  .card{padding:12px!important;border-radius:10px!important}
+}`;
   document.head.appendChild(css);
   document.querySelectorAll('nav.appnav').forEach(n => {
     n.innerHTML = items.map(([h, t]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${t}</a>`).join('');
     if (!document.getElementById('sessionbar')) { const bar = document.createElement('div'); bar.id = 'sessionbar'; n.after(bar); }
   });
+  // Elk zoekveld krijgt rechts een × om het in één keer leeg te maken
+  const enhance = inp => {
+    if (inp.dataset.sx) return; inp.dataset.sx = '1';
+    const w = document.createElement('span'); w.className = 'sx'; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sx-clear'; b.setAttribute('aria-label', 'Zoekveld leegmaken'); b.textContent = '×'; w.appendChild(b);
+    const upd = () => w.classList.toggle('has', !!inp.value);
+    inp.addEventListener('input', upd); upd();
+    b.addEventListener('click', () => { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); upd(); inp.focus(); });
+  };
+  document.querySelectorAll('input[type=search]').forEach(enhance);
+  new MutationObserver(() => document.querySelectorAll('input[type=search]:not([data-sx])').forEach(enhance)).observe(document.body, { childList: true, subtree: true });
+  // Een open routemenu sluiten als je ergens anders tikt
+  document.addEventListener('click', e => document.querySelectorAll('details.route[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }));
   document.querySelectorAll('.ver').forEach(v => { v.textContent = 'versie ' + (window.App?.VERSION || ''); });
   // Nieuwste versie die deze browser ooit zag onthouden. Opent een pagina toch een oudere versie uit het
   // browsergeheugen, dan wordt die pagina één keer opnieuw opgevraagd (met het versienummer in het adres).

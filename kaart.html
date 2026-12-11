@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0a66c2">
+<meta name="apple-mobile-web-app-title" content="Contacten">
 <title>Contactenkaart</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
@@ -10,7 +14,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="common.js?v=26.12.13"></script>
+<script src="common.js?v=26.12.14"></script>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#667085;--line:#e3e6ea;--acc:#0a66c2;--acc2:#e8f1fb;--ok:#127a3a;--err:#b42318}
 @media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--fg:#e8eaed;--mut:#9aa3ae;--line:#2e343d;--acc:#5aa9f5;--acc2:#1c2c3f;--ok:#6fd08f;--err:#ff8a80}}
@@ -35,6 +39,7 @@ input[type=search]{flex:1;min-width:200px}
 .leaflet-popup-content b{font-size:17px}
 .pm{color:#667085;font-size:14px}
 .leaflet-popup-content a{color:#0a66c2}
+.leaflet-popup-content details.route .routemenu{position:static;box-shadow:none;margin-top:4px}
 details{font-size:16px}
 details ul{max-height:30vh;overflow:auto;margin:6px 0;padding-left:20px}
 [hidden]{display:none!important}
@@ -65,8 +70,8 @@ details ul{max-height:30vh;overflow:auto;margin:6px 0;padding-left:20px}
 </header>
 <div id="map"></div>
 
-<script>window.NAV_VERSION = '26.12.13';</script>
-<script src="nav.js?v=26.12.13"></script>
+<script>window.NAV_VERSION = '26.12.14';</script>
+<script src="nav.js?v=26.12.14"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -144,8 +149,8 @@ function popup(pt) {
   const li = (p.urls || []).find(u => /linkedin\.com\/in\//i.test(u.value || ''));
   const links = [`<a href="https://contacts.google.com/person/${esc(id)}" target="_blank" rel="noopener">Open in Google Contacts ↗</a>`];
   if (li) links.push(`<a href="${esc(li.value)}" target="_blank" rel="noopener">LinkedIn ↗</a>`);
-  links.push(`<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addrText(pt.a))}" target="_blank" rel="noopener">Route ↗</a>`);
   lines.push(links.join(' · '));
+  lines.push(App.routeMenu(addrText(pt.a)));
   return lines.join('<br>');
 }
 function hay(pt) {
@@ -220,8 +225,6 @@ async function run(d) {
     people.forEach(p => {
       const set = new Set();
       (p.memberships || []).forEach(m => { const n = gnames.get(m.contactGroupMembership?.contactGroupResourceName); if (n) set.add(lnorm(n)); });
-      const m = (p.biographies?.[0]?.value || '').split('\n')[0].match(/^Labels:\s*(.*)$/);
-      if (m) m[1].split(',').map(x => x.trim()).filter(Boolean).forEach(n => { set.add(lnorm(n)); if (!vocab.has(lnorm(n))) vocab.set(lnorm(n), n); });
       state.lbl.set(p.resourceName, set);
     });
     const curLbl = $('#label').value;

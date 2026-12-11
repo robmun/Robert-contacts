@@ -3,10 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0a66c2">
+<meta name="apple-mobile-web-app-title" content="Contacten">
 <title>Contacten</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="common.js?v=26.12.13"></script>
-<link rel="stylesheet" href="stijl.css?v=26.12.13">
+<script src="common.js?v=26.12.14"></script>
+<link rel="stylesheet" href="stijl.css?v=26.12.14">
 <style>
 main{max-width:1240px}
 header{max-width:1240px}
@@ -47,6 +51,9 @@ textarea{min-height:110px;resize:vertical}
 .review li{margin:6px 0}
 .empty-detail{color:var(--mut);padding:40px 10px;text-align:center}
 .backbtn{display:none}
+.acts2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;white-space:normal}
+.dhead .av.big,.avwrap{flex:none}
+.dhead h2{min-width:0;overflow-wrap:anywhere;font-size:clamp(20px,5.6vw,26px);line-height:1.2}
 .abox{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px}
 .ahead{display:flex;gap:8px;align-items:center}
 .ahead .flabel{flex:1}
@@ -60,18 +67,29 @@ textarea{min-height:110px;resize:vertical}
 .avwrap{position:relative;display:inline-block}
 .avwrap .hide{position:absolute;top:-4px;right:-4px;background:var(--card);border:1px solid var(--line)}
 .dl dd{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
-.dl dd .val{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.dl dd .val{display:block;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
 button.hide{flex:none;min-height:0;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--mut);font-size:17px;line-height:1;cursor:pointer}
 button.hide:hover{border-color:var(--err);color:var(--err);background:var(--errbg)}
 @media(max-width:900px){
   .layout{grid-template-columns:1fr}
   .rows{max-height:none}
-  .detail{position:fixed;inset:0;z-index:20;margin:0;border-radius:0;overflow:auto;display:none}
+  .detail{position:fixed;inset:0;z-index:20;margin:0;border-radius:0!important;overflow:auto;display:none;padding:max(10px,env(safe-area-inset-top)) 14px 40px!important;-webkit-overflow-scrolling:touch}
   .detail.open{display:block}
-  .backbtn{display:inline-flex}
+  .backbtn{display:inline-flex;min-height:40px;padding:6px 12px;margin-bottom:8px}
   .fgrid{grid-template-columns:1fr}
-  .dl{grid-template-columns:1fr}
-  .dl dt{padding-top:6px}
+}
+@media(max-width:600px){
+  /* iPhone: kop compacter, en label en waarde naast elkaar */
+  .dbtns{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+  .dbtns button,.dbtns a{font-size:13.5px;min-height:40px;padding:5px 6px;justify-content:center;text-align:center;line-height:1.2}
+  .dhead{gap:12px;margin-bottom:8px}
+  .av.big{width:64px;height:64px;font-size:24px}
+  .dl{grid-template-columns:84px minmax(0,1fr);gap:10px 10px;font-size:16px}
+  .dl dt{font-size:13px;padding-top:2px;overflow-wrap:anywhere}
+  .listhead{padding:10px 10px 6px}
+  .listhead select{flex:1 1 auto}
+  .crow{padding:8px 10px;min-height:56px}
+  .cmeta{font-size:13px}
 }
 </style>
 </head>
@@ -97,8 +115,8 @@ button.hide:hover{border-color:var(--err);color:var(--err);background:var(--errb
   </div>
 </main>
 
-<script>window.NAV_VERSION = '26.12.13';</script>
-<script src="nav.js?v=26.12.13"></script>
+<script>window.NAV_VERSION = '26.12.14';</script>
+<script src="nav.js?v=26.12.14"></script>
 <script>
 {
 'use strict';
@@ -115,11 +133,14 @@ App.Data.onChange(d => {
   state.groups = new Map(d.groups.map(g => [g.resourceName, g.name]));
   state.people = d.people.slice(); state.byRes = new Map(state.people.map(p => [p.resourceName, p]));
   indexAll(); fillLabels();
-  $('#gStatus').hidden = true; $('#layout').hidden = false; renderList();
+  $('#gStatus').hidden = true; $('#layout').hidden = false;
+  const h = location.hash.match(/^#c(.+)$/);
+  if (h && !state.deep && state.byRes.has('people/' + h[1])) { state.deep = true; state.sel = 'people/' + h[1]; state.mode = 'view'; }
+  renderList();
   if (state.mode === 'view' && state.sel) renderDetail();
 });
 const groupNames = p => (p.memberships || []).map(m => state.groups.get(m.contactGroupMembership?.contactGroupResourceName)).filter(Boolean);
-const allLabels = p => { const m = new Map(); [...groupNames(p), ...App.noteLabels(p)].forEach(l => m.set(normText(l), l)); return [...m.values()]; };
+const allLabels = p => groupNames(p);   // alleen de labels die echt in Google Contacts bestaan
 const sortName = p => normText(p.names?.[0]?.givenName || gName(p)) + ' ' + normText(p.names?.[0]?.familyName || '');
 function indexAll() {
   state.people.forEach(p => {
@@ -176,7 +197,7 @@ const bdayText = b => { const d = b?.date; if (!d?.month) return b?.text || ''; 
 const addrText = a => a ? ([a.streetAddress, [a.postalCode, a.city].filter(Boolean).join(' '), a.country].filter(Boolean).join(', ') || (a.formattedValue || '').replace(/\n/g, ', ')) : '';
 function renderDetail() {
   const el = $('#detail'); el.classList.add('open');
-  const back = '<button class="ghost backbtn" id="back" style="margin-bottom:10px">← Terug naar de lijst</button>';
+  const back = '<button class="ghost backbtn" id="back">‹ Terug</button>';
   if (state.mode === 'edit' || state.mode === 'review') { el.innerHTML = back + (state.mode === 'edit' ? formHtml() : reviewHtml()); return; }
   const p = state.byRes.get(state.sel); if (!p) { el.innerHTML = back + '<div class="empty-detail">Kies een contact uit de lijst.</div>'; return; }
   const o = primaryOrg(p), rows = []; let k = 0;
@@ -184,9 +205,9 @@ function renderDetail() {
   const add = (label, v) => { const key = 'f' + (k++); if (!v || state.hidden.has(key)) return;
     rows.push(`<dt>${label}</dt><dd><span class="val">${v}</span><button class="hide" data-hide="${key}" title="Verbergen (tot je dit contact opnieuw opent)" aria-label="Verbergen">×</button></dd>`); };
   add('Functie', esc([o?.title, o?.name].filter(Boolean).join(' @ ')));
-  (p.phoneNumbers || []).forEach(x => add('Telefoon' + (x.formattedType ? ` (${esc(x.formattedType)})` : ''), `<a href="tel:${esc(x.canonicalForm || x.value)}">${esc(x.value)}</a>`));
+  (p.phoneNumbers || []).forEach(x => add(esc(x.formattedType || 'Telefoon'), `<a href="tel:${esc(x.canonicalForm || x.value)}">${esc(x.value)}</a>`));
   (p.emailAddresses || []).forEach(x => add('E-mail', `<a href="mailto:${esc(x.value)}">${esc(x.value)}</a>`));
-  (p.addresses || []).forEach(a => add('Adres', `${esc(addrText(a))} · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addrText(a))}" target="_blank" rel="noopener">kaart ↗</a>`));
+  (p.addresses || []).forEach(a => add(a.formattedType ? 'Adres ' + esc(a.formattedType.toLowerCase()) : 'Adres', `${esc(addrText(a))}<span class="acts2"><a class="chipbtn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addrText(a))}" target="_blank" rel="noopener">🗺 Kaart</a>${App.routeMenu(addrText(a))}</span>`));
   add('Verjaardag', esc(bdayText(p.birthdays?.[0])));
   (p.urls || []).forEach(u => add(App.liSlug(u.value) ? 'LinkedIn' : 'Link', `<a href="${esc(/^https?:/.test(u.value) ? u.value : 'https://' + u.value)}" target="_blank" rel="noopener">${esc(u.value)}</a>`));
   add('Labels', esc(groupNames(p).join(', ')));

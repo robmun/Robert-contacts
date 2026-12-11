@@ -5,7 +5,7 @@
    - Hulpfuncties om namen en bedrijven te vergelijken */
 (() => {
 'use strict';
-const VERSION = '26.12.13';
+const VERSION = '26.12.14';
 const DEFAULT_CLIENT_ID = '21208591537-p1ks36o6n09i6pik7m2nua7mtg10u2ru.apps.googleusercontent.com';
 const validId = v => /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test((v || '').trim());
 const S = {
@@ -323,6 +323,14 @@ function download(obj, base) {
 const READONLY = new Set(['metadata', 'formattedType', 'displayName', 'displayNameLastFirst', 'canonicalForm', 'formattedProtocol', 'unstructuredName', 'phoneticFullName']);
 const clean = v => Array.isArray(v) ? v.map(clean) : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).filter(([k]) => !READONLY.has(k)).map(([k, x]) => [k, clean(x)])) : v;
 
+// Knop "Route" met keuze uit Google Maps, Waze en Apple Kaarten
+function routeMenu(addr) {
+  const q = encodeURIComponent(addr);
+  return `<details class="route"><summary>🧭 Route</summary><div class="routemenu">
+    <a href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">Google Maps</a>
+    <a href="https://waze.com/ul?q=${q}&navigate=yes" target="_blank" rel="noopener">Waze</a>
+    <a href="https://maps.apple.com/?daddr=${q}" target="_blank" rel="noopener">Apple Kaarten</a></div></details>`;
+}
 window.App = { VERSION, S, sleep, esc, getToken, has, resetToken, tokenValid, api, KeuzeSync, Data, Bar, words, normText, nameWords, nameKey, personKeys, sameCompany,
-  gName, primaryOrg, liSlug, phoneKey, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
+  gName, primaryOrg, liSlug, phoneKey, routeMenu, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
 })();
