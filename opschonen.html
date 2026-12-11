@@ -405,8 +405,8 @@ async function fullPeople(rns) {
   return out;
 }
 async function copyPhoto(from, to) {
-  const url = (from.photos || []).find(x => !x.default && x.url)?.url; if (!url) return false;
-  const r = await fetch(url.replace(/=s\d+(-c)?$/, '') + '=s720'); if (!r.ok) return false;
+  const url = App.photoOf(from, 720); if (!url) return false;
+  const r = await fetch(url); if (!r.ok) return false;
   const buf = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
   await api(`${to.resourceName}:updateContactPhoto`, { method: 'PATCH', body: { photoBytes: btoa(s), personFields: 'photos' } });
   return true;

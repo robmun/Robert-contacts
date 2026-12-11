@@ -244,10 +244,10 @@ $('#chips').addEventListener('click', e => {
 $('#chips').addEventListener('change', e => { if (e.target.id === 'lbl') { state.label = e.target.value; renderChips(); renderList(); } });
 
 /* ---------- lijst ---------- */
-const photoUrl = p => (p.photos || []).find(x => !x.default && x.url)?.url;
+const photoUrl = (p, px) => App.photoOf(p, px);
 const colorOf = p => COLORS[[...gName(p)].reduce((s, c) => s + c.charCodeAt(0), 0) % COLORS.length];
 function avatar(p, cls = 'av') {
-  const u = photoUrl(p), ini = (gName(p).replace(/\(.*?\)/g, '').match(/\b\p{L}/gu) || ['?']).slice(0, 2).join('').toUpperCase();
+  const u = photoUrl(p, cls === 'av' ? 112 : 480), ini = (gName(p).replace(/\(.*?\)/g, '').match(/\b\p{L}/gu) || ['?']).slice(0, 2).join('').toUpperCase();
   return `<span class="${cls}" style="background:${colorOf(p)}">${u ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : esc(ini)}</span>`;
 }
 function filtered() {
@@ -320,7 +320,7 @@ function renderDetail() {
   if (state.mode === 'review') { el.innerHTML = topbar(state.sel ? 'Wijzigingen opslaan' : 'Nieuw contact aanmaken') + `<div class="fbody">${reviewHtml()}</div>`; return; }
   const p = state.byRes.get(state.sel);
   if (!p) { el.innerHTML = '<div class="empty-detail">Kies een contact uit de lijst</div>'; return; }
-  const o = primaryOrg(p), u = photoUrl(p), id = esc(p.resourceName.split('/')[1]);
+  const o = primaryOrg(p), u = photoUrl(p, 480), id = esc(p.resourceName.split('/')[1]);
   const tel = p.phoneNumbers?.[0], mob = (p.phoneNumbers || []).find(x => x.type === 'mobile') || tel, mail = p.emailAddresses?.[0]?.value, adr = p.addresses?.[0];
   const wa = mob ? (mob.canonicalForm || mob.value).replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=6)/, '31') : '';
   const act = (cls, href, icon, label, ok, ext) => `<a class="act ${cls} ${ok ? '' : 'off'}" ${ok ? `href="${href}"` : ''}${ext ? ' target="_blank" rel="noopener"' : ''}><span class="c">${I[icon]}</span>${label}</a>`;
@@ -484,7 +484,7 @@ function pasteGo() {
 function shareItems(p) {
   const o = primaryOrg(p), it = [], n = {};
   const push = x => { const i = n[x.k] = (n[x.k] ?? -1) + 1; x.hk = ['photo', 'org', 'bday', 'labels', 'note'].includes(x.k) ? x.k : x.k + i; it.push(x); };
-  const hasPhoto = (p.photos || []).some(x => !x.default && x.url);
+  const hasPhoto = !!photoUrl(p);
   if (hasPhoto) push({ k: 'photo', label: 'Foto', text: '', on: true });
   if (o && (o.title || o.name)) push({ k: 'org', label: 'Functie', text: [o.title, o.name].filter(Boolean).join(' @ '), on: true, v: o });
   (p.phoneNumbers || []).forEach(x => push({ k: 'tel', label: TYPE[x.type] || x.formattedType || 'telefoon', text: x.value, on: true, v: x }));
@@ -504,8 +504,8 @@ function shareHtml(p) {
 }
 const vEsc = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
 async function photoB64(p) {
-  const url = (p.photos || []).find(x => !x.default && x.url)?.url; if (!url) return '';
-  const r = await fetch(url.replace(/=s\d+(-c)?$/, '') + '=s400'); if (!r.ok) return '';
+  const url0 = photoUrl(p, 400); if (!url0) return '';
+  const r = await fetch(url0); if (!r.ok) return '';
   const buf = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
   return btoa(s);
 }
@@ -607,7 +607,7 @@ function formHtml() {
 const ownPhoto = p => (p?.photos || []).find(x => !x.default && x.metadata?.source?.type === 'CONTACT' && x.url);
 function photoBlock() {
   const f = state.form, p = state.sel ? state.byRes.get(state.sel) : null;
-  const cur = p ? photoUrl(p) : null, own = ownPhoto(p);
+  const cur = p ? photoUrl(p, 300) : null, own = ownPhoto(p);
   const show = f.photo?.set ? f.photo.url : f.photo?.del ? null : cur;
   const ini = ((f.given || '') + ' ' + (f.family || '')).trim() || (p ? gName(p) : '?');
   const pv = show ? `<img src="${esc(show)}" alt="" referrerpolicy="no-referrer">` : esc((ini.replace(/\(.*?\)/g, '').match(/\b\p{L}/gu) || ['?']).slice(0, 2).join('').toUpperCase());

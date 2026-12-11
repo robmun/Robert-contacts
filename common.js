@@ -431,7 +431,17 @@ function sameCompany(a, b) {
   if (!x || !y) return false;
   return x === y || (x.length > 3 && y.includes(x)) || (y.length > 3 && x.includes(y));
 }
-const gName = p => p.names?.[0]?.displayName || [p.names?.[0]?.givenName, p.names?.[0]?.familyName].filter(Boolean).join(' ') || p.emailAddresses?.[0]?.value || '(zonder naam)';
+// Naam zoals op je iPhone: "Aart Rupert", ook als Google hem als "Rupert, Aart" weergeeft
+const gName = p => { const n = p.names?.[0], comp = [n?.givenName, n?.middleName, n?.familyName].filter(Boolean).join(' '), dn = n?.displayName;
+  return (dn && !(dn.includes(',') && comp) ? dn : comp) || p.emailAddresses?.[0]?.value || '(zonder naam)'; };
+// De foto die Google Contacts en je iPhone tonen: eerst de hoofdfoto, dan een foto die je zelf bij het contact zette,
+// pas daarna de profielfoto van iemands eigen Google-account. px = gewenste grootte (scherp op een iPhone-scherm).
+const sizedPhoto = (u, px) => !px || !/googleusercontent\.com/.test(u) ? u : /=s\d+(-[a-z]+)*$/i.test(u) ? u.replace(/=s\d+((?:-[a-z]+)*)$/i, `=s${px}$1`) : /=/.test(u.split('/').pop()) ? u : u + `=s${px}`;
+function photoOf(p, px) {
+  const ps = (p?.photos || []).filter(x => x.url && !x.default);
+  const ph = ps.find(x => x.metadata?.primary) || ps.find(x => x.metadata?.source?.type === 'CONTACT') || ps[0];
+  return ph ? sizedPhoto(ph.url, px) : null;
+}
 const primaryOrg = p => { const o = p.organizations || []; return o.find(x => x.metadata?.primary) || o.find(x => x.current) || o[0] || null; };
 const liSlug = u => { const m = (u || '').toLowerCase().match(/linkedin\.com\/in\/([^/?#\s]+)/); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } };
 const phoneKey = v => { let d = (v || '').replace(/[^\d+]/g, ''); if (d.startsWith('00')) d = '+' + d.slice(2); if (d.startsWith('0')) d = '+31' + d.slice(1); return d.replace(/\D/g, '').slice(-9); };
@@ -475,5 +485,5 @@ function routeMenu(addr) {
     <a href="https://maps.apple.com/?daddr=${q}" target="_blank" rel="noopener">Apple Kaarten</a></div></details>`;
 }
 window.App = { VERSION, S, Log, sleep, esc, getToken, has, resetToken, tokenValid, api, KeuzeSync, Data, Bar, words, normText, nameWords, nameKey, personKeys, sameCompany,
-  gName, primaryOrg, liSlug, phoneKey, routeMenu, addrLines, addrText, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
+  gName, photoOf, primaryOrg, liSlug, phoneKey, routeMenu, addrLines, addrText, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
 })();

@@ -113,7 +113,7 @@ function next(b, from) {
   }
 }
 function avatar(p, big) {
-  const ph = (p.photos || []).find(x => !x.default), name = gName(p);
+  const ph = App.photoOf(p, 200) ? { url: App.photoOf(p, 200) } : null, name = gName(p);
   const ini = (name.match(/\b\p{L}/gu) || ['?']).slice(0, 2).join('').toUpperCase();
   const col = COLORS[[...name].reduce((s, c) => s + c.charCodeAt(0), 0) % COLORS.length];
   return `<span class="av${big ? ' big' : ''}" style="background:${col}">${ph ? `<img src="${esc(ph.url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : esc(ini)}</span>`;
