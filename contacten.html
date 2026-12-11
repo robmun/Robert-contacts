@@ -90,6 +90,11 @@ button.hide{flex:none;min-height:0;width:28px;height:28px;padding:0;border-radiu
 .bigwrap button.hide{position:absolute;top:0;right:0}
 .shotbar{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
 .foot{text-align:center;color:var(--mut);font-size:13px;margin:20px 0 0}
+.detail.clean .hero{padding-top:calc(env(safe-area-inset-top) + 28px)}
+.shottoast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);z-index:60;width:max-content;max-width:92vw;padding:9px 18px;border-radius:22px;font-size:14px;line-height:1.35;font-weight:600;text-align:center;
+  background:var(--glass-strong);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:var(--shadow);animation:toast 3.2s ease forwards;pointer-events:none}
+@keyframes toast{0%,75%{opacity:1}100%{opacity:0;visibility:hidden}}
+body.shotmode .dock,body.shotmode .me,body.shotmode #sessionbar,body.shotmode .mini-head,body.shotmode .abc{display:none!important}
 /* bewerken, nieuw, uit tekst, delen */
 .ftop{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:var(--glass-strong);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border-bottom:1px solid var(--sep)}
 .ftop h2{margin:0;font-size:19px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
@@ -253,7 +258,7 @@ let t = null;
 $('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => renderList(), 110); });
 $('#rows').addEventListener('click', e => {
   const b = e.target.closest('[data-rn]'); if (!b) return;
-  state.sel = b.dataset.rn; state.mode = 'view'; state.hidden = new Set(); state.share = false; state.shot = false; state.pasteNote = '';
+  state.sel = b.dataset.rn; state.mode = 'view'; state.hidden = new Set(); state.share = false; state.shot = false; state.clean = false; state.pasteNote = '';
   document.querySelectorAll('.crow.on').forEach(r => r.classList.remove('on')); b.classList.add('on');
   renderDetail(); openDetail();
 });
@@ -305,45 +310,52 @@ function renderDetail() {
   const wa = mob ? (mob.canonicalForm || mob.value).replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=6)/, '31') : '';
   const act = (cls, href, icon, label, ok, ext) => `<a class="act ${cls} ${ok ? '' : 'off'}" ${ok ? `href="${href}"` : ''}${ext ? ' target="_blank" rel="noopener"' : ''}><span class="c">${I[icon]}</span>${label}</a>`;
   // elk veld kan tijdelijk verborgen worden (voor een schermafbeelding); de × staat alleen in die stand in beeld
-  let k = 0;
-  const f = (label, v) => { const key = 'f' + (k++); if (!v || state.hidden.has(key)) return '';
+  const f = (label, v, key) => { if (!v || state.hidden.has(key)) return '';
     return `<div class="f"><div><div class="l">${label}</div><div class="v">${v}</div></div>${state.shot ? `<button class="hide" data-hide="${key}" aria-label="Verbergen">×</button>` : ''}</div>`; };
+  const clean = state.clean;
   const card = rows => { const r = rows.filter(Boolean); return r.length ? `<div class="dcard">${r.join('')}</div>` : ''; };
   const typ = x => esc(TYPE[x.type] || x.formattedType?.toLowerCase() || '');
   const fotoQ = encodeURIComponent(gName(p).replace(/\s*\(.*?\)\s*/g, ' ').trim());
   const note = App.noteOf(p), labels = groupNames(p);
   const photoHidden = state.hidden.has('photo');
-  el.innerHTML = `<div class="topbtns"><button class="rbtn back" id="back" aria-label="Terug">${I.back}</button>
-      <span style="display:flex;gap:8px"><button class="rbtn" id="share" aria-label="Delen">${I.share}</button><button class="pbtn" id="edit">Wijzig</button></span></div>
+  el.classList.toggle('clean', !!clean); document.body.classList.toggle('shotmode', !!(clean || state.shot));
+  el.innerHTML = `${clean ? '<div class="shottoast">📸 Maak nu je schermafbeelding<br><span style="font-weight:400">tik op de kaart om terug te gaan</span></div>' : `<div class="topbtns"><button class="rbtn back" id="back" aria-label="Terug">${I.back}</button>
+      <span style="display:flex;gap:8px"><button class="rbtn" id="share" aria-label="Delen">${I.share}</button><button class="pbtn" id="edit">Wijzig</button></span></div>`}
     <div class="hero">${u && !photoHidden ? `<div class="bgimg" style="background-image:url('${esc(u)}')"></div>` : `<div class="bgimg" style="background:radial-gradient(circle at 50% 40%,${colorOf(p)},transparent 70%)"></div>`}
       ${photoHidden ? '' : `<div class="bigwrap">${avatar(p, 'bigav')}${state.shot ? '<button class="hide" data-hide="photo" aria-label="Foto verbergen">×</button>' : ''}</div>`}
       <h2>${esc(gName(p))}</h2>${o && !state.hidden.has('org') ? `<div class="org">${esc([o.title, o.name].filter(Boolean).join(' · '))}${state.shot ? ' <button class="hide" data-hide="org" aria-label="Verbergen">×</button>' : ''}</div>` : ''}
-      ${state.shot ? '' : `<div class="acts">${act('', mob ? 'sms:' + esc(mob.canonicalForm || mob.value) : '', 'msg', 'bericht', !!mob)}${act('', tel ? 'tel:' + esc(tel.canonicalForm || tel.value) : '', 'tel', 'bel', !!tel)}${act('wa', 'https://wa.me/' + esc(wa), 'wa', 'WhatsApp', !!wa, true)}${act('', mail ? 'mailto:' + esc(mail) : '', 'mail', 'mail', !!mail)}${act('', adr ? 'https://maps.apple.com/?daddr=' + encodeURIComponent(addrText(adr)) : '', 'route', 'route', !!adr, true)}</div>`}
-      <div class="shotbar">${state.shot ? `<button class="mini" id="shotOff">Klaar met verbergen${state.hidden.size ? ` (${state.hidden.size})` : ''}</button>${state.hidden.size ? '<button class="ghost mini" id="unhide">Alles weer tonen</button>' : ''}`
-        : `<a class="chipbtn" href="https://contacts.google.com/person/${id}" target="_blank" rel="noopener">Google Contacts ↗</a><a class="chipbtn" href="https://photos.google.com/search/${fotoQ}" target="_blank" rel="noopener">Google Foto's ↗</a><button class="chipbtn" id="shotOn" style="border:0;min-height:0">✂︎ Verbergen voor schermafbeelding</button>`}</div>
+      ${state.shot || clean ? '' : `<div class="acts">${act('', mob ? 'sms:' + esc(mob.canonicalForm || mob.value) : '', 'msg', 'bericht', !!mob)}${act('', tel ? 'tel:' + esc(tel.canonicalForm || tel.value) : '', 'tel', 'bel', !!tel)}${act('wa', 'https://wa.me/' + esc(wa), 'wa', 'WhatsApp', !!wa, true)}${act('', mail ? 'mailto:' + esc(mail) : '', 'mail', 'mail', !!mail)}${act('', adr ? 'https://maps.apple.com/?daddr=' + encodeURIComponent(addrText(adr)) : '', 'route', 'route', !!adr, true)}</div>`}
+      ${clean ? '' : `<div class="shotbar">${state.shot ? `<span class="status" style="width:100%">Tik op <b>×</b> bij wat niet op de schermafbeelding moet.</span><button class="mini" id="shotOff">Klaar${state.hidden.size ? ` (${state.hidden.size} verborgen)` : ''}</button>${state.hidden.size ? '<button class="ghost mini" id="unhide">Alles weer tonen</button>' : ''}`
+        : `<a class="chipbtn" href="https://contacts.google.com/person/${id}" target="_blank" rel="noopener">Google Contacts ↗</a><a class="chipbtn" href="https://photos.google.com/search/${fotoQ}" target="_blank" rel="noopener">Google Foto's ↗</a><button class="chipbtn" id="shotOn" style="border:0;min-height:0">✂︎ Schermafbeelding</button>${state.hidden.size ? `<button class="chipbtn" id="unhide" style="border:0;min-height:0">Alles weer tonen (${state.hidden.size})</button>` : ''}`}</div>`}
     </div>
     <div class="cards">
       ${state.share ? shareHtml(p) : ''}
-      ${card((p.phoneNumbers || []).map(x => f(typ(x) || 'telefoon', `<a href="tel:${esc(x.canonicalForm || x.value)}">${esc(x.value)}</a>`)))}
-      ${card((p.emailAddresses || []).map(x => f(typ(x) || 'e-mail', `<a href="mailto:${esc(x.value)}">${esc(x.value)}</a>`)))}
-      ${card((p.addresses || []).map(a => { const tx = addrText(a), q = encodeURIComponent(tx); return f(typ(a) ? 'adres ' + typ(a) : 'adres', `${esc(tx)}${state.shot ? '' : `<div class="minis"><a class="chipbtn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">🗺 Kaart</a>${App.routeMenu(tx)}</div>`}`); }))}
-      ${card([f('verjaardag', esc(bdayText(p.birthdays?.[0])))])}
-      ${card((p.urls || []).map(x => f(App.liSlug(x.value) ? 'LinkedIn' : 'link', `<a href="${esc(/^https?:/.test(x.value) ? x.value : 'https://' + x.value)}" target="_blank" rel="noopener">${esc(x.value.replace(/^https?:\/\/(www\.)?/, ''))}</a>`)))}
-      ${card([f('labels', esc(labels.join(', '))), f('notitie', esc(note))])}
+      ${card((p.phoneNumbers || []).map((x, i) => f(typ(x) || 'telefoon', `<a href="tel:${esc(x.canonicalForm || x.value)}">${esc(x.value)}</a>`, 'tel' + i)))}
+      ${card((p.emailAddresses || []).map((x, i) => f(typ(x) || 'e-mail', `<a href="mailto:${esc(x.value)}">${esc(x.value)}</a>`, 'email' + i)))}
+      ${card((p.addresses || []).map((a, i) => { const tx = addrText(a), q = encodeURIComponent(tx); return f(typ(a) ? 'adres ' + typ(a) : 'adres', `${esc(tx)}${state.shot || clean ? '' : `<div class="minis"><a class="chipbtn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">🗺 Kaart</a>${App.routeMenu(tx)}</div>`}`, 'adr' + i); }))}
+      ${card([f('verjaardag', esc(bdayText(p.birthdays?.[0])), 'bday')])}
+      ${card((p.urls || []).map((x, i) => f(App.liSlug(x.value) ? 'LinkedIn' : 'link', `<a href="${esc(/^https?:/.test(x.value) ? x.value : 'https://' + x.value)}" target="_blank" rel="noopener">${esc(x.value.replace(/^https?:\/\/(www\.)?/, ''))}</a>`, 'url' + i)))}
+      ${card([f('labels', esc(labels.join(', ')), 'labels'), f('notitie', esc(note), 'note')])}
     </div>`;
 }
 $('#detail').addEventListener('click', e => {
+  if (state.clean) { e.preventDefault(); state.clean = false; renderDetail(); return; }   // schone weergave: één tik = terug
   const id = e.target.closest('[id]')?.id;
   const h = e.target.closest('[data-hide]'); if (h) { state.hidden.add(h.dataset.hide); renderDetail(); return; }
   if (id === 'shotOn') { state.shot = true; renderDetail(); return; }
-  if (id === 'shotOff') { state.shot = false; renderDetail(); return; }
+  if (id === 'shotOff') { state.shot = false; state.clean = true; renderDetail(); $('#detail').scrollTop = 0; scrollTo({ top: 0 }); return; }
+  if (id === 'shareShot') {
+    document.querySelectorAll('[data-sh]').forEach(c => { state.shareItems[+c.dataset.sh].on = c.checked; });
+    state.hidden = new Set(state.shareItems.filter(x => !x.on).map(x => x.hk)); if (state.hidden.has('org')) state.hidden.add('org');
+    state.share = false; state.clean = true; renderDetail(); $('#detail').scrollTop = 0; scrollTo({ top: 0 }); return;
+  }
   if (id === 'unhide') { state.hidden = new Set(); renderDetail(); return; }
   if (id === 'share') { state.share = !state.share; renderDetail(); if (state.share) setTimeout(() => $('.sharebox')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50); return; }
   if (id === 'pasteGo') { pasteGo(); return; }
   if (id === 'pasteMerge') { const m = state.byRes.get(e.target.dataset.rn); state.sel = m.resourceName; state.form = mergeForm(toForm(m), state.parsed); state.pasteNote = `<div class="pastenote ok">Gegevens uit de tekst zijn toegevoegd aan <b>${esc(gName(m))}</b>. Controleer ze en klik op <b>Bekijk wijzigingen</b>.</div>`; state.mode = 'edit'; renderList(); renderDetail(); return; }
   if (id === 'shareCancel') { state.share = false; renderDetail(); return; }
   if (id === 'shareGo' || id === 'shareDl') { shareCard(id === 'shareDl'); return; }
-  if (id === 'back') { goBack(); return; }
+  if (id === 'back') { state.shot = false; document.body.classList.remove('shotmode'); goBack(); return; }
   if (id === 'edit') { state.form = toForm(state.byRes.get(state.sel)); state.mode = 'edit'; renderDetail(); $('#detail').scrollTop = 0; return; }
   if (id === 'cancel') { const wasNew = !state.sel; state.mode = 'view'; state.pasteNote = ''; state.pasteText = ''; if (wasNew) { if (wide()) state.sel = state.people[0]?.resourceName || null; else goBack(); } renderDetail(); return; }
   if (id === 'review') { readForm(); const ch = diff(); if (!ch.length) { $('#fmsg').textContent = 'Er is niets veranderd.'; return; } if (!state.form.given && !state.form.family && !state.form.company) { $('#fmsg').textContent = 'Vul minstens een naam of bedrijf in.'; return; } state.mode = 'review'; renderDetail(); $('#detail').scrollTop = 0; return; }
@@ -453,23 +465,25 @@ function pasteGo() {
 
 /* ---------- delen als visitekaartje (.vcf) ---------- */
 function shareItems(p) {
-  const o = primaryOrg(p), it = [];
+  const o = primaryOrg(p), it = [], n = {};
+  const push = x => { const i = n[x.k] = (n[x.k] ?? -1) + 1; x.hk = ['photo', 'org', 'bday', 'labels', 'note'].includes(x.k) ? x.k : x.k + i; it.push(x); };
   const hasPhoto = (p.photos || []).some(x => !x.default && x.url);
-  if (hasPhoto) it.push({ k: 'photo', label: 'Foto', text: '', on: true });
-  if (o && (o.title || o.name)) it.push({ k: 'org', label: 'Functie', text: [o.title, o.name].filter(Boolean).join(' @ '), on: true, v: o });
-  (p.phoneNumbers || []).forEach(x => it.push({ k: 'tel', label: x.formattedType || 'Telefoon', text: x.value, on: true, v: x }));
-  (p.emailAddresses || []).forEach(x => it.push({ k: 'email', label: 'E-mail', text: x.value, on: true, v: x }));
-  (p.addresses || []).forEach(a => it.push({ k: 'adr', label: 'Adres', text: addrText(a), on: true, v: a }));
-  if (p.birthdays?.[0]?.date?.month) it.push({ k: 'bday', label: 'Verjaardag', text: bdayText(p.birthdays[0]), on: true, v: p.birthdays[0].date });
-  (p.urls || []).forEach(u => it.push({ k: 'url', label: App.liSlug(u.value) ? 'LinkedIn' : 'Link', text: u.value, on: true, v: u }));
-  const note = App.noteOf(p); if (note) it.push({ k: 'note', label: 'Notitie', text: note, on: false, v: note });
+  if (hasPhoto) push({ k: 'photo', label: 'Foto', text: '', on: true });
+  if (o && (o.title || o.name)) push({ k: 'org', label: 'Functie', text: [o.title, o.name].filter(Boolean).join(' @ '), on: true, v: o });
+  (p.phoneNumbers || []).forEach(x => push({ k: 'tel', label: TYPE[x.type] || x.formattedType || 'telefoon', text: x.value, on: true, v: x }));
+  (p.emailAddresses || []).forEach(x => push({ k: 'email', label: 'e-mail', text: x.value, on: true, v: x }));
+  (p.addresses || []).forEach(a => push({ k: 'adr', label: 'adres', text: addrText(a), on: true, v: a }));
+  if (p.birthdays?.[0]?.date?.month) push({ k: 'bday', label: 'verjaardag', text: bdayText(p.birthdays[0]), on: true, v: p.birthdays[0].date });
+  (p.urls || []).forEach(u => push({ k: 'url', label: App.liSlug(u.value) ? 'LinkedIn' : 'link', text: u.value, on: true, v: u }));
+  const labels = groupNames(p); if (labels.length) push({ k: 'labels', label: 'labels', text: labels.join(', '), on: false });
+  const note = App.noteOf(p); if (note) push({ k: 'note', label: 'notitie', text: note, on: false, v: note });
   return it;
 }
 function shareHtml(p) {
   state.shareItems = shareItems(p);
-  return `<div class="sharebox"><b>Delen als visitekaartje</b><div class="status">Kies wat er mee gaat. De ontvanger tikt op het kaartje en kan het opslaan in zijn of haar contacten.</div>
+  return `<div class="sharebox"><b>Delen</b><div class="status">Kies wat er mee gaat. Als <b>visitekaartje</b>: de ontvanger tikt erop en kan het opslaan in zijn of haar contacten. Of als <b>schermafbeelding</b>: je ziet de kaart met alleen wat je hebt aangevinkt, zonder knoppen, klaar om een schermafbeelding van te maken.</div>
     <div class="shitems">${state.shareItems.map((x, i) => `<label><input type="checkbox" data-sh="${i}" ${x.on ? 'checked' : ''}> <span class="shl">${esc(x.label)}</span> ${esc(x.text.length > 80 ? x.text.slice(0, 80) + '…' : x.text)}</label>`).join('')}</div>
-    <div class="row">${navigator.share ? '<button id="shareGo">📤 Delen…</button>' : ''}<button class="ghost" id="shareDl">⬇ Download (.vcf)</button><button class="ghost" id="shareCancel">Annuleren</button><span class="status" id="shareMsg"></span></div></div>`;
+    <div class="row">${navigator.share ? '<button id="shareGo">📤 Visitekaartje…</button>' : ''}<button class="ghost" id="shareDl">⬇ Visitekaartje (.vcf)</button><button class="ghost" id="shareShot">✂︎ Schermafbeelding</button><button class="ghost" id="shareCancel">Annuleren</button><span class="status" id="shareMsg"></span></div></div>`;
 }
 const vEsc = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
 async function photoB64(p) {
