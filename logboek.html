@@ -64,7 +64,7 @@ const $ = s => document.querySelector(s);
 const state = { people: new Map(), groups: new Map(), entries: [], q: '', kind: '', shown: 150, busy: new Set(), msg: new Map() };
 
 /* ---------- velden leesbaar maken ---------- */
-const adr = x => [x.streetAddress, [x.postalCode, x.city].filter(Boolean).join(' '), x.country].filter(Boolean).join(', ') || (x.formattedValue || '').replace(/\n/g, ', ');
+const adr = App.addrText;
 const bd = b => { const d = b.date; return d ? [d.day, d.month, d.year].filter(Boolean).join('-') : b.text || ''; };
 const FT = {
   names: { l: 'Naam', t: a => a.map(n => n.displayName || [n.givenName, n.middleName, n.familyName].filter(Boolean).join(' ')).slice(0, 1).join('') },

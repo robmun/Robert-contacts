@@ -153,7 +153,7 @@ const sortName = p => normText(p.names?.[0]?.givenName || gName(p)) + ' ' + norm
 function indexAll() {
   state.people.forEach(p => {
     p._hay = normText([gName(p), ...(p.organizations || []).flatMap(o => [o.name, o.title]), ...(p.emailAddresses || []).map(e => e.value),
-      ...(p.addresses || []).flatMap(a => [a.city, a.streetAddress, a.formattedValue]), ...allLabels(p)].filter(Boolean).join(' '))
+      ...(p.addresses || []).flatMap(a => [a.city, a.streetAddress, a.extendedAddress, a.formattedValue]), ...allLabels(p)].filter(Boolean).join(' '))
       + ' ' + (p.phoneNumbers || []).map(x => { const d = (x.canonicalForm || x.value || '').replace(/\D/g, '').replace(/^00/, ''); return d + ' ' + (d.startsWith('31') ? '0' + d.slice(2) : ''); }).join(' ');
     p._sort = sortName(p);
   });
@@ -203,7 +203,7 @@ $('#btnPaste').addEventListener('click', () => { state.sel = null; state.mode = 
 
 /* ---------- detail ---------- */
 const bdayText = b => { const d = b?.date; if (!d?.month) return b?.text || ''; return `${d.day} ${MONTHS[d.month - 1]}${d.year ? ' ' + d.year : ''}`; };
-const addrText = a => a ? ([a.streetAddress, [a.postalCode, a.city].filter(Boolean).join(' '), a.country].filter(Boolean).join(', ') || (a.formattedValue || '').replace(/\n/g, ', ')) : '';
+const addrText = App.addrText;
 function renderDetail() {
   const el = $('#detail'); el.classList.add('open');
   const back = '<button class="ghost backbtn" id="back">‹ Terug</button>';
@@ -248,8 +248,15 @@ $('#detail').addEventListener('click', e => {
   if (id === 'backedit') { state.mode = 'edit'; renderDetail(); return; }
   if (id === 'save') { save(); return; }
   const b = e.target.closest('[data-addrow]'); if (b) { readForm(); const k = b.dataset.addrow;
-    state.form[k].push(k === 'addrs' ? { street: '', postal: '', city: '', country: '', type: 'home', orig: -1 } : { value: '', type: k === 'phones' ? 'mobile' : k === 'emails' ? 'home' : '' }); renderDetail(); return; }
+    state.form[k].push(k === 'addrs' ? { street: '', street2: '', l2: 'ext', postal: '', city: '', country: '', type: 'home', orig: -1 } : { value: '', type: k === 'phones' ? 'mobile' : k === 'emails' ? 'home' : '' }); renderDetail(); return; }
   const x = e.target.closest('[data-delrow]'); if (x) { readForm(); state.form[x.dataset.delrow].splice(+x.dataset.i, 1); renderDetail(); }
+});
+
+// Een ander contact via het adres (#c123), bijvoorbeeld vanuit Verjaardagen of het Logboek
+window.addEventListener('hashchange', () => {
+  const h = location.hash.match(/^#c(.+)$/); if (!h || !state.byRes.has('people/' + h[1])) return;
+  state.sel = 'people/' + h[1]; state.mode = 'view'; state.hidden = new Set(); state.share = false; state.pasteNote = '';
+  renderList(); renderDetail();
 });
 
 /* ---------- nieuw contact uit geplakte tekst ---------- */
@@ -413,17 +420,22 @@ function toForm(p) {
 }
 // Een adres in het formulier; orig verwijst naar het adres in Google, zodat ongewijzigde adressen precies zo blijven staan
 function addrForm(a, i) {
-  const onlyText = !a.streetAddress && !a.city && !a.postalCode && a.formattedValue;
-  return { street: a.streetAddress || (onlyText ? a.formattedValue.replace(/\n/g, ', ') : ''), postal: a.postalCode || '', city: a.city || '', country: a.country || '', type: a.type || 'home', orig: i };
+  const onlyText = !a.streetAddress && !a.extendedAddress && !a.city && !a.postalCode && a.formattedValue;
+  // straatregel 2: als extra regel in streetAddress ('nl') of als extendedAddress ('ext'); bij opslaan wordt dezelfde vorm gebruikt
+  const st = (a.streetAddress || '').split(/\r\n|\r|\n|\u2028/).map(s => s.trim()).filter(Boolean);
+  const nl = st.length > 1;
+  return { street: onlyText ? a.formattedValue.replace(/\n/g, ', ') : (st[0] || ''), street2: nl ? st.slice(1).join(', ') : (a.extendedAddress || ''), l2: nl ? 'nl' : 'ext',
+    postal: a.postalCode || '', city: a.city || '', country: a.country || '', type: a.type || 'home', orig: i };
 }
 const ATYPES = [['home', 'thuis'], ['work', 'werk'], ['other', 'overig']];
-const addrLine = x => [x.street, [x.postal, x.city].filter(Boolean).join(' '), x.country].filter(Boolean).join(', ');
-const sameAddr = (a, b) => ['street', 'postal', 'city', 'country', 'type'].every(k => (a[k] || '') === (b[k] || ''));
+const addrLine = x => [x.street, x.street2, [x.postal, x.city].filter(Boolean).join(' '), x.country].filter(Boolean).join(', ');
+const sameAddr = (a, b) => ['street', 'street2', 'postal', 'city', 'country', 'type'].every(k => (a[k] || '') === (b[k] || ''));
 function addrBlock() {
   const rows = state.form.addrs.map((a, i) => `<div class="abox"><div class="ahead"><span class="flabel">Adres ${state.form.addrs.length > 1 ? i + 1 : ''}</span>
       <select data-a="${i}" data-k="type">${ATYPES.map(([v, l]) => `<option value="${v}" ${v === a.type ? 'selected' : ''}>${l}</option>`).join('')}${ATYPES.some(t => t[0] === a.type) ? '' : `<option value="${esc(a.type)}" selected>${esc(a.type)}</option>`}</select>
       <button class="ghost x" data-delrow="addrs" data-i="${i}" aria-label="adres verwijderen" title="adres verwijderen">×</button></div>
-    <div class="agrid"><input class="wide" data-a="${i}" data-k="street" value="${esc(a.street)}" placeholder="Straat en huisnummer">
+    <div class="agrid"><input class="wide" data-a="${i}" data-k="street" value="${esc(a.street)}" placeholder="Straat en huisnummer (of gebouw)">
+      <input class="wide" data-a="${i}" data-k="street2" value="${esc(a.street2 || '')}" placeholder="Adresregel 2 (bijv. straat en huisnummer, toevoeging)">
       <input data-a="${i}" data-k="postal" value="${esc(a.postal)}" placeholder="Postcode"><input data-a="${i}" data-k="city" value="${esc(a.city)}" placeholder="Plaats">
       <input data-a="${i}" data-k="country" value="${esc(a.country)}" placeholder="Land"></div></div>`).join('');
   return `<div class="full"><span class="flabel">Adressen</span>${rows}<button class="ghost mini" data-addrow="addrs" style="margin-top:6px">+ adres toevoegen</button></div>`;
@@ -514,7 +526,10 @@ function buildPerson(p) {
     const o = a.orig >= 0 ? src[a.orig] : null;
     if (o && sameAddr(addrForm(o, a.orig), a)) return clean(o);          // ongewijzigd: precies laten staan
     const n = { ...(o ? clean(o) : {}), type: a.type }; delete n.formattedValue; delete n.extendedAddress;
-    [['streetAddress', a.street], ['postalCode', a.postal], ['city', a.city], ['country', a.country]].forEach(([k, v]) => { if (v) n[k] = v; else delete n[k]; });
+    const l2 = (a.street2 || '').trim();
+    const st = l2 && a.l2 === 'nl' ? [a.street, l2].filter(Boolean).join('\n') : a.street;
+    if (l2 && a.l2 !== 'nl') n.extendedAddress = l2;
+    [['streetAddress', st], ['postalCode', a.postal], ['city', a.city], ['country', a.country]].forEach(([k, v]) => { if (v) n[k] = v; else delete n[k]; });
     return n;
   });
   out.birthdays = f.bm ? [{ date: { day: +f.bd, month: +f.bm, ...(f.by ? { year: +f.by } : {}) } }] : [];

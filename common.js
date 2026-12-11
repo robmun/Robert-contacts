@@ -422,6 +422,17 @@ function download(obj, base) {
 const READONLY = new Set(['metadata', 'formattedType', 'displayName', 'displayNameLastFirst', 'canonicalForm', 'formattedProtocol', 'unstructuredName', 'phoneticFullName']);
 const clean = v => Array.isArray(v) ? v.map(clean) : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).filter(([k]) => !READONLY.has(k)).map(([k, x]) => [k, clean(x)])) : v;
 
+// Adresregels: Google bewaart "straatregel 2" soms als extra regel in streetAddress, soms als extendedAddress
+function addrLines(a) {
+  const st = (a?.streetAddress || '').split(/\r\n|\r|\n|\u2028/).map(s => s.trim()).filter(Boolean);
+  const ext = (a?.extendedAddress || '').trim();
+  return ext && !st.includes(ext) ? [...st, ext] : st;
+}
+function addrText(a) {
+  if (!a) return '';
+  const parts = [...addrLines(a), a.poBox ? 'Postbus ' + a.poBox : '', [a.postalCode, a.city].filter(Boolean).join(' '), a.country].map(s => (s || '').trim()).filter(Boolean);
+  return parts.length ? parts.join(', ') : (a.formattedValue || '').replace(/\n/g, ', ');
+}
 // Knop "Route" met keuze uit Google Maps, Waze en Apple Kaarten
 function routeMenu(addr) {
   const q = encodeURIComponent(addr);
@@ -431,5 +442,5 @@ function routeMenu(addr) {
     <a href="https://maps.apple.com/?daddr=${q}" target="_blank" rel="noopener">Apple Kaarten</a></div></details>`;
 }
 window.App = { VERSION, S, Log, sleep, esc, getToken, has, resetToken, tokenValid, api, KeuzeSync, Data, Bar, words, normText, nameWords, nameKey, personKeys, sameCompany,
-  gName, primaryOrg, liSlug, phoneKey, routeMenu, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
+  gName, primaryOrg, liSlug, phoneKey, routeMenu, addrLines, addrText, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
 })();

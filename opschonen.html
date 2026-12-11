@@ -72,7 +72,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const state = { people: [], byRes: new Map(), tab: 'dup', q: '', shown: 40, dup: [], phone: [], addr: [], empty: [], pdok: new Map(), busy: false };
 
 /* ---------- hulpfuncties ---------- */
-const addrText = a => a ? ([a.streetAddress, [a.postalCode, a.city].filter(Boolean).join(' '), a.country].filter(Boolean).join(', ') || (a.formattedValue || '').replace(/\n/g, ', ')) : '';
+const addrText = App.addrText;
 const bdayText = b => { const d = b?.date; if (!d) return b?.text || ''; return [d.day, d.month && new Date(2000, d.month - 1, 1).toLocaleDateString('nl-NL', { month: 'long' }), d.year].filter(Boolean).join(' '); };
 const orgText = o => [o?.title, o?.name].filter(Boolean).join(' @ ');
 const realName = p => !!(p.names?.[0]?.displayName || p.names?.[0]?.givenName || p.names?.[0]?.familyName);
@@ -232,6 +232,12 @@ function fixAddr(a, p) {
   if (/^\d{4}[A-Z]{2}$/.test(pc) && a.postalCode !== pc.slice(0, 4) + ' ' + pc.slice(4)) { to.postalCode = pc.slice(0, 4) + ' ' + pc.slice(4); why.push('postcode als "1234 AB"'); }
   const hit = state.pdok.get(p.resourceName + '|' + addrText(a));
   if (hit) {
+    const line = houseLine(a), h = houseOf(line);
+    if (h && normText(h.rest).replace(/ /g, '') !== normText(hit.straatnaam).replace(/ /g, '')) {
+      const fixed = hit.straatnaam + ' ' + (hit.huis_nlt || h.n + h.l.toUpperCase());
+      if ((a.extendedAddress || '').trim() === line) to.extendedAddress = fixed; else to.streetAddress = (a.streetAddress || '').replace(line, fixed);
+      why.push(`straatnaam volgens het Kadaster ("${hit.straatnaam}")`);
+    }
     if (!a.postalCode && hit.postcode) { to.postalCode = hit.postcode.slice(0, 4) + ' ' + hit.postcode.slice(4); why.push('postcode aangevuld (PDOK)'); }
     if (!a.city && hit.woonplaatsnaam) { to.city = hit.woonplaatsnaam; why.push('plaats aangevuld (PDOK)'); }
   }
@@ -255,25 +261,37 @@ function findAddrs() {
   return out;
 }
 // Ontbrekende postcode of plaats opzoeken bij PDOK (Kadaster). Alleen de adrestekst gaat daarheen.
+const pdokTodo = () => { const t = []; state.people.forEach(p => (p.addresses || []).forEach(a => { if (isNL(a) && houseLine(a) && (!a.postalCode || !a.city) && (a.city || a.postalCode)) t.push({ p, a }); })); return t; };
+// huisnummer uit de straatregel: het laatste getal, met eventuele letter (2A, 84 a, 12-2)
+const houseOf = st => { const m = (st || '').match(/(\d+)\s*([a-z]{0,2})?(?:\s*[-\/]\s*\w+)?\s*$/i); return m ? { n: m[1], l: (m[2] || '').toLowerCase(), rest: st.slice(0, m.index).trim() } : null; };
+// de adresregel met het huisnummer (kan ook straatregel 2 zijn, bijv. "Folköre" + "Haddingestraat 2A")
+const houseLine = a => App.addrLines(a).slice().reverse().find(l => houseOf(l)) || '';
+async function pdokFind(a) {
+  const line = houseLine(a), h = houseOf(line); if (!h) return null;
+  const split = line.replace(/([a-zà-ÿ])([A-ZÀ-Ý])/g, '$1 $2');     // "FolköreHaddingestraat" → "Folköre Haddingestraat"
+  const tries = [...new Set([[line, a.postalCode, a.city], [split, a.city], [split.split(' ').slice(-2).join(' '), a.city]].map(x => x.filter(Boolean).join(' ')))];
+  for (const q of tries) {
+    const r = await fetch(`https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=${encodeURIComponent(q)}&fq=type:adres&rows=10&fl=postcode,woonplaatsnaam,gemeentenaam,straatnaam,huis_nlt,huisnummer,huisletter`);
+    const docs = (await r.json()).response?.docs || [];
+    // alleen overnemen als huisnummer, plaats en straat echt kloppen
+    const doc = docs.find(d => String(d.huisnummer || (d.huis_nlt || '').replace(/\D.*$/, '')) === h.n && (d.huisletter || '').toLowerCase() === h.l
+      && (!a.city || [d.woonplaatsnaam, d.gemeentenaam].some(c => normText(c) === normText(a.city)))
+      && d.straatnaam && normText(h.rest).replace(/ /g, '').includes(normText(d.straatnaam).replace(/ /g, '')));
+    if (doc) return doc;
+    await sleep(80);
+  }
+  return null;
+}
 $('#btnPdok').addEventListener('click', async () => {
   const st = $('#pdokStatus'), btn = $('#btnPdok'); btn.disabled = true;
-  const todo = []; state.people.forEach(p => (p.addresses || []).forEach(a => { if (isNL(a) && a.streetAddress && (!a.postalCode || !a.city) && (a.city || a.postalCode) && !state.pdok.has(p.resourceName + '|' + addrText(a))) todo.push({ p, a }); }));
-  let n = 0, found = 0;
+  const todo = pdokTodo().filter(({ p, a }) => !state.pdok.has(p.resourceName + '|' + addrText(a)));
+  let n = 0;
   for (const { p, a } of todo) {
     n++; st.textContent = `Opzoeken… ${n} van ${todo.length}`;
-    try {
-      const q = [a.streetAddress, a.postalCode, a.city].filter(Boolean).join(' ');
-      const r = await fetch(`https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=${encodeURIComponent(q)}&fq=type:adres&rows=1&fl=postcode,woonplaatsnaam,straatnaam,huis_nlt`);
-      const doc = (await r.json()).response?.docs?.[0];
-      // alleen overnemen als straat en huisnummer echt overeenkomen
-      const num = (a.streetAddress.match(/\d+\s*[a-z]?/i) || [''])[0].replace(/\s/g, '').toLowerCase();
-      if (doc && normText(a.streetAddress).includes(normText(doc.straatnaam || '#')) && (doc.huis_nlt || '').toLowerCase().replace(/[^0-9a-z]/g, '').startsWith(num)) { state.pdok.set(p.resourceName + '|' + addrText(a), doc); found++; }
-      else state.pdok.set(p.resourceName + '|' + addrText(a), null);
-    } catch (e) {}
-    await sleep(120);
+    try { state.pdok.set(p.resourceName + '|' + addrText(a), await pdokFind(a)); } catch (e) {}
+    await sleep(100);
   }
-  st.textContent = todo.length ? `${todo.length} adres(sen) opgezocht, ${found} gevonden.` : 'Er zijn geen adressen zonder postcode of plaats om op te zoeken.';
-  btn.disabled = false; recompute(); render();
+  state.pdokDone = true; btn.disabled = false; recompute(); render();
 });
 
 /* ---------- 4. onvolledig ---------- */
@@ -316,6 +334,12 @@ function render() {
   if (state.tab === 'empty') html = list.slice(0, state.shown).map(e => `<div class="item"><div class="head"><label><input type="checkbox" data-k="${esc(e.key)}" ${e.on ? 'checked' : ''}> <span class="name">${esc(gName(e.p))}</span></label>${openLink(e.p)}<span class="badge warn">${esc(e.why)}</span>
       <button class="ghost mini" data-ign3="${esc(e.key)}">Laten staan</button></div>
       <div class="sub">${esc([primaryOrg(e.p) && orgText(primaryOrg(e.p)), ...(e.p.emailAddresses || []).map(x => x.value), e.p.biographies?.[0]?.value?.slice(0, 80)].filter(Boolean).join(' · ') || 'geen verdere gegevens')}</div></div>`).join('');
+  if (state.tab === 'addr') {
+    const all = pdokTodo(), miss = all.filter(({ p, a }) => state.pdok.get(p.resourceName + '|' + addrText(a)) === null && (a.country || /^\d{4}\s?[A-Z]{2}$/i.test(a.postalCode || ''))), open = all.filter(({ p, a }) => !state.pdok.has(p.resourceName + '|' + addrText(a)));
+    $('#pdokStatus').textContent = !all.length ? 'Alle Nederlandse adressen hebben een postcode en plaats.' : open.length ? `${open.length} adres(sen) zonder postcode of plaats; klik op de knop om ze op te zoeken.` : `Opgezocht: ${all.filter(({ p, a }) => state.pdok.get(p.resourceName + '|' + addrText(a))).length} gevonden${miss.length ? `, ${miss.length} Nederlandse adres(sen) niet gevonden (zie onderaan)` : ''}.`;
+    if (miss.length && !state.q) html += `<h3 style="margin:18px 0 4px;font-size:17px">Niet gevonden bij het Kadaster (${miss.length})</h3><p class="hint">Hier vond de app geen adres waarvan straat, huisnummer en plaats precies kloppen. Controleer de spelling of het huisnummer via <b>Openen</b> → ✎ Bewerken, en zoek daarna opnieuw.</p>`
+      + miss.map(({ p, a }) => `<div class="item"><div class="head"><span class="name">${esc(gName(p))}</span>${openLink(p)}</div><div class="sub" style="margin-left:0">${esc(addrText(a))}</div></div>`).join('');
+  }
   const rest = list.length - state.shown;
   $('#list').innerHTML = (html || `<div class="empty">${state.tab === 'dup' ? 'Geen dubbele contacten gevonden. 🎉' : 'Niets te doen. 🎉'}</div>`) + (rest > 0 ? `<button class="ghost more" id="more">Toon meer (nog ${rest})</button>` : '');
   const n = selected().length;

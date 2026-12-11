@@ -109,7 +109,7 @@ $('#file').addEventListener('change', e => {
 const orgText = a => (a || []).map(o => [o.title, o.name].filter(Boolean).join(' @ ')).filter(Boolean).join('; ');
 const valText = a => (a || []).map(x => x.value).filter(Boolean).join('; ');
 const nameText = a => (a || []).map(n => n.displayName || [n.givenName, n.middleName, n.familyName].filter(Boolean).join(' ')).filter(Boolean).slice(0, 1).join('');
-const adrText = a => (a || []).map(x => [x.streetAddress, [x.postalCode, x.city].filter(Boolean).join(' '), x.country].filter(Boolean).join(', ') || (x.formattedValue || '').replace(/\n/g, ', ')).filter(Boolean).join('; ');
+const adrText = a => (a || []).map(App.addrText).filter(Boolean).join('; ');
 const bdText = a => (a || []).map(b => b.date ? [b.date.day, b.date.month, b.date.year].filter(Boolean).join('-') : b.text || '').filter(Boolean).slice(0, 1).join('');
 const bioText = a => (a || [])[0]?.value || '';
 const FIELD = {

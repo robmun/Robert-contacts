@@ -95,10 +95,7 @@ let geo = {};
 try { geo = JSON.parse(localStorage.getItem(GEO_KEY) || '{}') || {}; } catch (e) {}
 const saveGeo = () => { try { localStorage.setItem(GEO_KEY, JSON.stringify(geo)); } catch (e) {} };
 const clean = s => (s || '').replace(/\s+/g, ' ').trim();
-function addrText(a) {
-  const parts = [a.streetAddress, a.extendedAddress, [a.postalCode, a.city].filter(Boolean).join(' '), a.region, a.country].map(clean).filter(Boolean);
-  return parts.length ? parts.join(', ') : clean((a.formattedValue || '').replace(/\n/g, ', '));
-}
+function addrText(a) { return clean(App.addrText(a)); }
 function isDutch(a) {
   const c = (a.countryCode || '').toUpperCase(), n = (a.country || '').toLowerCase();
   if (c) return c === 'NL';
