@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Contacten">
 <title>Contacten</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="common.js?v=26.12.15"></script>
-<link rel="stylesheet" href="stijl.css?v=26.12.15">
+<script src="common.js?v=26.12.16"></script>
+<link rel="stylesheet" href="stijl.css?v=26.12.16">
 <style>
 main{max-width:1240px}
 header{max-width:1240px}
@@ -51,6 +51,10 @@ textarea{min-height:110px;resize:vertical}
 .review li{margin:6px 0}
 .empty-detail{color:var(--mut);padding:40px 10px;text-align:center}
 .backbtn{display:none}
+.sharebox{border:1px solid var(--acc);background:var(--acc2);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.shitems{display:grid;gap:6px;margin:10px 0}
+.shitems label{display:flex;gap:8px;align-items:baseline;font-size:16px;overflow-wrap:anywhere}
+.shitems .shl{color:var(--mut);font-size:13px;min-width:70px;flex:none}
 .acts2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;white-space:normal}
 .dhead .av.big,.avwrap{flex:none}
 .dhead h2{min-width:0;overflow-wrap:anywhere;font-size:clamp(20px,5.6vw,26px);line-height:1.2}
@@ -80,8 +84,8 @@ button.hide:hover{border-color:var(--err);color:var(--err);background:var(--errb
 }
 @media(max-width:600px){
   /* iPhone: kop compacter, en label en waarde naast elkaar */
-  .dbtns{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
-  .dbtns button,.dbtns a{font-size:13.5px;min-height:40px;padding:5px 6px;justify-content:center;text-align:center;line-height:1.2}
+  .dbtns{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+  .dbtns button,.dbtns a{font-size:13px;min-height:44px;padding:4px 4px;justify-content:center;text-align:center;line-height:1.2}
   .dhead{gap:12px;margin-bottom:8px}
   .av.big{width:64px;height:64px;font-size:24px}
   .dl{grid-template-columns:84px minmax(0,1fr);gap:10px 10px;font-size:16px}
@@ -115,8 +119,8 @@ button.hide:hover{border-color:var(--err);color:var(--err);background:var(--errb
   </div>
 </main>
 
-<script>window.NAV_VERSION = '26.12.15';</script>
-<script src="nav.js?v=26.12.15"></script>
+<script>window.NAV_VERSION = '26.12.16';</script>
+<script src="nav.js?v=26.12.16"></script>
 <script>
 {
 'use strict';
@@ -188,7 +192,7 @@ $('#lbl').addEventListener('change', () => { state.shown = 200; renderList(); })
 $('#rows').addEventListener('click', e => {
   if (e.target.id === 'more') { state.shown += 200; renderList(); return; }
   const b = e.target.closest('[data-rn]'); if (!b) return;
-  state.sel = b.dataset.rn; state.mode = 'view'; state.hidden = new Set(); renderList(); renderDetail();
+  state.sel = b.dataset.rn; state.mode = 'view'; state.hidden = new Set(); state.share = false; renderList(); renderDetail();
 });
 $('#btnNew').addEventListener('click', () => { state.sel = null; state.mode = 'edit'; state.form = toForm(null); renderList(); renderDetail(); });
 
@@ -214,10 +218,11 @@ function renderDetail() {
   add('Notitie', esc(App.noteOf(p)));
   const photoHidden = state.hidden.has('photo');
   const fotoQ = encodeURIComponent(gName(p).replace(/\s*\(.*?\)\s*/g, ' ').trim());
-  el.innerHTML = back + `<div class="row dbtns"><button id="edit">✎ Bewerken</button>
+  el.innerHTML = back + `<div class="row dbtns"><button id="edit">✎ Bewerken</button><button class="ghost" id="share">📤 Delen</button>
       <a class="filebtn" href="https://contacts.google.com/person/${esc(p.resourceName.split('/')[1])}" target="_blank" rel="noopener">Google Contacts ↗</a>
       <a class="filebtn" href="https://photos.google.com/search/${fotoQ}" target="_blank" rel="noopener">Google Foto's ↗</a>
       ${state.hidden.size ? `<button class="ghost" id="unhide">Alles weer tonen (${state.hidden.size})</button>` : ''}</div>
+    ${state.share ? shareHtml(p) : ''}
     <div class="dhead">${photoHidden ? '' : `<span class="avwrap">${avatar(p, true)}<button class="hide" data-hide="photo" title="Foto verbergen" aria-label="Foto verbergen">×</button></span>`}<h2>${esc(gName(p))}</h2></div>
     <dl class="dl">${rows.join('') || '<dt></dt><dd class="status">Geen gegevens (of alles verborgen).</dd>'}</dl>`;
 }
@@ -225,6 +230,9 @@ $('#detail').addEventListener('click', e => {
   const id = e.target.id;
   const h = e.target.closest('[data-hide]'); if (h) { state.hidden.add(h.dataset.hide); renderDetail(); return; }
   if (id === 'unhide') { state.hidden = new Set(); renderDetail(); return; }
+  if (id === 'share') { state.share = !state.share; renderDetail(); return; }
+  if (id === 'shareCancel') { state.share = false; renderDetail(); return; }
+  if (id === 'shareGo' || id === 'shareDl') { shareCard(id === 'shareDl'); return; }
   if (id === 'back') { if (state.mode !== 'view') { state.mode = 'view'; renderDetail(); } $('#detail').classList.remove('open'); return; }
   if (id === 'edit') { state.form = toForm(state.byRes.get(state.sel)); state.mode = 'edit'; renderDetail(); return; }
   if (id === 'cancel') { state.mode = 'view'; renderDetail(); if (!state.sel) $('#detail').classList.remove('open'); return; }
@@ -235,6 +243,66 @@ $('#detail').addEventListener('click', e => {
     state.form[k].push(k === 'addrs' ? { street: '', postal: '', city: '', country: '', type: 'home', orig: -1 } : { value: '', type: k === 'phones' ? 'mobile' : k === 'emails' ? 'home' : '' }); renderDetail(); return; }
   const x = e.target.closest('[data-delrow]'); if (x) { readForm(); state.form[x.dataset.delrow].splice(+x.dataset.i, 1); renderDetail(); }
 });
+
+/* ---------- delen als visitekaartje (.vcf) ---------- */
+function shareItems(p) {
+  const o = primaryOrg(p), it = [];
+  const hasPhoto = (p.photos || []).some(x => !x.default && x.url);
+  if (hasPhoto) it.push({ k: 'photo', label: 'Foto', text: '', on: true });
+  if (o && (o.title || o.name)) it.push({ k: 'org', label: 'Functie', text: [o.title, o.name].filter(Boolean).join(' @ '), on: true, v: o });
+  (p.phoneNumbers || []).forEach(x => it.push({ k: 'tel', label: x.formattedType || 'Telefoon', text: x.value, on: true, v: x }));
+  (p.emailAddresses || []).forEach(x => it.push({ k: 'email', label: 'E-mail', text: x.value, on: true, v: x }));
+  (p.addresses || []).forEach(a => it.push({ k: 'adr', label: 'Adres', text: addrText(a), on: true, v: a }));
+  if (p.birthdays?.[0]?.date?.month) it.push({ k: 'bday', label: 'Verjaardag', text: bdayText(p.birthdays[0]), on: true, v: p.birthdays[0].date });
+  (p.urls || []).forEach(u => it.push({ k: 'url', label: App.liSlug(u.value) ? 'LinkedIn' : 'Link', text: u.value, on: true, v: u }));
+  const note = App.noteOf(p); if (note) it.push({ k: 'note', label: 'Notitie', text: note, on: false, v: note });
+  return it;
+}
+function shareHtml(p) {
+  state.shareItems = shareItems(p);
+  return `<div class="sharebox"><b>Delen als visitekaartje</b><div class="status">Kies wat er mee gaat. De ontvanger tikt op het kaartje en kan het opslaan in zijn of haar contacten.</div>
+    <div class="shitems">${state.shareItems.map((x, i) => `<label><input type="checkbox" data-sh="${i}" ${x.on ? 'checked' : ''}> <span class="shl">${esc(x.label)}</span> ${esc(x.text.length > 80 ? x.text.slice(0, 80) + '…' : x.text)}</label>`).join('')}</div>
+    <div class="row">${navigator.share ? '<button id="shareGo">📤 Delen…</button>' : ''}<button class="ghost" id="shareDl">⬇ Download (.vcf)</button><button class="ghost" id="shareCancel">Annuleren</button><span class="status" id="shareMsg"></span></div></div>`;
+}
+const vEsc = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+async function photoB64(p) {
+  const url = (p.photos || []).find(x => !x.default && x.url)?.url; if (!url) return '';
+  const r = await fetch(url.replace(/=s\d+(-c)?$/, '') + '=s400'); if (!r.ok) return '';
+  const buf = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function buildVcard(p, items) {
+  const n = p.names?.[0] || {}, on = k => items.filter(x => x.on && x.k === k);
+  const L = ['BEGIN:VCARD', 'VERSION:3.0', `N:${vEsc(n.familyName)};${vEsc(n.givenName)};${vEsc(n.middleName)};${vEsc(n.honorificPrefix)};${vEsc(n.honorificSuffix)}`, `FN:${vEsc(gName(p))}`];
+  on('org').forEach(x => { if (x.v.name) L.push(`ORG:${vEsc(x.v.name)}`); if (x.v.title) L.push(`TITLE:${vEsc(x.v.title)}`); });
+  const TT = { mobile: 'CELL', home: 'HOME', work: 'WORK', homeFax: 'HOME,FAX', workFax: 'WORK,FAX', main: 'MAIN' };
+  on('tel').forEach(x => L.push(`TEL;TYPE=${TT[x.v.type] || 'VOICE'}:${vEsc(x.v.value)}`));
+  on('email').forEach(x => L.push(`EMAIL;TYPE=INTERNET${x.v.type === 'work' ? ',WORK' : x.v.type === 'home' ? ',HOME' : ''}:${vEsc(x.v.value)}`));
+  on('adr').forEach(x => { const a = x.v; const st = a.streetAddress || (!a.city && !a.postalCode ? (a.formattedValue || '').replace(/\n/g, ', ') : '');
+    L.push(`ADR;TYPE=${a.type === 'work' ? 'WORK' : a.type === 'home' ? 'HOME' : 'OTHER'}:;${vEsc(a.extendedAddress)};${vEsc(st)};${vEsc(a.city)};${vEsc(a.region)};${vEsc(a.postalCode)};${vEsc(a.country)}`); });
+  on('bday').forEach(x => { const d = x.v, mm = String(d.month).padStart(2, '0'), dd = String(d.day).padStart(2, '0');
+    L.push(d.year ? `BDAY:${d.year}-${mm}-${dd}` : `BDAY;X-APPLE-OMIT-YEAR=1604:1604-${mm}-${dd}`); });
+  on('url').forEach(x => L.push(`URL:${vEsc(/^https?:/.test(x.v.value) ? x.v.value : 'https://' + x.v.value)}`));
+  on('note').forEach(x => L.push(`NOTE:${vEsc(x.v)}`));
+  if (on('photo').length) { try { const b = await photoB64(p); if (b) L.push(`PHOTO;ENCODING=b;TYPE=JPEG:${b}`); } catch (e) {} }
+  L.push('END:VCARD');
+  return L.join('\r\n') + '\r\n';
+}
+async function shareCard(download) {
+  const p = state.byRes.get(state.sel); if (!p) return;
+  document.querySelectorAll('[data-sh]').forEach(c => { state.shareItems[+c.dataset.sh].on = c.checked; });
+  const msg = $('#shareMsg'); msg.textContent = 'Kaartje maken…';
+  const text = await buildVcard(p, state.shareItems);
+  const fname = (gName(p).replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'contact') + '.vcf';
+  const file = new File([text], fname, { type: 'text/vcard' });
+  if (!download && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: gName(p) }); msg.textContent = ''; return; }
+    catch (e) { if (e.name === 'AbortError') { msg.textContent = ''; return; } }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  msg.textContent = download ? 'Gedownload.' : 'Delen kan hier niet; het kaartje is gedownload.';
+}
 
 /* ---------- formulier ---------- */
 function toForm(p) {

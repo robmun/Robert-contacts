@@ -1,8 +1,8 @@
 # Contacten — je Google-contacten in de browser
 
-*Versie 26.12.15* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+*Versie 26.12.16* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
-Een webapp voor je Google-contacten: zoeken, bekijken en bewerken, verjaardagen, een kaart, aanvullen uit je eigen Google-account en bijwerken vanuit LinkedIn. Hij werkt op de computer en op de iPhone. Alles draait in je browser; de gegevens gaan alleen naar Google zelf. Er verandert nooit iets in Google zonder dat jij het eerst ziet en bevestigt.
+Een webapp voor je Google-contacten: zoeken, bekijken, bewerken en delen, verjaardagen, een kaart, aanvullen uit je eigen Google-account, opschonen en bijwerken vanuit LinkedIn. Hij werkt op de computer en op de iPhone. Alles draait in je browser; de gegevens gaan alleen naar Google zelf. Er verandert nooit iets in Google zonder dat jij het eerst ziet en bevestigt.
 
 | Knop | Pagina | Wat je er doet |
 |---|---|---|
@@ -10,6 +10,7 @@ Een webapp voor je Google-contacten: zoeken, bekijken en bewerken, verjaardagen,
 | 🎂 Verjaardagen | `verjaardagen.html` | Wie er jarig is, met knoppen om te feliciteren. |
 | 🗺 Kaart | `kaart.html` | Al je contacten met een adres op een kaart. |
 | ➕ Aanvullen | `aanvullen.html` | Ontbrekende e-mailadressen en telefoonnummers vinden. |
+| 🧹 Opschonen | `opschonen.html` | Dubbele contacten samenvoegen, telefoonnummers en adressen netjes maken, lege contacten opruimen. |
 | 🔄 LinkedIn-sync | `linkedin.html` | Je LinkedIn-connecties vergelijken met je Google-contacten (bijvoorbeeld eens per maand). |
 | ↩ Terugzetten | `herstel.html` | Iets terugzetten uit een back-upbestand. |
 
@@ -24,7 +25,7 @@ De installatie hieronder doe je één keer. Reken op zo'n 20 minuten.
    - Kies **Public**. GitHub Pages is alleen gratis voor openbare repo's. Er staat alleen de code; er gaan geen contactgegevens mee.
    - Klik **Create repository**.
 2. Klik op de pagina van je nieuwe repo op **uploading an existing file**, sleep alle bestanden erin en klik **Commit changes**. Alle bestanden moeten naast elkaar in de hoofdmap staan:
-   - pagina's: `index.html`, `contacten.html`, `verjaardagen.html`, `kaart.html`, `aanvullen.html`, `linkedin.html`, `herstel.html`
+   - pagina's: `index.html`, `contacten.html`, `verjaardagen.html`, `kaart.html`, `aanvullen.html`, `opschonen.html`, `linkedin.html`, `herstel.html`
    - gedeeld: `common.js`, `nav.js`, `stijl.css`
    - voor het beginscherm van je iPhone: `manifest.webmanifest`, `icon-180.png`, `icon-512.png`
    - de handleiding: `README.md` en `handleiding.html`
@@ -98,7 +99,8 @@ Een overzicht van al je Google-contacten, met profielfoto of initialen, op alfab
 - **Zoeken** op naam, bedrijf, functie, e-mail, telefoonnummer (ook als je "06…" typt terwijl er "+31 6…" staat), plaats of label. Of kies een **label** uit de lijst; daarin staan alleen de labels die echt in Google Contacts bestaan.
 - **Tik of klik op een contact** voor alle gegevens: telefoon (met het soort nummer, bijvoorbeeld "Mobiel"), e-mail, adres, verjaardag, links, labels en notitie. Op de iPhone staat elk gegeven op één regel achter het woord ervoor, en met **‹ Terug** ga je terug naar de lijst.
 - Bij een **adres** staan twee knoppen: **🗺 Kaart** opent het adres in Google Maps, en **🧭 Route** laat je kiezen tussen **Google Maps**, **Waze** en **Apple Kaarten** om er naartoe te navigeren.
-- Bovenaan een contact staan de knoppen **✎ Bewerken**, **Google Contacts ↗** en **Google Foto's ↗** (zoekt in Google Foto's op de naam; werkt als je in Google Foto's gezichten een naam hebt gegeven).
+- Bovenaan een contact staan de knoppen **✎ Bewerken**, **📤 Delen**, **Google Contacts ↗** en **Google Foto's ↗** (zoekt in Google Foto's op de naam; werkt als je in Google Foto's gezichten een naam hebt gegeven).
+- **📤 Delen:** maakt een visitekaartje (`.vcf`). Vink aan wat er mee gaat (foto, functie, elk telefoonnummer, e-mailadres en adres, verjaardag, links; de notitie staat standaard uit). Op de iPhone tik je op **Delen…** en kies je WhatsApp, AirDrop, Berichten of Mail; de ontvanger tikt op het kaartje en kan het opslaan in zijn of haar contacten. Op de computer download je het kaartje met **Download (.vcf)**.
 - **Voor een schermafbeelding:** klik op het **×** achter een veld (of bij de foto) om het te verbergen. Er verandert niets in Google: open je het contact opnieuw, of klik je **Alles weer tonen**, dan staat alles er weer.
 - **✎ Bewerken:** naam, functie en werkgever, telefoonnummers en e-mailadressen (meerdere, met soort), alle adressen (thuis/werk/overig; toevoegen en weghalen kan), verjaardag (jaar mag leeg), links, Google-labels en notitie. Klik **Bekijk wijzigingen**: je ziet per veld **nu** (rood) en **wordt** (groen). Pas met **Opslaan in Google** wordt het opgeslagen.
 - **+ Nieuw contact:** hetzelfde formulier, leeg. Na **Bekijk wijzigingen** en **Aanmaken** staat het contact in Google Contacts.
@@ -154,6 +156,19 @@ Vindt extra gegevens in je eigen Google-account. Alles wordt eerst voorgelegd: n
 
 Met **Niet meer voorstellen** verdwijnt een voorstel voorgoed.
 
+## Opschonen (`opschonen.html`)
+
+Ruimt je contacten op. Niets is vooraf aangevinkt, en vóór elke wijziging downloadt de app automatisch een back-up (`voor-opschonen-….json`) die je met **Terugzetten** kunt terugzetten.
+
+- **Dubbelen:** contacten die waarschijnlijk dezelfde persoon zijn, omdat ze hetzelfde e-mailadres, telefoonnummer of dezelfde naam hebben. Groen gemarkeerd is een sterke aanwijzing (zelfde naam én zelfde e-mail of telefoon); oranje betekent: controleer goed. Per groep zie je de contacten naast elkaar. Kies welk contact blijft (het **hoofdcontact**; de app stelt het contact met de meeste gegevens voor), bekijk onder **Wordt na samenvoegen één contact** het resultaat en vink **Samenvoegen** aan.
+  - Bij het samenvoegen komen alle telefoonnummers, e-mailadressen, adressen, links, functies, labels en bijzondere datums bij het hoofdcontact, zonder dubbele waarden. Notities worden onder elkaar gezet. De naam en verjaardag van het hoofdcontact blijven; heeft het hoofdcontact geen verjaardag of foto, dan wordt die van het andere contact overgenomen. Daarna wordt het andere contact verwijderd.
+  - Is het geen dubbel (bijvoorbeeld twee verschillende mensen met dezelfde naam), klik dan **Geen dubbel**; die groep zie je dan niet meer.
+- **Telefoonnummers:** Nederlandse nummers in één vorm: `+31 6 12 34 56 78` voor mobiel, `+31 20 123 4567` voor vast. Zo werken bellen en WhatsApp overal, ook vanuit het buitenland. Buitenlandse nummers en servicenummers (0800/0900) blijven zoals ze zijn.
+- **Adressen:** Nederlandse adressen netjes, met de postcode als `1234 AB` en het land als `Nederland`. Met **Ontbrekende postcodes en plaatsen opzoeken** zoekt de app bij het Kadaster (PDOK) de postcode of plaats op van adressen waar die ontbreekt; alleen als straat en huisnummer precies kloppen. Alleen de adrestekst gaat naar PDOK.
+- **Onvolledig:** contacten zonder naam, of zonder telefoon, e-mail en adres. Open ze om aan te vullen, of vink aan wat weg mag en klik **Verwijderen**. Met **Laten staan** verdwijnt een contact uit deze lijst.
+
+Met **Niet meer voorstellen**, **Geen dubbel** en **Laten staan** verdwijnt een voorstel voorgoed (ook op je andere toestellen).
+
 ## LinkedIn-sync (`linkedin.html`)
 
 Vergelijkt je LinkedIn-connecties met je Google-contacten, en jij kiest per persoon (en per veld) wat er in Google Contacts wordt bijgewerkt of toegevoegd. Doe dit af en toe, bijvoorbeeld eens per maand, met een verse export.
@@ -201,12 +216,15 @@ Zet dingen terug uit een back-upbestand dat een van de pagina's heeft gemaakt:
 |---|---|
 | `google-contacten-backup-….json` (LinkedIn-sync) | Functie/werkgever, links en e-mailadressen; contacten die sindsdien weg zijn worden opnieuw aangemaakt. |
 | `voor-terugzetten-….json` (deze pagina) | Maakt een terugzetting weer ongedaan. |
+| `voor-opschonen-samenvoegen-….json` (Opschonen) | Het hoofdcontact terug zoals het was, en de samengevoegde dubbelen opnieuw aanmaken. |
+| `voor-opschonen-telefoon-….json` / `voor-opschonen-adressen-….json` (Opschonen) | Telefoonnummers of adressen terug zoals ze waren. |
+| `voor-opschonen-verwijderd-….json` (Opschonen) | Verwijderde onvolledige contacten opnieuw aanmaken. |
 | `labels-en-notities-backup-….json` (oudere versie van de app) | Labels en notities zoals ze waren. Verwijderde labels worden opnieuw aangemaakt. |
 | `labels-backup-….json` (oudere versie van de app) | Labels zoals ze waren. |
 | `verwijderde-contacten-….json` (oudere versie van de app) | Verwijderde contacten worden opnieuw aangemaakt. |
 
 1. Kies het back-upbestand (je huidige contacten komen uit de kopie in je browser).
-2. Per tabblad (Labels, Notities, Gegevens, Verwijderde contacten) zie je per contact **nu** (rood) en **wordt** (groen). Vink aan wat je terug wilt.
+2. Per tabblad (Labels, Notities, Gegevens, Verwijderde contacten) zie je per contact **nu** (rood) en **wordt** (groen). Bij Gegevens gaat het om naam, functie/werkgever, telefoonnummers, e-mailadressen, adressen, verjaardag, links en notitie. Vink aan wat je terug wilt.
 3. Klik **Doorvoeren**. De app downloadt eerst automatisch de huidige toestand (`voor-terugzetten-….json`), zodat je ook dit weer kunt terugdraaien.
 
 Een opnieuw aangemaakt contact krijgt in Google een nieuw intern nummer; links naar het oude contact werken dan niet meer.
@@ -215,7 +233,7 @@ Een opnieuw aangemaakt contact krijgt in Google een nieuw intern nummer; links n
 
 ## Keuzes in je Google-account
 
-Je keuzes (Niet meer voorstellen, Nooit toevoegen, gecontroleerde werkgevers, enzovoort) worden na het inloggen bewaard in een **verborgen app-map in je eigen Google Drive**. Daardoor zie je in elke browser en op elke computer of telefoon hetzelfde. Bij het inloggen vraagt Google daarvoor eenmalig om toestemming ("bestanden in de app-map van deze app bekijken en beheren"). De app kan alleen in die eigen map; je andere Drive-bestanden ziet hij niet.
+Je keuzes (Niet meer voorstellen, Nooit toevoegen, Geen dubbel, gecontroleerde werkgevers, enzovoort) worden na het inloggen bewaard in een **verborgen app-map in je eigen Google Drive**. Daardoor zie je in elke browser en op elke computer of telefoon hetzelfde. Bij het inloggen vraagt Google daarvoor eenmalig om toestemming ("bestanden in de app-map van deze app bekijken en beheren"). De app kan alleen in die eigen map; je andere Drive-bestanden ziet hij niet.
 
 Op de pagina LinkedIn-sync staat of het werkt. Staat er "Keuzes staan alleen in deze browser", dan is de Google Drive API nog niet aangezet (Deel 2 stap 2) of heb je de toestemming niet aangevinkt. De knoppen **Keuzes opslaan als bestand** en **laden uit bestand** blijven werken als extra reservekopie.
 
@@ -223,6 +241,7 @@ Op de pagina LinkedIn-sync staat of het werkt. Staat er "Keuzes staan alleen in 
 
 - **Niets zonder jouw bevestiging.** Elke wijziging zie je eerst (nu/wordt, of een vinkje), en pas na **Opslaan** of **Doorvoeren** gaat hij naar Google.
 - LinkedIn-sync en Aanvullen **voegen alleen toe of werken bij**. Ze verwijderen nooit contacten of gegevens. Een nieuwe functie vervangt wel de oude functie/werkgever bij dat contact.
+- Alleen **Opschonen** verwijdert contacten: de dubbelen na het samenvoegen, en onvolledige contacten die jij aanvinkt. Altijd na een bevestiging en met een back-up vooraf.
 - LinkedIn-sync **past nooit namen aan** in Google Contacts. Een naam als "Jeroen (vader Faas) Jansen" blijft dus precies zo staan.
 - Namen vergelijken: de volgorde van de woorden en tussenvoegsels (de, van, der…) tellen niet mee, dus "Willem Vries de" op LinkedIn = "Willem de Vries" in Google. Hoofd- en kleine letters, accenten (é = e), tekst tussen haakjes en titels zoals "MBA" of "Ir." tellen ook niet mee. Twijfelt de app, dan beslist hij niets zelf.
 - **De app onthoudt koppelingen via de LinkedIn-link** in het Google-contact. Dat gebeurt in Google zelf, dus het werkt ook op een andere computer.

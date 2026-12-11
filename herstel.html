@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Contacten">
 <title>Terugzetten</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="common.js?v=26.12.15"></script>
-<link rel="stylesheet" href="stijl.css?v=26.12.15">
+<script src="common.js?v=26.12.16"></script>
+<link rel="stylesheet" href="stijl.css?v=26.12.16">
 </head>
 <body>
 <header>
@@ -33,6 +33,8 @@
         <li><b>verwijderde-contacten-….json</b> (oudere versie van de app): verwijderde contacten opnieuw aanmaken.</li>
         <li><b>google-contacten-backup-….json</b> (LinkedIn-sync): functie/werkgever, LinkedIn-link en e-mailadressen terug, en contacten die sindsdien weg zijn opnieuw aanmaken.</li>
         <li><b>voor-terugzetten-….json</b> (deze pagina): maakt een terugzetting weer ongedaan.</li>
+        <li><b>voor-opschonen-….json</b> (Opschonen): samengevoegde contacten terug zoals ze waren, en de verwijderde dubbelen opnieuw aanmaken; of telefoonnummers en adressen terug.</li>
+        <li><b>voor-opschonen-verwijderd-….json</b> (Opschonen): verwijderde lege contacten opnieuw aanmaken.</li>
       </ul>
     </details>
   </section>
@@ -57,8 +59,8 @@
   <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="progClose" hidden>Sluiten</button></div></div>
 </div>
 
-<script>window.NAV_VERSION = '26.12.15';</script>
-<script src="nav.js?v=26.12.15"></script>
+<script>window.NAV_VERSION = '26.12.16';</script>
+<script src="nav.js?v=26.12.16"></script>
 <script>
 {
 'use strict';
@@ -105,10 +107,19 @@ $('#file').addEventListener('change', e => {
 /* ---------- verschillen bepalen ---------- */
 const orgText = a => (a || []).map(o => [o.title, o.name].filter(Boolean).join(' @ ')).filter(Boolean).join('; ');
 const valText = a => (a || []).map(x => x.value).filter(Boolean).join('; ');
+const nameText = a => (a || []).map(n => n.displayName || [n.givenName, n.middleName, n.familyName].filter(Boolean).join(' ')).filter(Boolean).slice(0, 1).join('');
+const adrText = a => (a || []).map(x => [x.streetAddress, [x.postalCode, x.city].filter(Boolean).join(' '), x.country].filter(Boolean).join(', ') || (x.formattedValue || '').replace(/\n/g, ', ')).filter(Boolean).join('; ');
+const bdText = a => (a || []).map(b => b.date ? [b.date.day, b.date.month, b.date.year].filter(Boolean).join('-') : b.text || '').filter(Boolean).slice(0, 1).join('');
+const bioText = a => (a || [])[0]?.value || '';
 const FIELD = {
+  names: { label: 'Naam', text: nameText },
   organizations: { label: 'Functie/werkgever', text: orgText },
+  phoneNumbers: { label: 'Telefoonnummers', text: valText },
+  emailAddresses: { label: 'E-mailadressen', text: valText },
+  addresses: { label: 'Adressen', text: adrText },
+  birthdays: { label: 'Verjaardag', text: bdText },
   urls: { label: 'Links', text: valText },
-  emailAddresses: { label: 'E-mailadressen', text: valText }
+  biographies: { label: 'Notitie', text: bioText }
 };
 function compute() {
   const items = []; const b = state.backup; if (!b) return;
@@ -143,7 +154,7 @@ function compute() {
 const TABS = {
   labels: ['Labels', 'Contacten waarvan de Google-labels nu anders zijn dan in de back-up. Labels die niet meer bestaan, worden bij het doorvoeren opnieuw aangemaakt.'],
   note: ['Notities', 'Contacten waarvan de notitie nu anders is dan in de back-up.'],
-  field: ['Gegevens', 'Functie/werkgever, links of e-mailadressen die nu anders zijn dan in de back-up.'],
+  field: ['Gegevens', 'Naam, functie/werkgever, telefoonnummers, e-mailadressen, adressen, verjaardag, links of notitie die nu anders zijn dan in de back-up.'],
   recreate: ['Verwijderde contacten', 'Contacten uit de back-up die nu niet meer in Google Contacts staan. Ze worden opnieuw aangemaakt met de gegevens uit de back-up (wel met een nieuw intern nummer).']
 };
 const visible = () => state.items.filter(it => it.kind === state.tab && (!state.q || normText(gName(it.p)).includes(normText(state.q))));

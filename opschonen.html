@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0a66c2">
+<meta name="apple-mobile-web-app-title" content="Contacten">
+<title>Opschonen</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="common.js?v=26.12.16"></script>
+<link rel="stylesheet" href="stijl.css?v=26.12.16">
+<style>
+.grp{border-top:1px solid var(--line);padding:14px 2px}
+.grp:first-child{border-top:0}
+.why{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.dups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.dc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;background:var(--bg)}
+.dc.keep{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;background:var(--card)}
+.dc label.k{display:flex;gap:8px;align-items:center;font-weight:600;font-size:16px;margin-bottom:6px;cursor:pointer}
+.dc label.k input{width:19px;height:19px;accent-color:var(--acc)}
+.dc .f{margin:2px 0;overflow-wrap:anywhere}.dc .f b{color:var(--mut);font-weight:400;font-size:13px;display:inline-block;min-width:64px}
+.res{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--okbg);font-size:15px}
+.res h4{margin:0 0 4px;font-size:15px;color:var(--ok)}
+.res .f{margin:2px 0;overflow-wrap:anywhere}.res .f b{color:var(--mut);font-weight:400;font-size:13px;display:inline-block;min-width:64px}
+.acts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
+.acts label{display:flex;gap:8px;align-items:center;font-weight:600}
+.src{font-size:14px;color:var(--mut)}
+.cmp2{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+@media(max-width:600px){.dups{grid-template-columns:1fr}.sub,.cmp,ul.changes{margin-left:0!important}}
+</style>
+</head>
+<body>
+<header>
+  <nav class="appnav"></nav>
+  <h1>Opschonen <span class="ver"></span></h1>
+  <p>Dubbele contacten samenvoegen, telefoonnummers en adressen netjes maken, en lege contacten opruimen. Alles wordt eerst voorgelegd: niets is vooraf aangevinkt, en vóór elke wijziging downloadt de app een back-up die je met Terugzetten kunt terugzetten.</p>
+</header>
+<main>
+  <p class="status" id="gStatus">Even geduld… Ben je nog niet ingelogd, tik dan bovenaan op de inlogknop.</p>
+
+  <section class="card" id="main" hidden>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-tab="dup">Dubbelen <span class="c" id="n-dup"></span></button>
+      <button class="tab" data-tab="phone">Telefoonnummers <span class="c" id="n-phone"></span></button>
+      <button class="tab" data-tab="addr">Adressen <span class="c" id="n-addr"></span></button>
+      <button class="tab" data-tab="empty">Onvolledig <span class="c" id="n-empty"></span></button>
+    </div>
+    <p class="hint" id="hint"></p>
+    <div class="row" id="addrTools" hidden style="margin-bottom:10px"><button class="ghost" id="btnPdok">Ontbrekende postcodes en plaatsen opzoeken</button><span class="status" id="pdokStatus"></span></div>
+    <div class="toolbar"><input type="search" id="q" placeholder="Zoek op naam"><button class="ghost" id="selAll">Alles aanvinken</button><button class="ghost" id="selNone">Niets aanvinken</button></div>
+    <div id="list"></div>
+  </section>
+</main>
+<div class="applybar" id="applyBar" hidden>
+  <div class="in"><span id="summary" class="status"></span><button id="btnApply" disabled>Doorvoeren</button></div>
+</div>
+
+<script>window.NAV_VERSION = '26.12.16';</script>
+<script src="nav.js?v=26.12.16"></script>
+<script>
+{
+'use strict';
+const { esc, sleep, api, gName, normText, nameKey, phoneKey, clean, primaryOrg } = App;
+const $ = s => document.querySelector(s);
+const lsJSON = (k, d) => { try { return JSON.parse(App.lsGet(k) || 'null') ?? d; } catch (e) { return d; } };
+let dupIgnored = lsJSON('li2g.dupIgnored', {}), cleanIgnored = lsJSON('li2g.cleanIgnored', {});
+const save = (k, v) => { App.lsSet(k, JSON.stringify(v)); App.KeuzeSync.touch(k); };
+const today = () => new Date().toISOString().slice(0, 10);
+const state = { people: [], byRes: new Map(), tab: 'dup', q: '', shown: 40, dup: [], phone: [], addr: [], empty: [], pdok: new Map(), busy: false };
+
+/* ---------- hulpfuncties ---------- */
+const addrText = a => a ? ([a.streetAddress, [a.postalCode, a.city].filter(Boolean).join(' '), a.country].filter(Boolean).join(', ') || (a.formattedValue || '').replace(/\n/g, ', ')) : '';
+const bdayText = b => { const d = b?.date; if (!d) return b?.text || ''; return [d.day, d.month && new Date(2000, d.month - 1, 1).toLocaleDateString('nl-NL', { month: 'long' }), d.year].filter(Boolean).join(' '); };
+const orgText = o => [o?.title, o?.name].filter(Boolean).join(' @ ');
+const realName = p => !!(p.names?.[0]?.displayName || p.names?.[0]?.givenName || p.names?.[0]?.familyName);
+const openLink = p => `<a href="contacten.html#c${esc(p.resourceName.split('/')[1])}" target="_blank" rel="noopener">Openen ↗</a>`;
+
+/* ---------- 1. dubbele contacten ---------- */
+const grpKey = rns => [...rns].sort().join('+');
+function findDups() {
+  const ppl = state.people, idx = new Map(ppl.map((p, i) => [p.resourceName, i]));
+  const parent = ppl.map((_, i) => i), find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+  const why = new Map();   // "i|j" -> Set(reden)
+  const buckets = { email: new Map(), phone: new Map(), name: new Map() };
+  ppl.forEach((p, i) => {
+    new Set((p.emailAddresses || []).map(e => (e.value || '').trim().toLowerCase()).filter(Boolean)).forEach(k => (buckets.email.get(k) || buckets.email.set(k, []).get(k)).push(i));
+    new Set((p.phoneNumbers || []).map(x => phoneKey(x.value)).filter(k => k.length >= 9)).forEach(k => (buckets.phone.get(k) || buckets.phone.set(k, []).get(k)).push(i));
+    const n = p.names?.[0];
+    if (n) { const k = nameKey(n.givenName || '', n.familyName || ''); if (k.split(' ').length >= 2) (buckets.name.get(k) || buckets.name.set(k, []).get(k)).push(i); }
+  });
+  const label = { email: 'zelfde e-mailadres', phone: 'zelfde telefoonnummer', name: 'zelfde naam' };
+  for (const [kind, m] of Object.entries(buckets)) for (const list of m.values()) {
+    if (list.length < 2 || list.length > 4) continue;   // een algemeen nummer of adres dat veel mensen delen, telt niet
+    for (let a = 1; a < list.length; a++) {
+      parent[find(list[a])] = find(list[0]);
+      for (let b = 0; b < a; b++) { const key = Math.min(list[a], list[b]) + '|' + Math.max(list[a], list[b]); (why.get(key) || why.set(key, new Set()).get(key)).add(label[kind]); }
+    }
+  }
+  const groups = new Map();
+  ppl.forEach((p, i) => { const r = find(i); (groups.get(r) || groups.set(r, []).get(r)).push(i); });
+  const out = [];
+  for (const list of groups.values()) {
+    if (list.length < 2 || list.length > 5) continue;
+    const reasons = new Set(); for (const [k, s] of why) { const [a] = k.split('|').map(Number); if (list.includes(a)) s.forEach(x => reasons.add(x)); }
+    const ps = list.map(i => ppl[i]);
+    const key = grpKey(ps.map(p => p.resourceName));
+    if (dupIgnored[key]) continue;
+    const sure = reasons.has('zelfde naam') && reasons.size > 1;
+    const old = state.dup.find(g => g.key === key);
+    const score = p => (p.phoneNumbers?.length || 0) + (p.emailAddresses?.length || 0) + (p.addresses?.length || 0) + (p.organizations?.length || 0) + (p.birthdays?.length ? 1 : 0) + (p.urls?.length || 0) + (p.biographies?.[0]?.value ? 1 : 0) + (p.photos?.some(x => !x.default) ? 2 : 0);
+    const keep = old && ps.some(p => p.resourceName === old.keep) ? old.keep : ps.slice().sort((a, b) => score(b) - score(a))[0].resourceName;
+    out.push({ key, ps, reasons: [...reasons], sure, keep, on: old?.on || false, result: old?.result });
+  }
+  return out.sort((a, b) => (b.sure - a.sure) || gName(a.ps[0]).localeCompare(gName(b.ps[0]), 'nl'));
+}
+
+// Samenvoegen: alles van de andere contacten bij het hoofdcontact, zonder dubbele waarden
+const ALL = 'addresses,biographies,birthdays,calendarUrls,clientData,emailAddresses,events,externalIds,genders,imClients,interests,locales,locations,memberships,miscKeywords,names,nicknames,occupations,organizations,phoneNumbers,photos,relations,sipAddresses,urls,userDefined,metadata';
+const MERGE = ['addresses', 'biographies', 'birthdays', 'calendarUrls', 'emailAddresses', 'events', 'externalIds', 'imClients', 'interests', 'locales', 'locations', 'memberships', 'miscKeywords', 'nicknames', 'occupations', 'organizations', 'phoneNumbers', 'relations', 'sipAddresses', 'urls', 'userDefined'];
+const SINGLE = new Set(['birthdays', 'genders']);
+const strip = o => { const c = clean(o); delete c.metadata; return c; };
+const sameKey = {
+  emailAddresses: x => (x.value || '').trim().toLowerCase(),
+  phoneNumbers: x => phoneKey(x.value),
+  addresses: x => normText(addrText(x)),
+  urls: x => (x.value || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, ''),
+  organizations: x => normText(orgText(x)),
+  memberships: x => x.contactGroupMembership?.contactGroupResourceName || JSON.stringify(x),
+  birthdays: () => 'one'
+};
+function merge(keep, others) {
+  const out = {}, changed = [];
+  for (const f of MERGE) {
+    const base = (keep[f] || []).map(strip);
+    let list = base.slice();
+    if (f === 'biographies') {
+      const notes = [keep, ...others].map(p => (p.biographies?.[0]?.value || '').trim()).filter(Boolean);
+      const uniq = notes.filter((n, i) => notes.findIndex(m => normText(m) === normText(n)) === i);
+      list = uniq.length ? [{ value: uniq.join('\n\n'), contentType: 'TEXT_PLAIN' }] : [];
+    } else {
+      const kf = sameKey[f] || (x => JSON.stringify(x));
+      const seen = new Set(list.map(kf));
+      for (const o of others) for (const x of (o[f] || []).map(strip)) {
+        if (SINGLE.has(f) && list.length) break;
+        const k = kf(x); if (!k || seen.has(k)) continue; seen.add(k); list.push(x);
+      }
+    }
+    if (JSON.stringify(list) !== JSON.stringify(base)) { out[f] = list; changed.push(f); }
+  }
+  if (!realName(keep)) { const o = others.find(realName); if (o) { out.names = o.names.slice(0, 1).map(strip); changed.push('names'); } }
+  return { fields: out, changed };
+}
+function previewMerge(g) {
+  const keep = g.ps.find(p => p.resourceName === g.keep), others = g.ps.filter(p => p !== keep);
+  const { fields } = merge(keep, others), v = f => fields[f] || (keep[f] || []).map(strip);
+  const rows = [
+    ['Naam', fields.names ? gName({ names: fields.names }) : gName(keep)],
+    ...v('organizations').map(o => ['Functie', orgText(o)]),
+    ...v('phoneNumbers').map(x => ['Telefoon', x.value]),
+    ...v('emailAddresses').map(x => ['E-mail', x.value]),
+    ...v('addresses').map(a => ['Adres', addrText(a)]),
+    ...v('birthdays').slice(0, 1).map(b => ['Verjaardag', bdayText(b)]),
+    ...v('urls').map(u => ['Link', u.value]),
+    ...v('biographies').slice(0, 1).map(b => ['Notitie', b.value])
+  ].filter(r => r[1]);
+  const labels = new Set(v('memberships').map(m => m.contactGroupMembership?.contactGroupResourceName).filter(Boolean));
+  const lnames = (App.Data.groups || []).filter(gr => labels.has(gr.resourceName)).map(gr => gr.name);
+  if (lnames.length) rows.push(['Labels', lnames.join(', ')]);
+  return `<div class="res"><h4>Wordt na samenvoegen één contact:</h4>${rows.map(([l, t]) => `<div class="f"><b>${l}</b> ${esc(t).replace(/\n/g, '<br>')}</div>`).join('')}
+    <div class="src" style="margin-top:4px">${others.length === 1 ? 'Het andere contact wordt' : `De andere ${others.length} contacten worden`} daarna verwijderd. Een profielfoto wordt alleen overgenomen als het hoofdcontact er geen heeft.</div></div>`;
+}
+function dcCard(g, p) {
+  const o = primaryOrg(p);
+  const rows = [
+    o && ['Functie', orgText(o)],
+    ...(p.phoneNumbers || []).map(x => ['Telefoon', x.value]),
+    ...(p.emailAddresses || []).map(x => ['E-mail', x.value]),
+    ...(p.addresses || []).map(a => ['Adres', addrText(a)]),
+    p.birthdays?.[0] && ['Verjaardag', bdayText(p.birthdays[0])],
+    ...(p.urls || []).map(u => ['Link', u.value]),
+    p.biographies?.[0]?.value && ['Notitie', p.biographies[0].value.slice(0, 140)]
+  ].filter(r => r && r[1]);
+  return `<div class="dc ${g.keep === p.resourceName ? 'keep' : ''}"><label class="k"><input type="radio" name="k-${esc(g.key)}" data-keep="${esc(p.resourceName)}" data-g="${esc(g.key)}" ${g.keep === p.resourceName ? 'checked' : ''}> ${esc(gName(p))}</label>
+    ${rows.map(([l, t]) => `<div class="f"><b>${l}</b> ${esc(t)}</div>`).join('') || '<div class="f none">geen verdere gegevens</div>'}
+    <div class="f" style="margin-top:4px">${g.keep === p.resourceName ? '<span class="badge ok">hoofdcontact (blijft)</span>' : '<span class="badge warn">wordt samengevoegd en verwijderd</span>'} ${openLink(p)}</div></div>`;
+}
+
+/* ---------- 2. telefoonnummers ---------- */
+const AREA2 = new Set(['10', '13', '15', '20', '23', '24', '26', '30', '33', '35', '36', '38', '40', '43', '45', '46', '50', '53', '55', '58', '70', '71', '72', '73', '74', '75', '76', '77', '78', '79']);
+function fmtPhone(v) {
+  let d = (v || '').replace(/\(0\)/g, '').replace(/[\s.\-()\/ ]/g, '');
+  if (!/^\+?\d+$/.test(d)) return null;
+  if (d.startsWith('00')) d = '+' + d.slice(2);
+  else if (d.startsWith('0')) d = '+31' + d.slice(1);
+  if (!d.startsWith('+31')) return null;                  // buitenlandse nummers laten we zoals ze zijn
+  const n = d.slice(3);
+  if (n.length !== 9 || /^(800|900|90)/.test(n)) return null;
+  if (n[0] === '6') return `+31 6 ${n.slice(1, 3)} ${n.slice(3, 5)} ${n.slice(5, 7)} ${n.slice(7)}`;
+  if (AREA2.has(n.slice(0, 2))) return `+31 ${n.slice(0, 2)} ${n.slice(2, 5)} ${n.slice(5)}`;
+  return `+31 ${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`;
+}
+function findPhones() {
+  const out = [];
+  for (const p of state.people) {
+    const ch = [];
+    (p.phoneNumbers || []).forEach((x, i) => {
+      const to = fmtPhone(x.value);
+      if (to && to !== x.value && !cleanIgnored[`${p.resourceName}|tel|${x.value}`]) ch.push({ i, from: x.value, to, on: false });
+    });
+    if (ch.length) out.push({ key: p.resourceName, p, ch, result: state.phone.find(e => e.key === p.resourceName)?.result });
+  }
+  return out;
+}
+
+/* ---------- 3. adressen ---------- */
+const NLNAMES = new Set(['nl', 'nederland', 'netherlands', 'the netherlands', 'holland', 'nederlands', 'pays bas', 'niederlande']);
+const isNL = a => !a.country ? !a.countryCode || a.countryCode.toUpperCase() === 'NL' : NLNAMES.has(normText(a.country));
+function fixAddr(a, p) {
+  if (!isNL(a)) return null;
+  const to = { ...a }; const why = [];
+  const pc = (a.postalCode || '').replace(/\s+/g, '').toUpperCase();
+  if (/^\d{4}[A-Z]{2}$/.test(pc) && a.postalCode !== pc.slice(0, 4) + ' ' + pc.slice(4)) { to.postalCode = pc.slice(0, 4) + ' ' + pc.slice(4); why.push('postcode als "1234 AB"'); }
+  const hit = state.pdok.get(p.resourceName + '|' + addrText(a));
+  if (hit) {
+    if (!a.postalCode && hit.postcode) { to.postalCode = hit.postcode.slice(0, 4) + ' ' + hit.postcode.slice(4); why.push('postcode aangevuld (PDOK)'); }
+    if (!a.city && hit.woonplaatsnaam) { to.city = hit.woonplaatsnaam; why.push('plaats aangevuld (PDOK)'); }
+  }
+  const looksNL = /^\d{4}\s?[A-Z]{2}$/i.test(to.postalCode || '') || hit;
+  if ((to.country || '') !== 'Nederland' && (a.country || looksNL)) { to.country = 'Nederland'; to.countryCode = 'NL'; why.push(a.country ? 'land als "Nederland"' : 'land aangevuld'); }
+  if (!why.length) return null;
+  delete to.formattedValue;
+  return { to, why };
+}
+function findAddrs() {
+  const out = [];
+  for (const p of state.people) {
+    const ch = [];
+    (p.addresses || []).forEach((a, i) => {
+      const r = fixAddr(a, p); if (!r) return;
+      if (cleanIgnored[`${p.resourceName}|adr|${addrText(a)}`]) return;
+      ch.push({ i, from: addrText(a), to: addrText(r.to), toObj: r.to, why: r.why, on: false });
+    });
+    if (ch.length) out.push({ key: p.resourceName, p, ch, result: state.addr.find(e => e.key === p.resourceName)?.result });
+  }
+  return out;
+}
+// Ontbrekende postcode of plaats opzoeken bij PDOK (Kadaster). Alleen de adrestekst gaat daarheen.
+$('#btnPdok').addEventListener('click', async () => {
+  const st = $('#pdokStatus'), btn = $('#btnPdok'); btn.disabled = true;
+  const todo = []; state.people.forEach(p => (p.addresses || []).forEach(a => { if (isNL(a) && a.streetAddress && (!a.postalCode || !a.city) && (a.city || a.postalCode) && !state.pdok.has(p.resourceName + '|' + addrText(a))) todo.push({ p, a }); }));
+  let n = 0, found = 0;
+  for (const { p, a } of todo) {
+    n++; st.textContent = `Opzoeken… ${n} van ${todo.length}`;
+    try {
+      const q = [a.streetAddress, a.postalCode, a.city].filter(Boolean).join(' ');
+      const r = await fetch(`https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=${encodeURIComponent(q)}&fq=type:adres&rows=1&fl=postcode,woonplaatsnaam,straatnaam,huis_nlt`);
+      const doc = (await r.json()).response?.docs?.[0];
+      // alleen overnemen als straat en huisnummer echt overeenkomen
+      const num = (a.streetAddress.match(/\d+\s*[a-z]?/i) || [''])[0].replace(/\s/g, '').toLowerCase();
+      if (doc && normText(a.streetAddress).includes(normText(doc.straatnaam || '#')) && (doc.huis_nlt || '').toLowerCase().replace(/[^0-9a-z]/g, '').startsWith(num)) { state.pdok.set(p.resourceName + '|' + addrText(a), doc); found++; }
+      else state.pdok.set(p.resourceName + '|' + addrText(a), null);
+    } catch (e) {}
+    await sleep(120);
+  }
+  st.textContent = todo.length ? `${todo.length} adres(sen) opgezocht, ${found} gevonden.` : 'Er zijn geen adressen zonder postcode of plaats om op te zoeken.';
+  btn.disabled = false; recompute(); render();
+});
+
+/* ---------- 4. onvolledig ---------- */
+function findEmpty() {
+  const out = [];
+  for (const p of state.people) {
+    const has = f => (p[f] || []).length > 0;
+    let why = null;
+    if (!has('phoneNumbers') && !has('emailAddresses') && !has('addresses') && !has('urls')) why = realName(p) ? 'alleen een naam, geen telefoon, e-mail of adres' : 'helemaal leeg';
+    else if (!realName(p)) why = 'geen naam';
+    else if (!has('phoneNumbers') && !has('addresses') && !has('organizations') && has('emailAddresses') && normText(gName(p)) === normText(p.emailAddresses[0].value)) why = 'alleen een e-mailadres';
+    if (!why || cleanIgnored[`${p.resourceName}|leeg`]) continue;
+    out.push({ key: p.resourceName, p, why, on: state.empty.find(e => e.key === p.resourceName)?.on || false });
+  }
+  return out;
+}
+
+/* ---------- tonen ---------- */
+const HINT = {
+  dup: 'Contacten die waarschijnlijk dezelfde persoon zijn: zelfde e-mailadres, telefoonnummer of naam. Kies welk contact blijft (het <b>hoofdcontact</b>), bekijk het resultaat en vink <b>Samenvoegen</b> aan. Alle telefoonnummers, e-mailadressen, adressen, links, labels en notities komen dan bij het hoofdcontact; het andere contact wordt verwijderd. Is het geen dubbel, klik dan <b>Geen dubbel</b>.',
+  phone: 'Nederlandse telefoonnummers in één vorm: <b>+31 6 12 34 56 78</b> voor mobiel en <b>+31 20 123 4567</b> voor vast. Zo werken bellen en WhatsApp overal, ook in het buitenland. Buitenlandse nummers blijven zoals ze zijn.',
+  addr: 'Nederlandse adressen netjes: postcode als "1234 AB" en het land als "Nederland". Met de knop hieronder zoekt de app ontbrekende postcodes en plaatsen op bij het Kadaster (PDOK); daarbij gaat alleen de adrestekst naar PDOK.',
+  empty: 'Contacten zonder naam, of zonder telefoon, e-mail en adres. Open ze om aan te vullen, vink aan wat weg mag en klik <b>Verwijderen</b>. Vooraf wordt een back-up gedownload.'
+};
+function recompute() { state.dup = findDups(); state.phone = findPhones(); state.addr = findAddrs(); state.empty = findEmpty(); }
+const matchQ = e => { const q = normText(state.q); return !q || (e.ps || [e.p]).some(p => normText(gName(p)).includes(q)); };
+function render() {
+  for (const t of ['dup', 'phone', 'addr', 'empty']) $('#n-' + t).textContent = state[t].filter(e => !e.done).length;
+  $('#hint').innerHTML = HINT[state.tab]; $('#addrTools').hidden = state.tab !== 'addr';
+  $('#selAll').hidden = $('#selNone').hidden = state.tab === 'dup';
+  const list = state[state.tab].filter(matchQ);
+  let html = '';
+  if (state.tab === 'dup') html = list.slice(0, state.shown).map(g => `<div class="grp">
+      <div class="why">${g.reasons.map(r => `<span class="badge ${g.sure ? 'ok' : 'warn'}">${r}</span>`).join('')}${g.sure ? '' : '<span class="src">controleer goed of dit dezelfde persoon is</span>'}${g.result ? `<span class="badge ${g.result.ok ? 'ok' : 'err'}">${esc(g.result.msg)}</span>` : ''}</div>
+      ${g.done ? '' : `<div class="dups">${g.ps.map(p => dcCard(g, p)).join('')}</div>${previewMerge(g)}
+      <div class="acts"><label><input type="checkbox" data-on="${esc(g.key)}" ${g.on ? 'checked' : ''}> Samenvoegen</label><button class="ghost mini" data-ign="${esc(g.key)}">Geen dubbel</button></div>`}</div>`).join('');
+  if (state.tab === 'phone' || state.tab === 'addr') html = list.slice(0, state.shown).map(e => `<div class="item"><div class="head"><span class="name">${esc(gName(e.p))}</span>${openLink(e.p)}${e.result ? `<span class="badge ${e.result.ok ? 'ok' : 'err'}">${esc(e.result.msg)}</span>` : ''}</div>
+      <ul class="changes">${e.ch.map((c, k) => `<li><label class="cmp2"><input type="checkbox" data-k="${esc(e.key)}" data-c="${k}" ${c.on ? 'checked' : ''}> <span class="old">${esc(c.from)}</span> → <span class="new">${esc(c.to)}</span></label>
+        ${c.why ? `<div class="src" style="margin-left:27px">${esc(c.why.join(' · '))}</div>` : ''}<button class="ghost mini" style="margin-left:27px" data-ign2="${esc(e.key)}" data-c="${k}">Niet meer voorstellen</button></li>`).join('')}</ul></div>`).join('');
+  if (state.tab === 'empty') html = list.slice(0, state.shown).map(e => `<div class="item"><div class="head"><label><input type="checkbox" data-k="${esc(e.key)}" ${e.on ? 'checked' : ''}> <span class="name">${esc(gName(e.p))}</span></label>${openLink(e.p)}<span class="badge warn">${esc(e.why)}</span>
+      <button class="ghost mini" data-ign3="${esc(e.key)}">Laten staan</button></div>
+      <div class="sub">${esc([primaryOrg(e.p) && orgText(primaryOrg(e.p)), ...(e.p.emailAddresses || []).map(x => x.value), e.p.biographies?.[0]?.value?.slice(0, 80)].filter(Boolean).join(' · ') || 'geen verdere gegevens')}</div></div>`).join('');
+  const rest = list.length - state.shown;
+  $('#list').innerHTML = (html || `<div class="empty">${state.tab === 'dup' ? 'Geen dubbele contacten gevonden. 🎉' : 'Niets te doen. 🎉'}</div>`) + (rest > 0 ? `<button class="ghost more" id="more">Toon meer (nog ${rest})</button>` : '');
+  const n = selected().length;
+  $('#applyBar').hidden = false;
+  $('#btnApply').textContent = state.tab === 'dup' ? 'Samenvoegen' : state.tab === 'empty' ? 'Verwijderen' : 'Doorvoeren';
+  $('#btnApply').className = state.tab === 'empty' ? 'danger' : '';
+  $('#btnApply').disabled = !n || state.busy;
+  $('#summary').textContent = n ? `${n} ${state.tab === 'dup' ? 'groep(en) om samen te voegen' : state.tab === 'empty' ? 'contact(en) om te verwijderen' : 'wijziging(en) aangevinkt'}` : 'Niets aangevinkt';
+}
+function selected() {
+  if (state.tab === 'dup') return state.dup.filter(g => g.on && !g.done);
+  if (state.tab === 'empty') return state.empty.filter(e => e.on);
+  return state[state.tab].flatMap(e => e.ch.filter(c => c.on).map(c => ({ e, c })));
+}
+
+/* ---------- gegevens uit de gedeelde kopie ---------- */
+App.Data.onChange(d => {
+  if (!d.people) return;
+  state.people = d.people; state.byRes = new Map(d.people.map(p => [p.resourceName, p]));
+  if (state.busy) return;
+  recompute(); $('#gStatus').hidden = true; $('#main').hidden = false; render();
+});
+App.KeuzeSync.onPull(() => { dupIgnored = lsJSON('li2g.dupIgnored', {}); cleanIgnored = lsJSON('li2g.cleanIgnored', {}); recompute(); render(); });
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  state.tab = b.dataset.tab; state.shown = 40;
+  document.querySelectorAll('#tabs .tab').forEach(t => t.classList.toggle('on', t === b)); render();
+});
+$('#q').addEventListener('input', e => { state.q = e.target.value; state.shown = 40; render(); });
+$('#selAll').addEventListener('click', () => { setAll(true); });
+$('#selNone').addEventListener('click', () => { setAll(false); });
+function setAll(v) { const list = state[state.tab].filter(matchQ); if (state.tab === 'empty') list.forEach(e => e.on = v); else list.forEach(e => e.ch.forEach(c => c.on = v)); render(); }
+$('#list').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.keep) { const g = state.dup.find(x => x.key === t.dataset.g); g.keep = t.dataset.keep; render(); return; }
+  if (t.dataset.on) { state.dup.find(x => x.key === t.dataset.on).on = t.checked; render(); return; }
+  if (t.dataset.k) {
+    const e2 = state[state.tab].find(x => x.key === t.dataset.k);
+    if (state.tab === 'empty') e2.on = t.checked; else e2.ch[+t.dataset.c].on = t.checked;
+    render();
+  }
+});
+$('#list').addEventListener('click', e => {
+  const t = e.target;
+  if (t.id === 'more') { state.shown += 40; render(); return; }
+  if (t.dataset.ign) { dupIgnored[t.dataset.ign] = today(); save('li2g.dupIgnored', dupIgnored); state.dup = state.dup.filter(g => g.key !== t.dataset.ign); render(); return; }
+  if (t.dataset.ign2) {
+    const e2 = state[state.tab].find(x => x.key === t.dataset.ign2), c = e2.ch[+t.dataset.c];
+    cleanIgnored[`${e2.key}|${state.tab === 'phone' ? 'tel' : 'adr'}|${c.from}`] = today();
+    save('li2g.cleanIgnored', cleanIgnored); e2.ch.splice(+t.dataset.c, 1); if (!e2.ch.length) state[state.tab] = state[state.tab].filter(x => x !== e2); render(); return;
+  }
+  if (t.dataset.ign3) { cleanIgnored[`${t.dataset.ign3}|leeg`] = today(); save('li2g.cleanIgnored', cleanIgnored); state.empty = state.empty.filter(x => x.key !== t.dataset.ign3); render(); }
+});
+
+/* ---------- doorvoeren ---------- */
+async function fullPeople(rns) {
+  const out = [];
+  for (let i = 0; i < rns.length; i += 50) {
+    const qs = rns.slice(i, i + 50).map(r => 'resourceNames=' + encodeURIComponent(r)).join('&');
+    const d = await api(`people:batchGet?${qs}&personFields=${ALL}`);
+    (d.responses || []).forEach(r => { if (r.person) out.push(r.person); });
+  }
+  return out;
+}
+async function copyPhoto(from, to) {
+  const url = (from.photos || []).find(x => !x.default && x.url)?.url; if (!url) return false;
+  const r = await fetch(url.replace(/=s\d+(-c)?$/, '') + '=s720'); if (!r.ok) return false;
+  const buf = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  await api(`${to.resourceName}:updateContactPhoto`, { method: 'PATCH', body: { photoBytes: btoa(s), personFields: 'photos' } });
+  return true;
+}
+$('#btnApply').addEventListener('click', async () => {
+  const sel = selected(); if (!sel.length) return;
+  const tab = state.tab;
+  const msg = tab === 'dup' ? `Je gaat ${sel.length} groep(en) dubbele contacten samenvoegen. Per groep blijft het hoofdcontact over met alle gegevens; ${sel.reduce((n, g) => n + g.ps.length - 1, 0)} contact(en) worden daarna verwijderd.`
+    : tab === 'empty' ? `Je gaat ${sel.length} contact(en) verwijderen uit Google Contacts.`
+    : `Je gaat ${sel.length} ${tab === 'phone' ? 'telefoonnummer(s)' : 'adres(sen)'} aanpassen.`;
+  if (!confirm(`${msg}\n\nEerst wordt automatisch een back-up gedownload (voor-opschonen-….json), zodat je dit met Terugzetten kunt terugdraaien.\n\nDoorgaan?`)) return;
+  state.busy = true; render(); const sum = $('#summary');
+  try {
+    if (tab === 'dup') {
+      sum.textContent = 'Back-up maken…';
+      const full = await fullPeople(sel.flatMap(g => g.ps.map(p => p.resourceName)));
+      App.download(full, 'voor-opschonen-samenvoegen');
+      const byRn = new Map(full.map(p => [p.resourceName, p]));
+      let i = 0;
+      for (const g of sel) {
+        i++; sum.textContent = `Samenvoegen… ${i} van ${sel.length}`;
+        try {
+          const keep = byRn.get(g.keep), others = g.ps.map(p => byRn.get(p.resourceName)).filter(p => p && p !== keep);
+          if (!keep || others.length !== g.ps.length - 1) throw new Error('contact niet meer gevonden; synchroniseer en probeer opnieuw');
+          const { fields, changed } = merge(keep, others);
+          let upd = null;
+          if (changed.length) upd = await api(`${keep.resourceName}:updateContact?updatePersonFields=${changed.join(',')}&personFields=${App.Data.FIELDS}`, { method: 'PATCH', body: { etag: keep.etag, ...fields } });
+          let photo = '';
+          if (!(keep.photos || []).some(x => !x.default) && others.some(o => (o.photos || []).some(x => !x.default))) {
+            try { if (await copyPhoto(others.find(o => (o.photos || []).some(x => !x.default)), keep)) photo = ' (met foto)'; } catch (e) { photo = ' (foto niet overgenomen)'; }
+          }
+          await api('people:batchDeleteContacts', { method: 'POST', body: { resourceNames: others.map(o => o.resourceName) } });
+          const fresh = photo === ' (met foto)' || !upd ? await api(`${keep.resourceName}?personFields=${App.Data.FIELDS}`) : upd;
+          await App.Data.put(fresh); await App.Data.remove(...others.map(o => o.resourceName));
+          g.done = true; g.on = false; g.result = { ok: true, msg: `✓ samengevoegd tot “${gName(fresh)}”${photo}` };
+        } catch (err) { g.result = { ok: false, msg: 'Fout: ' + err.message }; }
+        await sleep(800);
+      }
+    }
+    if (tab === 'phone' || tab === 'addr') {
+      const per = new Map(); sel.forEach(({ e, c }) => { (per.get(e) || per.set(e, []).get(e)).push(c); });
+      App.download([...per.keys()].map(e => e.p), tab === 'phone' ? 'voor-opschonen-telefoon' : 'voor-opschonen-adressen');
+      const list = [...per.entries()], field = tab === 'phone' ? 'phoneNumbers' : 'addresses';
+      for (let i = 0; i < list.length; i += 200) {
+        const chunk = list.slice(i, i + 200), contacts = {};
+        sum.textContent = `Bijwerken… ${i} van ${list.length}`;
+        chunk.forEach(([e, cs]) => {
+          const arr = clean(e.p[field] || []);
+          cs.forEach(c => { if (tab === 'phone') arr[c.i] = { ...arr[c.i], value: c.to }; else { const n = clean(c.toObj); delete n.formattedValue; arr[c.i] = n; } });
+          contacts[e.p.resourceName] = { etag: e.p.etag, [field]: arr };
+        });
+        try {
+          const d = await api('people:batchUpdateContacts', { method: 'POST', body: { contacts, updateMask: field, readMask: App.Data.FIELDS } });
+          const done = [];
+          chunk.forEach(([e]) => { const r = d.updateResult?.[e.p.resourceName];
+            if (r?.person && !r.status?.code) { done.push(r.person); e.result = { ok: true, msg: '✓ bijgewerkt' }; } else e.result = { ok: false, msg: 'Fout: ' + (r?.status?.message || 'niet bijgewerkt') }; });
+          if (done.length) await App.Data.put(...done);
+        } catch (err) { chunk.forEach(([e]) => e.result = { ok: false, msg: 'Fout: ' + err.message }); }
+        await sleep(1000);
+      }
+    }
+    if (tab === 'empty') {
+      sum.textContent = 'Back-up maken…';
+      const full = await fullPeople(sel.map(e => e.key));
+      App.download({ app: 'opschonen', versie: App.VERSION, opgeslagen: new Date().toISOString(), verwijderd: full }, 'voor-opschonen-verwijderd');
+      for (let i = 0; i < sel.length; i += 500) {
+        const chunk = sel.slice(i, i + 500);
+        sum.textContent = `Verwijderen… ${i} van ${sel.length}`;
+        await api('people:batchDeleteContacts', { method: 'POST', body: { resourceNames: chunk.map(e => e.key) } });
+        await App.Data.remove(...chunk.map(e => e.key));
+        await sleep(1000);
+      }
+    }
+  } catch (err) { alert('Gestopt: ' + err.message); }
+  state.busy = false;
+  const keepDup = state.dup.filter(g => g.done);
+  recompute(); state.dup = [...keepDup, ...state.dup.filter(g => !keepDup.some(k => k.key === g.key))];
+  render();
+});
+}
+</script>
+</body>
+</html>

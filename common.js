@@ -5,7 +5,7 @@
    - Hulpfuncties om namen en bedrijven te vergelijken */
 (() => {
 'use strict';
-const VERSION = '26.12.15';
+const VERSION = '26.12.16';
 const DEFAULT_CLIENT_ID = '21208591537-p1ks36o6n09i6pik7m2nua7mtg10u2ru.apps.googleusercontent.com';
 const validId = v => /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test((v || '').trim());
 const S = {
@@ -75,7 +75,7 @@ async function api(path, opts = {}, attempt = 0) {
 
 /* ---------- keuzes in Google Drive ---------- */
 // Elke sleutel wordt met een tijdstempel bewaard; de nieuwste wint. Bij de allereerste koppeling worden lijsten samengevoegd.
-const KEYS = ['li2g.ignored', 'li2g.autoUrl', 'li2g.labelIgnored', 'li2g.checked', 'li2g.enrichIgnored', 'li2g.gmailScanned'];
+const KEYS = ['li2g.ignored', 'li2g.autoUrl', 'li2g.labelIgnored', 'li2g.checked', 'li2g.enrichIgnored', 'li2g.gmailScanned', 'li2g.dupIgnored', 'li2g.cleanIgnored'];
 const FILE = 'keuzes.json';
 const Sync = { state: 'uit', msg: 'Keuzes staan nu alleen in deze browser.', fileId: null, timer: null, tokenFn: null };
 const stamp = k => +(lsGet('li2g.t.' + k) || 0);

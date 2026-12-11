@@ -83,3 +83,4 @@ details summary{cursor:pointer}
 .appnav a:hover{background:var(--acc2)}
 .appnav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .appnav a[aria-current=page]{background:var(--acc);color:#fff;cursor:default}
+@media(max-width:600px){.tabs{gap:5px}.tab{font-size:15px;padding:6px 10px}.hint{font-size:14px}}

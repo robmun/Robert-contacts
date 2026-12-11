@@ -1,6 +1,6 @@
 /* Knoppenbalk, inlogbalk en versienummer voor alle pagina's. Laad dit na common.js. */
 (() => {
-  const items = [['contacten.html', '👥 Contacten'], ['verjaardagen.html', '🎂 Verjaardagen'], ['kaart.html', '🗺 Kaart'], ['aanvullen.html', '➕ Aanvullen'], ['linkedin.html', '🔄 LinkedIn-sync'], ['herstel.html', '↩ Terugzetten']];
+  const items = [['contacten.html', '👥 Contacten'], ['verjaardagen.html', '🎂 Verjaardagen'], ['kaart.html', '🗺 Kaart'], ['aanvullen.html', '➕ Aanvullen'], ['opschonen.html', '🧹 Opschonen'], ['linkedin.html', '🔄 LinkedIn-sync'], ['herstel.html', '↩ Terugzetten']];
   let here = location.pathname.split('/').pop(); if (!here || here === 'index.html') here = 'contacten.html';
   const css = document.createElement('style');
   css.textContent = `
@@ -44,8 +44,8 @@ details.route .routemenu a:hover{background:var(--acc2)}
   header{padding-top:max(10px,env(safe-area-inset-top))!important}
   header > p{display:none}
   header h1{font-size:24px!important;margin-bottom:6px!important}
-  .appnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
-  .appnav a{font-size:13.5px;padding:6px 4px;min-height:44px;border-width:1.5px;border-radius:9px;gap:4px}
+  .appnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px}
+  .appnav a{font-size:12px;padding:5px 2px;min-height:48px;border-width:1.5px;border-radius:9px;gap:1px;flex-direction:column;line-height:1.15}
   #sessionbar{font-size:13.5px;padding:6px 10px;gap:4px 10px;margin-bottom:10px}
   #sessionbar .sb-right{margin-left:0;width:100%;justify-content:space-between}
   #sessionbar .sb-btn{font-size:14px;min-height:36px;padding:4px 10px}
