@@ -79,7 +79,9 @@ async function api(path, opts = {}, attempt = 0) {
 // Per contact wordt vastgelegd wat er was en wat het werd, zodat je het later kunt terugdraaien.
 // Het logboek staat in deze browser en (als je keuzes in Google Drive worden bewaard) ook in je Google-account.
 const LOGFILE = 'logboek.json', LOGMAX = 2000, LOGDAYS = 365;
-const pickF = (o, fs) => { const r = {}; fs.forEach(f => { r[f] = clean(o?.[f] || []); }); return r; };
+// zoals clean(), maar bij namen blijft de vrije weergavenaam ("Rupert, Aart") bewaard, zodat terugdraaien die ook terugzet
+const pickF = (o, fs) => { const r = {}; fs.forEach(f => { r[f] = clean(o?.[f] || []); if (f === 'names') r[f].forEach((n, i) => { const src = o?.names?.[i] || {}, comp = [src.givenName, src.middleName, src.familyName].filter(Boolean).join(' ');
+    const u = src.unstructuredName || (src.displayName && src.displayName !== comp ? src.displayName : ''); if (u) n.unstructuredName = u; }); }); return r; };
 const Log = {
   entries: null, _p: null, timer: null, listeners: [],
   async load() { await (this._p || (this._p = idbGet('log').then(v => { this.entries = Array.isArray(v) ? v : []; }).catch(() => { this.entries = []; }))); return this.entries; },

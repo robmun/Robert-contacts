@@ -47,6 +47,7 @@ document.write('<script src="common.js?v=' + APP_V + '"><\/script>' + '<link rel
       <button class="tab on" data-tab="dup">Dubbelen <span class="c" id="n-dup"></span></button>
       <button class="tab" data-tab="phone">Telefoonnummers <span class="c" id="n-phone"></span></button>
       <button class="tab" data-tab="addr">Adressen <span class="c" id="n-addr"></span></button>
+      <button class="tab" data-tab="name">Namen <span class="c" id="n-name"></span></button>
       <button class="tab" data-tab="empty">Onvolledig <span class="c" id="n-empty"></span></button>
     </div>
     <p class="hint" id="hint"></p>
@@ -69,7 +70,7 @@ const lsJSON = (k, d) => { try { return JSON.parse(App.lsGet(k) || 'null') ?? d;
 let dupIgnored = lsJSON('li2g.dupIgnored', {}), cleanIgnored = lsJSON('li2g.cleanIgnored', {});
 const save = (k, v) => { App.lsSet(k, JSON.stringify(v)); App.KeuzeSync.touch(k); };
 const today = () => new Date().toISOString().slice(0, 10);
-const state = { people: [], byRes: new Map(), tab: 'dup', q: '', shown: 40, dup: [], phone: [], addr: [], empty: [], pdok: new Map(), busy: false };
+const state = { people: [], byRes: new Map(), tab: 'dup', q: '', shown: 40, dup: [], phone: [], addr: [], name: [], empty: [], pdok: new Map(), busy: false };
 
 /* ---------- hulpfuncties ---------- */
 const addrText = App.addrText;
@@ -294,6 +295,26 @@ $('#btnPdok').addEventListener('click', async () => {
   state.pdokDone = true; btn.disabled = false; recompute(); render();
 });
 
+/* ---------- namen: "Rupert, Aart" → "Aart Rupert" ---------- */
+// Alleen als voor- en achternaam al goed in hun eigen veld staan en de weergavenaam precies "Achternaam, Voornaam" is.
+function findNames() {
+  const out = [];
+  for (const p of state.people) {
+    const n = p.names?.[0]; if (!n?.givenName || !n?.familyName) continue;
+    const dn = (n.displayName || n.unstructuredName || '').trim(); if (!dn.includes(',')) continue;
+    const first = [n.givenName, n.middleName].filter(Boolean).join(' ');
+    // precies "Achternaam, Voornaam" (ook met tussenvoegsel achteraan: "Vries, Jan de"); namen met extra tekst blijven staan
+    const strict = x => (x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const pm = n.familyName.match(/^((?:(?:van|de|der|den|het|ten|ter|te|'t|in|op|von|di|da|du|la|le)\s+)+)(.+)$/i);
+    const forms = [`${n.familyName}, ${first}`, ...(pm ? [`${pm[2]}, ${first} ${pm[1].trim()}`] : [])].map(strict);
+    if (![dn, n.unstructuredName].some(x => x && forms.includes(strict(x)))) continue;
+    if (cleanIgnored[`${p.resourceName}|naam|${dn}`]) continue;
+    const to = [n.honorificPrefix, first, n.familyName, n.honorificSuffix].filter(Boolean).join(' ');
+    out.push({ key: p.resourceName, p, ch: [{ i: 0, from: dn, to, on: false }], result: state.name.find(e => e.key === p.resourceName)?.result });
+  }
+  return out;
+}
+
 /* ---------- 4. onvolledig ---------- */
 function findEmpty() {
   const out = [];
@@ -311,15 +332,16 @@ function findEmpty() {
 
 /* ---------- tonen ---------- */
 const HINT = {
+  name: 'Contacten waarvan voor- en achternaam goed in hun eigen veld staan, maar die in Google als <b>"Achternaam, Voornaam"</b> worden weergegeven (vaak na een import uit Outlook). Ze worden <b>"Voornaam Achternaam"</b>, zoals op je iPhone. Met <b>Alles aanvinken</b> en <b>Doorvoeren</b> doe je ze in één keer.',
   dup: 'Contacten die waarschijnlijk dezelfde persoon zijn: zelfde e-mailadres, telefoonnummer of naam. Kies welk contact blijft (het <b>hoofdcontact</b>), bekijk het resultaat en vink <b>Samenvoegen</b> aan. Alle telefoonnummers, e-mailadressen, adressen, links, labels en notities komen dan bij het hoofdcontact; het andere contact wordt verwijderd. Is het geen dubbel, klik dan <b>Geen dubbel</b>.',
   phone: 'Nederlandse nummers die nog niet internationaal zijn, zoals <b>06-12345678</b>, <b>020 1234567</b> of <b>+31 (0)6…</b>, worden <b>+31 6 12 34 56 78</b> of <b>+31 20 123 4567</b>. Zo werken bellen en WhatsApp overal, ook in het buitenland. Nummers die al met + beginnen en buitenlandse nummers blijven zoals ze zijn.',
   addr: 'Nederlandse adressen netjes: huisnummer achter de straatnaam, postcode als "1234 AB" en het land als "Nederland". Met de knop hieronder zoekt de app ontbrekende postcodes en plaatsen op bij het Kadaster (PDOK); daarbij gaat alleen de adrestekst naar PDOK.',
   empty: 'Contacten zonder naam, of zonder telefoon, e-mail en adres. Open ze om aan te vullen, vink aan wat weg mag en klik <b>Verwijderen</b>. Vooraf wordt een back-up gedownload.'
 };
-function recompute() { state.dup = findDups(); state.phone = findPhones(); state.addr = findAddrs(); state.empty = findEmpty(); }
+function recompute() { state.dup = findDups(); state.phone = findPhones(); state.addr = findAddrs(); state.name = findNames(); state.empty = findEmpty(); }
 const matchQ = e => { const q = normText(state.q); return !q || (e.ps || [e.p]).some(p => normText(gName(p)).includes(q)); };
 function render() {
-  for (const t of ['dup', 'phone', 'addr', 'empty']) $('#n-' + t).textContent = state[t].filter(e => !e.done).length;
+  for (const t of ['dup', 'phone', 'addr', 'name', 'empty']) $('#n-' + t).textContent = state[t].filter(e => !e.done).length;
   $('#hint').innerHTML = HINT[state.tab]; $('#addrTools').hidden = state.tab !== 'addr';
   $('#selAll').hidden = $('#selNone').hidden = state.tab === 'dup';
   const list = state[state.tab].filter(matchQ);
@@ -328,7 +350,7 @@ function render() {
       <div class="why">${g.reasons.map(r => `<span class="badge ${g.sure ? 'ok' : 'warn'}">${r}</span>`).join('')}${g.sure ? '' : '<span class="src">controleer goed of dit dezelfde persoon is</span>'}${g.result ? `<span class="badge ${g.result.ok ? 'ok' : 'err'}">${esc(g.result.msg)}</span>` : ''}</div>
       ${g.done ? '' : `<div class="dups">${g.ps.map(p => dcCard(g, p)).join('')}</div>${previewMerge(g)}
       <div class="acts"><label><input type="checkbox" data-on="${esc(g.key)}" ${g.on ? 'checked' : ''}> Samenvoegen</label><button class="ghost mini" data-ign="${esc(g.key)}">Geen dubbel</button></div>`}</div>`).join('');
-  if (state.tab === 'phone' || state.tab === 'addr') html = list.slice(0, state.shown).map(e => `<div class="item"><div class="head"><span class="name">${esc(gName(e.p))}</span>${openLink(e.p)}${e.result ? `<span class="badge ${e.result.ok ? 'ok' : 'err'}">${esc(e.result.msg)}</span>` : ''}</div>
+  if (state.tab === 'phone' || state.tab === 'addr' || state.tab === 'name') html = list.slice(0, state.shown).map(e => `<div class="item"><div class="head"><span class="name">${esc(gName(e.p))}</span>${openLink(e.p)}${e.result ? `<span class="badge ${e.result.ok ? 'ok' : 'err'}">${esc(e.result.msg)}</span>` : ''}</div>
       <ul class="changes">${e.ch.map((c, k) => `<li><label class="cmp2"><input type="checkbox" data-k="${esc(e.key)}" data-c="${k}" ${c.on ? 'checked' : ''}> <span class="old">${esc(c.from)}</span> → <span class="new">${esc(c.to)}</span></label>
         ${c.why ? `<div class="src" style="margin-left:27px">${esc(c.why.join(' · '))}</div>` : ''}<button class="ghost mini" style="margin-left:27px" data-ign2="${esc(e.key)}" data-c="${k}">Niet meer voorstellen</button></li>`).join('')}</ul></div>`).join('');
   if (state.tab === 'empty') html = list.slice(0, state.shown).map(e => `<div class="item"><div class="head"><label><input type="checkbox" data-k="${esc(e.key)}" ${e.on ? 'checked' : ''}> <span class="name">${esc(gName(e.p))}</span></label>${openLink(e.p)}<span class="badge warn">${esc(e.why)}</span>
@@ -388,7 +410,7 @@ $('#list').addEventListener('click', e => {
   if (t.dataset.ign) { dupIgnored[t.dataset.ign] = today(); save('li2g.dupIgnored', dupIgnored); state.dup = state.dup.filter(g => g.key !== t.dataset.ign); render(); return; }
   if (t.dataset.ign2) {
     const e2 = state[state.tab].find(x => x.key === t.dataset.ign2), c = e2.ch[+t.dataset.c];
-    cleanIgnored[`${e2.key}|${state.tab === 'phone' ? 'tel' : 'adr'}|${c.from}`] = today();
+    cleanIgnored[`${e2.key}|${{ phone: 'tel', addr: 'adr', name: 'naam' }[state.tab]}|${c.from}`] = today();
     save('li2g.cleanIgnored', cleanIgnored); e2.ch.splice(+t.dataset.c, 1); if (!e2.ch.length) state[state.tab] = state[state.tab].filter(x => x !== e2); render(); return;
   }
   if (t.dataset.ign3) { cleanIgnored[`${t.dataset.ign3}|leeg`] = today(); save('li2g.cleanIgnored', cleanIgnored); state.empty = state.empty.filter(x => x.key !== t.dataset.ign3); render(); }
@@ -416,7 +438,7 @@ $('#btnApply').addEventListener('click', async () => {
   const tab = state.tab;
   const msg = tab === 'dup' ? `Je gaat ${sel.length} groep(en) dubbele contacten samenvoegen. Per groep blijft het hoofdcontact over met alle gegevens; ${sel.reduce((n, g) => n + g.ps.length - 1, 0)} contact(en) worden daarna verwijderd.`
     : tab === 'empty' ? `Je gaat ${sel.length} contact(en) verwijderen uit Google Contacts.`
-    : `Je gaat ${sel.length} ${tab === 'phone' ? 'telefoonnummer(s)' : 'adres(sen)'} aanpassen.`;
+    : `Je gaat ${sel.length} ${{ phone: 'telefoonnummer(s)', addr: 'adres(sen)', name: 'naam/namen' }[tab]} aanpassen.`;
   if (!confirm(`${msg}\n\nEerst wordt automatisch een back-up gedownload (voor-opschonen-….json), zodat je dit met Terugzetten kunt terugdraaien.\n\nDoorgaan?`)) return;
   state.busy = true; render(); const sum = $('#summary');
   try {
@@ -446,16 +468,18 @@ $('#btnApply').addEventListener('click', async () => {
         await sleep(800);
       }
     }
-    if (tab === 'phone' || tab === 'addr') {
+    if (tab === 'phone' || tab === 'addr' || tab === 'name') {
       const per = new Map(); sel.forEach(({ e, c }) => { (per.get(e) || per.set(e, []).get(e)).push(c); });
-      App.download([...per.keys()].map(e => e.p), tab === 'phone' ? 'voor-opschonen-telefoon' : 'voor-opschonen-adressen');
-      const list = [...per.entries()], field = tab === 'phone' ? 'phoneNumbers' : 'addresses';
+      App.download([...per.keys()].map(e => e.p), { phone: 'voor-opschonen-telefoon', addr: 'voor-opschonen-adressen', name: 'voor-opschonen-namen' }[tab]);
+      const list = [...per.entries()], field = { phone: 'phoneNumbers', addr: 'addresses', name: 'names' }[tab];
       for (let i = 0; i < list.length; i += 200) {
         const chunk = list.slice(i, i + 200), contacts = {};
         sum.textContent = `Bijwerken… ${i} van ${list.length}`;
         chunk.forEach(([e, cs]) => {
           const arr = clean(e.p[field] || []);
-          cs.forEach(c => { if (tab === 'phone') arr[c.i] = { ...arr[c.i], value: c.to }; else { const n = clean(c.toObj); delete n.formattedValue; arr[c.i] = n; } });
+          cs.forEach(c => { if (tab === 'phone') arr[c.i] = { ...arr[c.i], value: c.to };
+            else if (tab === 'name') arr[c.i] = { ...arr[c.i], unstructuredName: c.to };   // voor- en achternaam blijven precies zoals ze zijn
+            else { const n = clean(c.toObj); delete n.formattedValue; arr[c.i] = n; } });
           contacts[e.p.resourceName] = { etag: e.p.etag, [field]: arr };
         });
         try {

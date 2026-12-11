@@ -67,7 +67,7 @@ const state = { people: new Map(), groups: new Map(), entries: [], q: '', kind: 
 const adr = App.addrText;
 const bd = b => { const d = b.date; return d ? [d.day, d.month, d.year].filter(Boolean).join('-') : b.text || ''; };
 const FT = {
-  names: { l: 'Naam', t: a => a.map(n => n.displayName || [n.givenName, n.middleName, n.familyName].filter(Boolean).join(' ')).slice(0, 1).join('') },
+  names: { l: 'Naam', t: a => a.map(n => n.unstructuredName || n.displayName || [n.givenName, n.middleName, n.familyName].filter(Boolean).join(' ')).slice(0, 1).join('') },
   organizations: { l: 'Functie/werkgever', t: a => a.map(o => [o.title, o.name].filter(Boolean).join(' @ ')).filter(Boolean).join('; ') },
   phoneNumbers: { l: 'Telefoon', t: a => a.map(x => x.value).join('; ') },
   emailAddresses: { l: 'E-mail', t: a => a.map(x => x.value).join('; ') },
@@ -172,8 +172,8 @@ function hiddenItems() {
   for (const [k, d] of Object.entries(dup)) out.push({ key: 'li2g.dupIgnored', k, d, src: 'Opschonen · Dubbelen', what: `Geen dubbel: ${k.split('+').map(pname).join(' en ')}` });
   for (const [k, d] of Object.entries(cl)) {
     const [rn, type, ...v] = k.split('|'); const val = v.join('|');
-    out.push({ key: 'li2g.cleanIgnored', k, d, src: 'Opschonen · ' + (type === 'tel' ? 'Telefoonnummers' : type === 'adr' ? 'Adressen' : 'Onvolledig'),
-      what: type === 'leeg' ? `Laten staan: ${pname(rn)}` : `${pname(rn)}: ${type === 'tel' ? 'telefoonnummer' : 'adres'} “${val}” niet aanpassen` });
+    out.push({ key: 'li2g.cleanIgnored', k, d, src: 'Opschonen · ' + ({ tel: 'Telefoonnummers', adr: 'Adressen', naam: 'Namen' }[type] || 'Onvolledig'),
+      what: type === 'leeg' ? `Laten staan: ${pname(rn)}` : `${pname(rn)}: ${{ tel: 'telefoonnummer', adr: 'adres', naam: 'naam' }[type]} “${val}” niet aanpassen` });
   }
   for (const [k, d] of Object.entries(en)) { const [rn, type, ...v] = k.split('|'); out.push({ key: 'li2g.enrichIgnored', k, d, src: 'Aanvullen', what: `${pname(rn)}: ${type === 'email' ? 'e-mailadres' : 'telefoonnummer'} ${v.join('|')} niet toevoegen` }); }
   return out.sort((a, b) => String(b.d).localeCompare(String(a.d)));
