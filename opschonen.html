@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Contacten">
 <title>Opschonen</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="common.js?v=26.12.17"></script>
-<link rel="stylesheet" href="stijl.css?v=26.12.17">
+<script src="common.js?v=26.12.18"></script>
+<link rel="stylesheet" href="stijl.css?v=26.12.18">
 <style>
 .grp{border-top:1px solid var(--line);padding:14px 2px}
 .grp:first-child{border-top:0}
@@ -57,8 +57,8 @@
   <div class="in"><span id="summary" class="status"></span><button id="btnApply" disabled>Doorvoeren</button></div>
 </div>
 
-<script>window.NAV_VERSION = '26.12.17';</script>
-<script src="nav.js?v=26.12.17"></script>
+<script>window.NAV_VERSION = '26.12.18';</script>
+<script src="nav.js?v=26.12.18"></script>
 <script>
 {
 'use strict';
@@ -206,6 +206,7 @@ function findPhones() {
   for (const p of state.people) {
     const ch = [];
     (p.phoneNumbers || []).forEach((x, i) => {
+      if (/^\+[\d ]+$/.test((x.value || '').trim())) return;   // al internationaal (+31 6 53342948 e.d.): goed zo
       const to = fmtPhone(x.value);
       if (to && to !== x.value && !cleanIgnored[`${p.resourceName}|tel|${x.value}`]) ch.push({ i, from: x.value, to, on: false });
     });
@@ -286,7 +287,7 @@ function findEmpty() {
 /* ---------- tonen ---------- */
 const HINT = {
   dup: 'Contacten die waarschijnlijk dezelfde persoon zijn: zelfde e-mailadres, telefoonnummer of naam. Kies welk contact blijft (het <b>hoofdcontact</b>), bekijk het resultaat en vink <b>Samenvoegen</b> aan. Alle telefoonnummers, e-mailadressen, adressen, links, labels en notities komen dan bij het hoofdcontact; het andere contact wordt verwijderd. Is het geen dubbel, klik dan <b>Geen dubbel</b>.',
-  phone: 'Nederlandse telefoonnummers in één vorm: <b>+31 6 12 34 56 78</b> voor mobiel en <b>+31 20 123 4567</b> voor vast. Zo werken bellen en WhatsApp overal, ook in het buitenland. Buitenlandse nummers blijven zoals ze zijn.',
+  phone: 'Nederlandse nummers die nog niet internationaal zijn, zoals <b>06-12345678</b>, <b>020 1234567</b> of <b>+31 (0)6…</b>, worden <b>+31 6 12 34 56 78</b> of <b>+31 20 123 4567</b>. Zo werken bellen en WhatsApp overal, ook in het buitenland. Nummers die al met + beginnen (alleen cijfers en spaties) en buitenlandse nummers blijven zoals ze zijn.',
   addr: 'Nederlandse adressen netjes: postcode als "1234 AB" en het land als "Nederland". Met de knop hieronder zoekt de app ontbrekende postcodes en plaatsen op bij het Kadaster (PDOK); daarbij gaat alleen de adrestekst naar PDOK.',
   empty: 'Contacten zonder naam, of zonder telefoon, e-mail en adres. Open ze om aan te vullen, vink aan wat weg mag en klik <b>Verwijderen</b>. Vooraf wordt een back-up gedownload.'
 };
