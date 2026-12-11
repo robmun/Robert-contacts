@@ -208,6 +208,7 @@ async function api(path, opts = {}, attempt = 0) {
   if (r.status === 401 && attempt < 1) { App.resetToken(); return api(path, opts, attempt + 1); }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(data.error?.message || ('HTTP ' + r.status)); e.status = r.status; e.reason = data.error?.status; throw e; }
+  if (opts.method && opts.method !== 'GET') { try { await App.Log.capture(path, opts, data); } catch (e) {} }   // logboek
   return data;
 }
 

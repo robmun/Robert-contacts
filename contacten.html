@@ -53,6 +53,8 @@ textarea{min-height:110px;resize:vertical}
 .review li{margin:6px 0}
 .empty-detail{color:var(--mut);padding:40px 10px;text-align:center}
 .backbtn{display:none}
+.pastenote{border:1px solid var(--acc);background:var(--acc2);border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:15px}
+.pastenote.ok{border-color:var(--ok);background:var(--okbg)}
 .sharebox{border:1px solid var(--acc);background:var(--acc2);border-radius:12px;padding:12px 14px;margin:0 0 14px}
 .shitems{display:grid;gap:6px;margin:10px 0}
 .shitems label{display:flex;gap:8px;align-items:baseline;font-size:16px;overflow-wrap:anywhere}
@@ -113,6 +115,7 @@ button.hide:hover{border-color:var(--err);color:var(--err);background:var(--errb
         <input type="search" id="q" placeholder="Zoek op naam, bedrijf, e-mail, telefoon, plaats of label">
         <select id="lbl"><option value="">Alle labels</option></select>
         <button id="btnNew">+ Nieuw contact</button>
+        <button class="ghost" id="btnPaste" title="Plak een e-mailhandtekening, visitekaartje of profieltekst">📋 Uit tekst</button>
       </div>
       <div class="count" id="count"></div>
       <div class="rows" id="rows"></div>
@@ -193,9 +196,10 @@ $('#lbl').addEventListener('change', () => { state.shown = 200; renderList(); })
 $('#rows').addEventListener('click', e => {
   if (e.target.id === 'more') { state.shown += 200; renderList(); return; }
   const b = e.target.closest('[data-rn]'); if (!b) return;
-  state.sel = b.dataset.rn; state.mode = 'view'; state.hidden = new Set(); state.share = false; renderList(); renderDetail();
+  state.sel = b.dataset.rn; state.mode = 'view'; state.hidden = new Set(); state.share = false; state.pasteNote = ''; renderList(); renderDetail();
 });
-$('#btnNew').addEventListener('click', () => { state.sel = null; state.mode = 'edit'; state.form = toForm(null); renderList(); renderDetail(); });
+$('#btnNew').addEventListener('click', () => { state.sel = null; state.mode = 'edit'; state.form = toForm(null); state.pasteNote = ''; renderList(); renderDetail(); });
+$('#btnPaste').addEventListener('click', () => { state.sel = null; state.mode = 'paste'; state.pasteNote = ''; renderList(); renderDetail(); setTimeout(() => $('#ptext')?.focus(), 50); });
 
 /* ---------- detail ---------- */
 const bdayText = b => { const d = b?.date; if (!d?.month) return b?.text || ''; return `${d.day} ${MONTHS[d.month - 1]}${d.year ? ' ' + d.year : ''}`; };
@@ -203,7 +207,8 @@ const addrText = a => a ? ([a.streetAddress, [a.postalCode, a.city].filter(Boole
 function renderDetail() {
   const el = $('#detail'); el.classList.add('open');
   const back = '<button class="ghost backbtn" id="back">‹ Terug</button>';
-  if (state.mode === 'edit' || state.mode === 'review') { el.innerHTML = back + (state.mode === 'edit' ? formHtml() : reviewHtml()); return; }
+  if (state.mode === 'paste') { el.innerHTML = back + pasteHtml(); return; }
+  if (state.mode === 'edit' || state.mode === 'review') { el.innerHTML = back + (state.mode === 'edit' ? (state.pasteNote || '') + formHtml() : reviewHtml()); return; }
   const p = state.byRes.get(state.sel); if (!p) { el.innerHTML = back + '<div class="empty-detail">Kies een contact uit de lijst.</div>'; return; }
   const o = primaryOrg(p), rows = []; let k = 0;
   // elk veld krijgt een × om het tijdelijk te verbergen (bijvoorbeeld voor een schermafbeelding)
@@ -232,11 +237,13 @@ $('#detail').addEventListener('click', e => {
   const h = e.target.closest('[data-hide]'); if (h) { state.hidden.add(h.dataset.hide); renderDetail(); return; }
   if (id === 'unhide') { state.hidden = new Set(); renderDetail(); return; }
   if (id === 'share') { state.share = !state.share; renderDetail(); return; }
+  if (id === 'pasteGo') { pasteGo(); return; }
+  if (id === 'pasteMerge') { const m = state.byRes.get(e.target.dataset.rn); state.sel = m.resourceName; state.form = mergeForm(toForm(m), state.parsed); state.pasteNote = `<div class="pastenote ok">Gegevens uit de tekst zijn toegevoegd aan <b>${esc(gName(m))}</b>. Controleer ze en klik op <b>Bekijk wijzigingen</b>.</div>`; state.mode = 'edit'; renderList(); renderDetail(); return; }
   if (id === 'shareCancel') { state.share = false; renderDetail(); return; }
   if (id === 'shareGo' || id === 'shareDl') { shareCard(id === 'shareDl'); return; }
   if (id === 'back') { if (state.mode !== 'view') { state.mode = 'view'; renderDetail(); } $('#detail').classList.remove('open'); return; }
   if (id === 'edit') { state.form = toForm(state.byRes.get(state.sel)); state.mode = 'edit'; renderDetail(); return; }
-  if (id === 'cancel') { state.mode = 'view'; renderDetail(); if (!state.sel) $('#detail').classList.remove('open'); return; }
+  if (id === 'cancel') { state.mode = 'view'; state.pasteNote = ''; state.pasteText = ''; renderDetail(); if (!state.sel) $('#detail').classList.remove('open'); return; }
   if (id === 'review') { readForm(); const ch = diff(); if (!ch.length) { $('#fmsg').textContent = 'Er is niets veranderd.'; return; } if (!state.form.given && !state.form.family && !state.form.company) { $('#fmsg').textContent = 'Vul minstens een naam of bedrijf in.'; return; } state.mode = 'review'; renderDetail(); return; }
   if (id === 'backedit') { state.mode = 'edit'; renderDetail(); return; }
   if (id === 'save') { save(); return; }
@@ -244,6 +251,96 @@ $('#detail').addEventListener('click', e => {
     state.form[k].push(k === 'addrs' ? { street: '', postal: '', city: '', country: '', type: 'home', orig: -1 } : { value: '', type: k === 'phones' ? 'mobile' : k === 'emails' ? 'home' : '' }); renderDetail(); return; }
   const x = e.target.closest('[data-delrow]'); if (x) { readForm(); state.form[x.dataset.delrow].splice(+x.dataset.i, 1); renderDetail(); }
 });
+
+/* ---------- nieuw contact uit geplakte tekst ---------- */
+function pasteHtml() {
+  return `<h2 style="margin-bottom:6px">Nieuw contact uit tekst</h2>
+    <p class="hint">Plak hieronder een e-mailhandtekening, de tekst van een visitekaartje of een profiel. De app haalt er naam, functie, bedrijf, telefoon, e-mail, adres en website uit en vult het formulier in. Jij controleert alles voordat er iets wordt opgeslagen.</p>
+    <textarea id="ptext" rows="10" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)" placeholder="Bijvoorbeeld:&#10;Met vriendelijke groet,&#10;Jan de Vries&#10;Accountmanager&#10;Voorbeeld B.V.&#10;Kerkstraat 1, 1234 AB Bussum&#10;M: 06 12 34 56 78&#10;jan@voorbeeld.nl">${esc(state.pasteText || '')}</textarea>
+    <div class="row" style="margin-top:10px"><button id="pasteGo">Herkennen</button><button class="ghost" id="cancel">Annuleren</button><span class="status" id="pmsg"></span></div>`;
+}
+const PHONE_RE = /(?:\+|00)\s?\d{1,3}[\s().\/-]*\d(?:[\s().\/-]*\d){6,12}|\b0\d(?:[\s().\/-]*\d){8}\b/g;
+const FREE_MAIL = /^(gmail|googlemail|hotmail|outlook|live|msn|icloud|me|mac|yahoo|ziggo|kpnmail|kpnplanet|planet|xs4all|home|chello|casema|hetnet|tele2|online|upcmail|quicknet|zeelandnet|proton|protonmail)\./i;
+const GREET = /^(met )?(vriendelijke|hartelijke|beste|warme|zonnige|sportieve)? ?(groet(en|jes)?|mvg|m\.v\.g\.?|kind regards|best regards|regards|best|cheers|thanks|bedankt|dank je( wel)?|hoi|hallo|beste|groetjes)\b[\s,!.]*$/i;
+const COMPANY_RE = /\b(b\.\s?v\.?|n\.\s?v\.?|bv|nv|vof|gmbh|ltd|inc|llc|holding|groep|group|advocaten|notarissen|notaris|accountants|consultancy|consulting|stichting|vereniging|gemeente|ministerie|universiteit|hogeschool|ziekenhuis|bank|makelaars?)\b/i;
+const PARTS = new Set(['de', 'van', 'der', 'den', 'het', 'ten', 'ter', 'te', "'t", 'in', 'op', 'la', 'le', 'du', 'von', 'di', 'da', 'dos', 'del', 'zu']);
+function splitName(l) {
+  const w = l.split(' ').filter(x => x && !/^\(.*\)$/.test(x));
+  let k = w.findIndex((x, j) => j > 0 && PARTS.has(x.toLowerCase())); if (k < 0) k = w.length - 1;
+  return { given: w.slice(0, k).join(' '), family: w.slice(k).join(' ') };
+}
+function parseText(txt) {
+  const L = txt.replace(/\r/g, '').split('\n').flatMap(l => l.split(/\s+[|•·]\s+/)).map(l => l.replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '').replace(/\s+/g, ' ').replace(/^[|•·\-–]\s*/, '').trim()).filter(Boolean);
+  const f = toForm(null), used = new Set();
+  L.forEach((l, i) => {
+    for (const m of l.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)) { if (!f.emails.some(e => e.value.toLowerCase() === m[0].toLowerCase())) f.emails.push({ value: m[0], type: FREE_MAIL.test(m[0].split('@')[1]) ? 'home' : 'work' }); used.add(i); }
+    for (const m of l.matchAll(/\b(?:https?:\/\/|www\.)[^\s,;<>]+|\b(?:[a-z]{2,3}\.)?linkedin\.com\/in\/[^\s,;<>]+/gi)) {
+      let v = m[0].replace(/[).,]+$/, ''); if (!/^https?:/i.test(v)) v = 'https://' + v;
+      if (!f.links.some(x => x.value === v)) f.links.push({ value: v, type: '' }); used.add(i);
+    }
+    const noMail = l.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, ' ').replace(/\b(?:https?:\/\/|www\.)\S+/gi, ' ');
+    for (const m of noMail.matchAll(PHONE_RE)) {
+      const digits = m[0].replace(/\D/g, ''); if (digits.length < 9 || digits.length > 15) continue;
+      const v = m[0].trim(), d = v.replace(/\(0\)/, '').replace(/[^\d+]/g, '');
+      if (f.phones.some(x => App.phoneKey(x.value) === App.phoneKey(v))) continue;
+      const lab = l.toLowerCase().slice(0, m.index + 1);
+      const type = /fax/.test(lab) ? 'workFax' : /^(\+316|00316|06)/.test(d) || /\b(m|mob|mobiel|gsm|cell)\b/.test(lab) ? 'mobile' : /(prive|privé|thuis|home)/.test(lab) ? 'home' : 'work';
+      f.phones.push({ value: v, type }); used.add(i);
+    }
+  });
+  L.forEach((l, i) => {
+    const m = l.match(/\b(\d{4})\s?([A-Z]{2})\b\s*,?\s*([A-Za-zÀ-ÿ'.\- ]{2,40})?/); if (!m) return;
+    let street = l.slice(0, m.index).replace(/[,\s|·•-]+$/, '').replace(/^(adres|address|bezoekadres|postadres)\s*:?\s*/i, '').trim();
+    if (!(street && /\d/.test(street))) { street = ''; const prev = L[i - 1]; if (prev && !used.has(i - 1) && /[A-Za-zÀ-ÿ].*\s\d+\s?[a-zA-Z]?(-\d+)?$/.test(prev)) { street = prev.replace(/^(adres|address|bezoekadres)\s*:?\s*/i, ''); used.add(i - 1); } }
+    f.addrs.push({ street, postal: m[1] + ' ' + m[2], city: (m[3] || '').replace(/\b(nederland|the netherlands|nl)\b/i, '').trim(), country: 'Nederland', type: 'work', orig: -1 }); used.add(i);
+  });
+  const rest = L.map((l, i) => ({ l: l.replace(/^(naam|name|functie|title|bedrijf|company)\s*:\s*/i, ''), i })).filter(x => !used.has(x.i) && !/\d|@|https?:|www\./i.test(x.l) && !GREET.test(x.l) && x.l.length <= 70 && !/^(t|m|e|w|f|tel|mob|mobiel|telefoon|email|e-mail|web|website|adres|fax)\s*[:.]?$/i.test(x.l));
+  const isName = l => { const w = l.split(' '); return w.length >= 2 && w.length <= 6 && !COMPANY_RE.test(l) && w.every(x => /^[A-ZÀ-Ý(]/.test(x) || PARTS.has(x.toLowerCase()) || /^[A-Z]\.$/.test(x)); };
+  const ni = rest.findIndex(x => isName(x.l));
+  if (ni >= 0) Object.assign(f, splitName(rest[ni].l));
+  const others = rest.filter((x, k) => k !== ni && (ni < 0 || x.i > rest[ni].i));
+  const comp = others.find(x => COMPANY_RE.test(x.l));
+  const tl = others.find(x => x !== comp);
+  if (comp) f.company = comp.l;
+  if (tl) {
+    const m = tl.l.match(/^(.+?)\s+(?:bij|at|@|\||–|-)\s+(.+)$/i);
+    if (m && !f.company) { f.title = m[1].trim(); f.company = m[2].trim(); }
+    else { f.title = tl.l; if (!f.company) { const c2 = others.find(x => x !== tl && x.i > tl.i); if (c2) f.company = c2.l; } }
+  }
+  if (!f.company) { const dom = f.emails.map(e => e.value.split('@')[1]).find(d => d && !FREE_MAIL.test(d)); if (dom) { const b = dom.split('.').slice(-2, -1)[0]; f.company = b.charAt(0).toUpperCase() + b.slice(1); } }
+  if (!f.given && !f.family && f.emails[0]) { const lp = f.emails[0].value.split('@')[0].split(/[._-]/).filter(x => x.length > 1); if (lp.length >= 2) Object.assign(f, splitName(lp.map(x => PARTS.has(x) ? x : x[0].toUpperCase() + x.slice(1)).join(' '))); }
+  return f;
+}
+function findExisting(f) {
+  const em = new Set(f.emails.map(e => e.value.toLowerCase())), ph = new Set(f.phones.map(x => App.phoneKey(x.value)).filter(k => k.length >= 9));
+  const nk = (f.given || f.family) ? App.nameKey(f.given, f.family) : '';
+  let best = null, why = '';
+  for (const p of state.byRes.values()) {
+    if ((p.emailAddresses || []).some(e => em.has((e.value || '').toLowerCase()))) { best = p; why = 'zelfde e-mailadres'; break; }
+    if ((p.phoneNumbers || []).some(x => ph.has(App.phoneKey(x.value)))) { best = p; why = 'zelfde telefoonnummer'; break; }
+    if (!best && nk && nk.includes(' ') && p.names?.[0] && App.nameKey(p.names[0].givenName || '', p.names[0].familyName || '') === nk) { best = p; why = 'zelfde naam'; }
+  }
+  return best && { p: best, why };
+}
+function mergeForm(base, add) {
+  ['given', 'family', 'title', 'company'].forEach(k => { if (!base[k] && add[k]) base[k] = add[k]; });
+  add.emails.forEach(e => { if (!base.emails.some(x => x.value.toLowerCase() === e.value.toLowerCase())) base.emails.push(e); });
+  add.phones.forEach(e => { if (!base.phones.some(x => App.phoneKey(x.value) === App.phoneKey(e.value))) base.phones.push(e); });
+  add.links.forEach(e => { if (!base.links.some(x => x.value.replace(/\/+$/, '').toLowerCase() === e.value.replace(/\/+$/, '').toLowerCase())) base.links.push(e); });
+  add.addrs.forEach(a => { if (!base.addrs.some(x => normText(x.street + ' ' + x.postal) === normText(a.street + ' ' + a.postal))) base.addrs.push(a); });
+  return base;
+}
+function pasteGo() {
+  const txt = $('#ptext').value; state.pasteText = txt;
+  if (!txt.trim()) { $('#pmsg').textContent = 'Plak eerst een stuk tekst.'; return; }
+  const f = parseText(txt); state.parsed = f;
+  const found = [f.given || f.family ? 'naam' : '', f.title ? 'functie' : '', f.company ? 'bedrijf' : '', f.phones.length ? f.phones.length + ' telefoon' : '', f.emails.length ? f.emails.length + ' e-mail' : '', f.addrs.length ? 'adres' : '', f.links.length ? 'website' : ''].filter(Boolean);
+  if (!found.length) { $('#pmsg').textContent = 'In deze tekst heb ik geen contactgegevens gevonden.'; return; }
+  const ex = findExisting(f);
+  state.form = JSON.parse(JSON.stringify(f)); state.sel = null; state.mode = 'edit';
+  state.pasteNote = `<div class="pastenote">Herkend: ${esc(found.join(', '))}. Controleer en verbeter wat nodig is.${ex ? `<div style="margin-top:8px"><b>Let op:</b> dit lijkt op <b>${esc(gName(ex.p))}</b> (${ex.why}). <button class="mini" id="pasteMerge" data-rn="${esc(ex.p.resourceName)}">Dat contact aanvullen</button></div>` : ''}</div>`;
+  renderDetail();
+}
 
 /* ---------- delen als visitekaartje (.vcf) ---------- */
 function shareItems(p) {
@@ -445,7 +542,7 @@ async function save() {
       for (const r of [...new Set([...add, ...rem])]) await api(`${r}/members:modify`, { method: 'POST', body: { resourceNamesToAdd: add.includes(r) ? [p.resourceName] : [], resourceNamesToRemove: rem.includes(r) ? [p.resourceName] : [] } });
       if (add.length || rem.length || !fields.length) p = await api(`${p.resourceName}?personFields=${FIELDS}`);
     }
-    state.sel = p.resourceName; state.mode = 'view'; state.hidden = new Set();
+    state.sel = p.resourceName; state.mode = 'view'; state.hidden = new Set(); state.pasteNote = ''; state.pasteText = '';
     await App.Data.put(p);   // kopie bijwerken; lijst en detail worden opnieuw getekend
     App.Bar.note(`✓ ${gName(p)} ${isNew ? 'aangemaakt' : 'opgeslagen'} in Google Contacts`); setTimeout(() => App.Bar.note(''), 4000);
   } catch (e) { msg.className = 'status err'; msg.textContent = 'Mislukt: ' + e.message; $('#save').disabled = false; }

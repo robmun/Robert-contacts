@@ -71,7 +71,83 @@ async function api(path, opts = {}, attempt = 0) {
   if (r.status === 401 && attempt < 1) { resetToken(); return api(path, opts, attempt + 1); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(d.error?.message || 'HTTP ' + r.status); e.status = r.status; e.reason = d.error?.status; throw e; }
+  if (opts.method && opts.method !== 'GET') { try { await Log.capture(path, opts, d); } catch (e) { console.warn('logboek', e); } }
   return d;
+}
+
+/* ---------- logboek: alles wat de app in Google Contacts verandert ---------- */
+// Per contact wordt vastgelegd wat er was en wat het werd, zodat je het later kunt terugdraaien.
+// Het logboek staat in deze browser en (als je keuzes in Google Drive worden bewaard) ook in je Google-account.
+const LOGFILE = 'logboek.json', LOGMAX = 2000, LOGDAYS = 365;
+const pickF = (o, fs) => { const r = {}; fs.forEach(f => { r[f] = clean(o?.[f] || []); }); return r; };
+const Log = {
+  entries: null, _p: null, timer: null, listeners: [],
+  load() { return this._p || (this._p = idbGet('log').then(v => { this.entries = Array.isArray(v) ? v : []; return this.entries; }).catch(() => (this.entries = []))); },
+  onChange(f) { this.listeners.push(f); },
+  async save(push = true) {
+    const cut = Date.now() - LOGDAYS * 864e5;
+    this.entries = this.entries.filter(e => e.t > cut).sort((a, b) => a.t - b.t).slice(-LOGMAX);
+    await idbSet('log', this.entries); this.listeners.forEach(f => { try { f(this.entries); } catch (e) {} });
+    if (push && Sync.state === 'aan') { clearTimeout(this.timer); this.timer = setTimeout(() => this.sync().catch(() => {}), 3000); }
+  },
+  async add(list) { await this.load(); this.entries.push(...list); await this.save(); },
+  async mark(id, patch) { await this.load(); const e = this.entries.find(x => x.id === id); if (e) Object.assign(e, patch); await this.save(); },
+  capture(path, opts, d) {
+    if (/^https?:/.test(path)) return;
+    const [p0, qs] = path.split('?'), q = new URLSearchParams(qs || '');
+    const by = rn => (Data.people || []).find(p => p.resourceName === rn);
+    const nm = p => p ? gName(p) : '';
+    const batch = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const base = { t: Date.now(), page: (location.pathname.split('/').pop() || 'index.html').replace('.html', ''), batch };
+    let i = 0; const id = () => batch + '-' + (i++); const out = [];
+    if (p0.endsWith(':updateContact')) {
+      const rn = p0.replace(':updateContact', ''), fs = (q.get('updatePersonFields') || '').split(',').filter(Boolean), b = by(rn);
+      out.push({ ...base, id: id(), kind: 'update', rn, name: nm(d?.names ? d : b), fields: fs, before: pickF(b, fs), after: pickF(opts.body, fs) });
+    } else if (p0 === 'people:batchUpdateContacts') {
+      const fs = (opts.body.updateMask || '').split(',').filter(Boolean);
+      for (const [rn, c] of Object.entries(opts.body.contacts || {})) {
+        const r = d.updateResult?.[rn]; if (!r?.person || r.status?.code) continue;
+        const b = by(rn); out.push({ ...base, id: id(), kind: 'update', rn, name: nm(b), fields: fs, before: pickF(b, fs), after: pickF(c, fs) });
+      }
+    } else if (p0 === 'people:createContact') out.push({ ...base, id: id(), kind: 'create', rn: d.resourceName, name: gName(d), after: clean(opts.body) });
+    else if (p0 === 'people:batchCreateContacts') (d.createdPeople || []).forEach((r, k) => { const c = opts.body.contacts[k]?.contactPerson || {};
+      if (r.person && !r.status?.code) out.push({ ...base, id: id(), kind: 'create', rn: r.person.resourceName, name: gName(c), after: clean(c) }); });
+    else if (p0 === 'people:batchDeleteContacts') (opts.body.resourceNames || []).forEach(rn => { const b = by(rn); out.push({ ...base, id: id(), kind: 'delete', rn, name: nm(b), before: b ? clean(strip(b)) : null }); });
+    else if (p0.endsWith('/members:modify')) {
+      const g = p0.replace('/members:modify', ''), gname = (Data.groups || []).find(x => x.resourceName === g)?.name || opts.groupName || g.split('/')[1];
+      [['add', opts.body.resourceNamesToAdd], ['remove', opts.body.resourceNamesToRemove]].forEach(([how, rns]) => (rns || []).forEach(rn => out.push({ ...base, id: id(), kind: 'label', how, group: g, gname, rn, name: nm(by(rn)) })));
+    } else if (p0.endsWith(':updateContactPhoto')) { const rn = p0.replace(':updateContactPhoto', ''); out.push({ ...base, id: id(), kind: 'photo', rn, name: nm(by(rn)) }); }
+    if (out.length) return this.add(out);
+  },
+  // samenvoegen met het logboek in Google Drive (andere toestellen)
+  async sync() {
+    if (!has(S.drive) || !Sync.tokenFn) return;
+    await this.load();
+    const fid = await findAppFile(LOGFILE);
+    let changed = false;
+    if (fid) {
+      const d = await (await dfetch(`https://www.googleapis.com/drive/v3/files/${fid}?alt=media`)).json().catch(() => ({}));
+      const mine = new Map(this.entries.map(e => [e.id, e]));
+      for (const e of Array.isArray(d.entries) ? d.entries : []) {
+        const m = mine.get(e.id);
+        if (!m) { this.entries.push(e); changed = true; } else if (e.undone && !m.undone) { m.undone = e.undone; changed = true; }
+      }
+    }
+    if (changed) await this.save(false);
+    await writeAppFile(fid, LOGFILE, JSON.stringify({ app: 'contacten-logboek', bijgewerkt: new Date().toISOString(), entries: this.entries }));
+  }
+};
+async function findAppFile(name) {
+  const q = encodeURIComponent(`name='${name}'`);
+  const f = (await (await dfetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id)`)).json()).files || [];
+  return f[0]?.id || null;
+}
+async function writeAppFile(id, name, body) {
+  if (id) { await dfetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body }); return id; }
+  const b = 'li2g' + Date.now();
+  const mp = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: ['appDataFolder'] })}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
+  const r = await dfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: mp });
+  return (await r.json()).id;
 }
 
 /* ---------- keuzes in Google Drive ---------- */
@@ -133,6 +209,7 @@ const KeuzeSync = {
     try {
       setState('bezig', 'Keuzes ophalen uit je Google-account…');
       const ch = await pull(); await push();
+      Log.sync().catch(e => console.warn('logboek', e));
       if (ch) pullListeners.forEach(f => { try { f(); } catch (e) {} });
       setState('aan', 'Keuzes worden bewaard in je Google-account (verborgen app-map in Google Drive), dus ze gelden in elke browser.');
       return ch;
@@ -181,7 +258,7 @@ const Data = {
       if (c && c.fields === FIELDS && Array.isArray(c.people)) Object.assign(this, { people: c.people, groups: c.groups || [], me: c.me, syncToken: c.syncToken, syncedAt: c.syncedAt });
     } catch (e) {}
     if (this.people) this.emit(); else Bar.render();
-    if (tokenValid()) this.sync().catch(() => {});
+    if (tokenValid() && navigator.onLine !== false) this.sync().catch(() => {});
   },
   async sync({ full = false } = {}) {
     if (this.busy) return this._p;
@@ -251,6 +328,12 @@ const Bar = {
     const el = document.getElementById('sessionbar'); if (!el) return;
     const logged = tokenValid(), d = Data;
     const who = d.me?.name || d.me?.email || '';
+    if (navigator.onLine === false) {
+      // geen internet: de opgeslagen kopie blijft gewoon bruikbaar
+      el.classList.remove('sb-login');
+      el.innerHTML = `<span class="sb-st">📴 <b>Geen internet.</b> ${d.people ? `Je ziet de opgeslagen kopie (${d.people.length} contacten, bijgewerkt ${ago(d.syncedAt)}). Zoeken, bekijken, bellen en verjaardagen werken gewoon; bewerken en synchroniseren kan weer zodra je verbinding hebt.` : 'Op dit toestel staat nog geen opgeslagen kopie van je contacten.'}</span>`;
+      return;
+    }
     el.classList.toggle('sb-login', !logged && !d.busy);
     if (!logged && !d.busy) {
       // Niet (meer) ingelogd: een grote, duidelijke knop bovenaan
@@ -286,6 +369,8 @@ document.addEventListener('click', async e => {
   }
 });
 setInterval(() => Bar.render(), 30000);
+window.addEventListener('offline', () => Bar.render());
+window.addEventListener('online', () => { Bar.render(); if (tokenValid() && Data.people) Data.sync().catch(() => {}); });
 
 /* ---------- namen en bedrijven vergelijken ---------- */
 const TITLES = new Set(['mba','emba','msc','bsc','ma','ba','bba','phd','dr','drs','ir','ing','mr','prof','llm','cpa','ra','rc','pmp','cfa','jr','sr','ii','iii']);
@@ -345,6 +430,6 @@ function routeMenu(addr) {
     <a href="https://waze.com/ul?q=${q}&navigate=yes" target="_blank" rel="noopener">Waze</a>
     <a href="https://maps.apple.com/?daddr=${q}" target="_blank" rel="noopener">Apple Kaarten</a></div></details>`;
 }
-window.App = { VERSION, S, sleep, esc, getToken, has, resetToken, tokenValid, api, KeuzeSync, Data, Bar, words, normText, nameWords, nameKey, personKeys, sameCompany,
+window.App = { VERSION, S, Log, sleep, esc, getToken, has, resetToken, tokenValid, api, KeuzeSync, Data, Bar, words, normText, nameWords, nameKey, personKeys, sameCompany,
   gName, primaryOrg, liSlug, phoneKey, routeMenu, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
 })();

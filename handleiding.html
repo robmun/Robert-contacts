@@ -24,7 +24,7 @@ pre,.scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
-<body><div class="wrap"><nav class="scroll"><a href="#deel-1-op-github-zetten">Deel 1 — Op GitHub zetten</a><a href="#deel-2-google-cloud-instellen">Deel 2 — Google Cloud instellen</a><a href="#eerste-keer-gebruiken">Eerste keer gebruiken</a><a href="#contacten-contactenhtml">Contacten (contacten.html)</a><a href="#verjaardagen-verjaardagenhtml">Verjaardagen (verjaardagen.html)</a><a href="#contactenkaart-kaarthtml">Contactenkaart (kaart.html)</a><a href="#aanvullen-aanvullenhtml">Aanvullen (aanvullen.html)</a><a href="#opschonen-opschonenhtml">Opschonen (opschonen.html)</a><a href="#linkedin-sync-linkedinhtml">LinkedIn-sync (linkedin.html)</a><a href="#terugzetten-herstelhtml">Terugzetten (herstel.html)</a><a href="#keuzes-in-je-google-account">Keuzes in je Google-account</a><a href="#wat-de-app-wel-en-niet-doet">Wat de app wel en niet doet</a><a href="#problemen">Problemen</a></nav><main>
+<body><div class="wrap"><nav class="scroll"><a href="#deel-1-op-github-zetten">Deel 1 — Op GitHub zetten</a><a href="#deel-2-google-cloud-instellen">Deel 2 — Google Cloud instellen</a><a href="#eerste-keer-gebruiken">Eerste keer gebruiken</a><a href="#contacten-contactenhtml">Contacten (contacten.html)</a><a href="#verjaardagen-verjaardagenhtml">Verjaardagen (verjaardagen.html)</a><a href="#contactenkaart-kaarthtml">Contactenkaart (kaart.html)</a><a href="#aanvullen-aanvullenhtml">Aanvullen (aanvullen.html)</a><a href="#opschonen-opschonenhtml">Opschonen (opschonen.html)</a><a href="#linkedin-sync-linkedinhtml">LinkedIn-sync (linkedin.html)</a><a href="#terugzetten-herstelhtml">Terugzetten (herstel.html)</a><a href="#logboek-logboekhtml">Logboek (logboek.html)</a><a href="#keuzes-in-je-google-account">Keuzes in je Google-account</a><a href="#wat-de-app-wel-en-niet-doet">Wat de app wel en niet doet</a><a href="#problemen">Problemen</a></nav><main>
 <h1 id="contacten-je-google-contacten-in-de-browser">Contacten — je Google-contacten in de browser</h1>
 <p>Het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).</p>
 <p>Een webapp voor je Google-contacten: zoeken, bekijken, bewerken en delen, verjaardagen, een kaart, aanvullen uit je eigen Google-account, opschonen en bijwerken vanuit LinkedIn. Hij werkt op de computer en op de iPhone. Alles draait in je browser; de gegevens gaan alleen naar Google zelf. Er verandert nooit iets in Google zonder dat jij het eerst ziet en bevestigt.</p>
@@ -72,6 +72,11 @@ pre,.scroll{overflow-x:auto}
 <td><code>herstel.html</code></td>
 <td>Iets terugzetten uit een back-upbestand.</td>
 </tr>
+<tr>
+<td>📜 Logboek</td>
+<td><code>logboek.html</code></td>
+<td>Alles wat de app in Google heeft veranderd, met terugdraaien; en je verborgen voorstellen.</td>
+</tr>
 </tbody>
 </table></div>
 <p>De installatie hieronder doe je één keer. Reken op zo'n 20 minuten.</p>
@@ -83,8 +88,8 @@ pre,.scroll{overflow-x:auto}
 <li>Kies <strong>Public</strong>. GitHub Pages is alleen gratis voor openbare repo's. Er staat alleen de code; er gaan geen contactgegevens mee.</li>
 <li>Klik <strong>Create repository</strong>.</li>
 <li>Klik op de pagina van je nieuwe repo op <strong>uploading an existing file</strong>, sleep alle bestanden erin en klik <strong>Commit changes</strong>. Alle bestanden moeten naast elkaar in de hoofdmap staan:</li>
-<li>pagina's: <code>index.html</code>, <code>contacten.html</code>, <code>verjaardagen.html</code>, <code>kaart.html</code>, <code>aanvullen.html</code>, <code>opschonen.html</code>, <code>linkedin.html</code>, <code>herstel.html</code></li>
-<li>gedeeld: <code>common.js</code>, <code>nav.js</code>, <code>stijl.css</code> en <code>versie.json</code> (het versienummer)</li>
+<li>pagina's: <code>index.html</code>, <code>contacten.html</code>, <code>verjaardagen.html</code>, <code>kaart.html</code>, <code>aanvullen.html</code>, <code>opschonen.html</code>, <code>linkedin.html</code>, <code>herstel.html</code>, <code>logboek.html</code></li>
+<li>gedeeld: <code>common.js</code>, <code>nav.js</code>, <code>stijl.css</code>, <code>sw.js</code> (voor werken zonder internet) en <code>versie.json</code> (het versienummer)</li>
 <li>voor het beginscherm van je iPhone: <code>manifest.webmanifest</code>, <code>icon-180.png</code>, <code>icon-512.png</code></li>
 <li>de handleiding: <code>README.md</code> en <code>handleiding.html</code></li>
 <li>Ga naar <strong>Settings → Pages</strong>.</li>
@@ -142,6 +147,7 @@ pre,.scroll{overflow-x:auto}
 <li><strong>Icoon op je beginscherm:</strong> open de app in Safari, tik op <strong>Deel</strong> (vierkantje met pijl) → <strong>Zet op beginscherm</strong> → <strong>Voeg toe</strong>. Je krijgt een blauw icoon "Contacten" dat meteen de contactenlijst opent. De app opent dan in Safari, zodat inloggen en de opgeslagen kopie gewoon werken.</li>
 <li><strong>Pop-ups:</strong> gebeurt er niets als je op de inlogknop tikt, kijk dan bij <strong>Instellingen → Apps → Safari</strong> of <strong>Blokkeer pop-ups</strong> uit staat (of sta pop-ups toe voor je github.io-adres).</li>
 <li><strong>Zoekveld:</strong> met het <strong>×</strong> rechts in het zoekveld maak je het in één tik leeg.</li>
+<li><strong>Zonder internet:</strong> heb je de app één keer met internet geopend, dan opent hij daarna ook zonder verbinding (in het vliegtuig, of op een plek zonder bereik). Bovenaan staat dan <strong>📴 Geen internet</strong>. Je ziet de opgeslagen kopie van je contacten: zoeken, bekijken, bellen, de route en verjaardagen werken gewoon. Bewerken, inloggen en synchroniseren kan weer zodra je verbinding hebt; dan werkt de app zichzelf ook vanzelf bij. Dit werkt ook op de computer.</li>
 <li><strong>Automatisch bijwerken:</strong> elke keer dat je de app opent, of ernaar terugkeert vanaf je beginscherm, kijkt hij in <code>versie.json</code> op GitHub of er een nieuwere versie is. Zo ja, dan laadt hij die meteen; je ziet het aan het versienummer bovenaan. Ben je op dat moment iets aan het bewerken of aanvinken, dan verschijnt eerst een blauwe balk <strong>Nieuwe versie … — Later / Bijwerken</strong>, zodat er niets verloren gaat. Zonder internet werkt de app gewoon verder met de versie die hij heeft. Dit werkt ook op de computer.</li>
 </ul>
 <hr />
@@ -156,6 +162,7 @@ pre,.scroll{overflow-x:auto}
 <li><strong>Voor een schermafbeelding:</strong> klik op het <strong>×</strong> achter een veld (of bij de foto) om het te verbergen. Er verandert niets in Google: open je het contact opnieuw, of klik je <strong>Alles weer tonen</strong>, dan staat alles er weer.</li>
 <li><strong>✎ Bewerken:</strong> naam, functie en werkgever, telefoonnummers en e-mailadressen (meerdere, met soort), alle adressen (thuis/werk/overig; toevoegen en weghalen kan), verjaardag (jaar mag leeg), links, Google-labels en notitie. Klik <strong>Bekijk wijzigingen</strong>: je ziet per veld <strong>nu</strong> (rood) en <strong>wordt</strong> (groen). Pas met <strong>Opslaan in Google</strong> wordt het opgeslagen.</li>
 <li><strong>+ Nieuw contact:</strong> hetzelfde formulier, leeg. Na <strong>Bekijk wijzigingen</strong> en <strong>Aanmaken</strong> staat het contact in Google Contacts.</li>
+<li><strong>📋 Uit tekst:</strong> plak een e-mailhandtekening, de tekst van een visitekaartje of een profiel en tik op <strong>Herkennen</strong>. De app haalt er naam, functie, bedrijf, telefoonnummers (mobiel/werk), e-mailadressen, adres en website uit en vult het formulier in. Controleer en verbeter wat nodig is, en sla op zoals bij een nieuw contact. Lijkt het op iemand die al in je contacten staat (zelfde e-mail, telefoon of naam), dan zie je dat meteen; met <strong>Dat contact aanvullen</strong> komen alleen de nieuwe gegevens bij het bestaande contact.</li>
 </ul>
 <p>Andere gegevens van een contact die het formulier niet toont (zoals een tweede werkgever) blijven gewoon staan, net als adressen die je niet wijzigt.</p>
 <h2 id="verjaardagen-verjaardagenhtml">Verjaardagen (<code>verjaardagen.html</code>)</h2>
@@ -296,6 +303,16 @@ pre,.scroll{overflow-x:auto}
 </ol>
 <p>Een opnieuw aangemaakt contact krijgt in Google een nieuw intern nummer; links naar het oude contact werken dan niet meer.</p>
 <hr />
+<h2 id="logboek-logboekhtml">Logboek (<code>logboek.html</code>)</h2>
+<p><strong>Wijzigingen:</strong> alles wat deze app in Google Contacts verandert, wordt vastgelegd: wanneer, via welke pagina, bij welk contact, en per gegeven wat er <strong>was</strong> (rood) en wat het <strong>werd</strong> (groen). Zo zie je bijvoorbeeld precies wat er bij het samenvoegen van een dubbel is gebeurd.</p>
+<ul>
+<li>Met <strong>↶ Terugdraaien</strong> zet je één wijziging terug: een gewijzigd gegeven gaat terug naar hoe het was, een nieuw contact wordt weer verwijderd, een verwijderd contact wordt opnieuw aangemaakt (met een nieuw intern nummer), een label weer weggehaald of toegevoegd. Is het gegeven sindsdien opnieuw veranderd, dan vraagt de app eerst of je het toch wilt terugzetten.</li>
+<li>Een samenvoeging draai je terug in twee stappen: eerst het verwijderde dubbel opnieuw aanmaken, daarna de wijziging van het hoofdcontact terugdraaien.</li>
+<li>Zoek op naam, of kies een soort (gewijzigd, nieuw, verwijderd, labels).</li>
+<li>Het logboek bewaart 12 maanden. Het staat in je browser en, als je keuzes in je Google-account worden bewaard, ook in de verborgen app-map in je Google Drive. Zo zie je op je iPhone ook wat je op de computer hebt gedaan.</li>
+<li>Wijzigingen die je buiten deze app doet (in Google Contacts zelf of op je telefoon) staan hier niet in.</li>
+</ul>
+<p><strong>Verborgen voorstellen:</strong> alles waarvan je hebt gezegd dat je het niet meer wilt zien: <strong>Geen dubbel</strong> en <strong>Laten staan</strong> (Opschonen), <strong>Niet meer voorstellen</strong> bij telefoonnummers en adressen (Opschonen) en bij Aanvullen. Met <strong>Weer tonen</strong> komt een voorstel terug op de pagina waar het vandaan kwam. Verborgen keuzes van LinkedIn-sync zet je terug op die pagina, in het tabblad Genegeerd.</p>
 <h2 id="keuzes-in-je-google-account">Keuzes in je Google-account</h2>
 <p>Je keuzes (Niet meer voorstellen, Nooit toevoegen, Geen dubbel, gecontroleerde werkgevers, enzovoort) worden na het inloggen bewaard in een <strong>verborgen app-map in je eigen Google Drive</strong>. Daardoor zie je in elke browser en op elke computer of telefoon hetzelfde. Bij het inloggen vraagt Google daarvoor eenmalig om toestemming ("bestanden in de app-map van deze app bekijken en beheren"). De app kan alleen in die eigen map; je andere Drive-bestanden ziet hij niet.</p>
 <p>Op de pagina LinkedIn-sync staat of het werkt. Staat er "Keuzes staan alleen in deze browser", dan is de Google Drive API nog niet aangezet (Deel 2 stap 2) of heb je de toestemming niet aangevinkt. De knoppen <strong>Keuzes opslaan als bestand</strong> en <strong>laden uit bestand</strong> blijven werken als extra reservekopie.</p>

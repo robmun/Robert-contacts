@@ -1,11 +1,11 @@
 /* Knoppenbalk, inlogbalk en versienummer voor alle pagina's. Laad dit na common.js. */
 (() => {
-  const items = [['contacten.html', '👥 Contacten'], ['verjaardagen.html', '🎂 Verjaardagen'], ['kaart.html', '🗺 Kaart'], ['aanvullen.html', '➕ Aanvullen'], ['opschonen.html', '🧹 Opschonen'], ['linkedin.html', '🔄 LinkedIn-sync'], ['herstel.html', '↩ Terugzetten']];
+  const items = [['contacten.html', '👥 Contacten'], ['verjaardagen.html', '🎂 Verjaardagen'], ['kaart.html', '🗺 Kaart'], ['aanvullen.html', '➕ Aanvullen'], ['opschonen.html', '🧹 Opschonen'], ['linkedin.html', '🔄 LinkedIn-sync'], ['herstel.html', '↩ Terugzetten'], ['logboek.html', '📜 Logboek']];
   let here = location.pathname.split('/').pop(); if (!here || here === 'index.html') here = 'contacten.html';
   const css = document.createElement('style');
   css.textContent = `
 .appnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
-.appnav a{flex:1 1 128px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:16px;text-decoration:none;min-height:48px;text-align:center}
+.appnav a{flex:1 1 100px;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:15px;text-decoration:none;min-height:48px;text-align:center}
 .appnav a:hover{background:var(--acc2)}
 .appnav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .appnav a[aria-current=page]{background:var(--acc);color:#fff;cursor:default}
@@ -100,6 +100,8 @@ details.route .routemenu a:hover{background:var(--acc2)}
       if (resume && busy()) banner(v); else goTo(v);
     } catch (e) {}   // geen internet: gewoon verder met deze versie
   }
+  // Werken zonder internet: een service worker bewaart de app-bestanden, zodat de app ook zonder verbinding opent
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
   window.NAV_checkUpdate = r => { lastCheck = 0; return checkUpdate(r); };   // voor tests
   checkUpdate(false);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(true); });
