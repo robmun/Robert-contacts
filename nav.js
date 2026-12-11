@@ -1,61 +1,95 @@
-/* Knoppenbalk, inlogbalk en versienummer voor alle pagina's. Laad dit na common.js. */
+/* Navigatie voor alle pagina's in "Liquid Glass"-stijl: zijbalk (laptop), zwevende tabbalk (iPhone),
+   paneel "Meer", accountrondje, kleine kop bij scrollen. Laad dit na common.js. */
 (() => {
-  const items = [['contacten.html', '👥 Contacten'], ['verjaardagen.html', '🎂 Verjaardagen'], ['kaart.html', '🗺 Kaart'], ['aanvullen.html', '➕ Aanvullen'], ['opschonen.html', '🧹 Opschonen'], ['linkedin.html', '🔄 LinkedIn-sync'], ['herstel.html', '↩ Terugzetten'], ['logboek.html', '📜 Logboek']];
-  let here = location.pathname.split('/').pop(); if (!here || here === 'index.html') here = 'contacten.html';
-  const css = document.createElement('style');
-  css.textContent = `
-.appnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
-.appnav a{flex:1 1 100px;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:15px;text-decoration:none;min-height:48px;text-align:center}
-.appnav a:hover{background:var(--acc2)}
-.appnav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.appnav a[aria-current=page]{background:var(--acc);color:#fff;cursor:default}
-#sessionbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 18px;font-size:15px}
-#sessionbar .sb-who{font-weight:600}
-#sessionbar .sb-st{color:var(--mut)}
-#sessionbar .sb-err{color:var(--err)}
-#sessionbar .sb-right{margin-left:auto;display:flex;gap:10px;align-items:center}
-#sessionbar .sb-btn{font:inherit;font-size:15px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;padding:6px 12px;cursor:pointer;min-height:38px}
-#sessionbar .sb-btn.ghost{background:transparent;color:var(--acc)}
-#sessionbar .sb-btn:disabled{opacity:.5}
-#sessionbar.sb-login{display:block;padding:16px;border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 6%,var(--card))}
-#sessionbar .sb-big{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:420px;font:inherit;font-size:18px;font-weight:600;border-radius:12px;border:1px solid #dadce0;background:#fff;color:#1f1f1f;padding:12px 16px;min-height:54px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-#sessionbar .sb-big svg{width:22px;height:22px;flex:none}
-#sessionbar .sb-big:active{background:#f1f3f4}
-#sessionbar .sb-why{margin:0 0 10px;font-size:16px;color:var(--fg)}
-#sessionbar .sb-foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:10px}
-#sessionbar .sb-link{font:inherit;font-size:15px;border:0;background:none;color:var(--mut);text-decoration:underline;cursor:pointer;padding:4px}
-/* zoekveld met wisknop */
-.sx{position:relative;display:flex;flex:1 1 220px;min-width:0}
-.sx input{flex:1;width:100%;padding-right:42px!important}
-.sx .sx-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--line);color:var(--fg);font-size:18px;line-height:1;cursor:pointer;display:none}
-.sx.has .sx-clear{display:block}
-input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
-/* routeknop met keuze */
-details.route{display:inline-block;position:relative}
-details.route summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--acc);font-size:15px}
-details.route summary::-webkit-details-marker{display:none}
-details.route .routemenu{position:absolute;z-index:30;left:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:4px;display:grid;min-width:170px}
-details.route .routemenu a{padding:10px 12px;border-radius:8px;color:var(--fg);text-decoration:none;font-size:16px}
-details.route .routemenu a:hover{background:var(--acc2)}
-.chipbtn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--acc);font-size:15px;text-decoration:none}
-/* iPhone en andere smalle schermen */
-@media (max-width:600px){
-  body{-webkit-text-size-adjust:100%}
-  header{padding-top:max(10px,env(safe-area-inset-top))!important}
-  header > p{display:none}
-  header h1{font-size:24px!important;margin-bottom:6px!important}
-  .appnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px}
-  .appnav a{font-size:12px;padding:5px 2px;min-height:48px;border-width:1.5px;border-radius:9px;gap:1px;flex-direction:column;line-height:1.15}
-  #sessionbar{font-size:13.5px;padding:6px 10px;gap:4px 10px;margin-bottom:10px}
-  #sessionbar .sb-right{margin-left:0;width:100%;justify-content:space-between}
-  #sessionbar .sb-btn{font-size:14px;min-height:36px;padding:4px 10px}
-  .card{padding:12px!important;border-radius:10px!important}
-}`;
-  document.head.appendChild(css);
-  document.querySelectorAll('nav.appnav').forEach(n => {
-    n.innerHTML = items.map(([h, t]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${t}</a>`).join('');
-    if (!document.getElementById('sessionbar')) { const bar = document.createElement('div'); bar.id = 'sessionbar'; n.after(bar); }
+  const SVG = {
+    people: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19c.6-3.6 3.2-5.6 6.5-5.6s5.9 2 6.5 5.6z"/><circle cx="17" cy="9" r="2.8" opacity=".55"/><path d="M15.6 13.6c3 .1 5.2 1.9 5.8 5.4h-4.2c-.2-2.1-.8-3.9-1.6-5.4z" opacity=".55"/></svg>',
+    gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="10" width="17" height="10" rx="2.5"/><path d="M3.5 14.5c2 1.3 3.5 1.3 5.6 0s3.5-1.3 5.8 0 3.6 1.3 5.6 0M12 10V6.5M9 10V7.5M15 10V7.5"/><path d="M12 3.2c.9 1 .9 2 0 2.8-.9-.8-.9-1.8 0-2.8z" fill="currentColor"/></svg>',
+    map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg>',
+    broom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l-6 9M6 13h7l-1.5 7.5H5.5z"/><path d="M8 16.5l1 1M10.5 15.5l.5 1.5"/></svg>',
+    li: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="4" opacity=".18"/><path d="M7 10h2.4v7H7zM8.2 6.3a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6zM11 10h2.3v1c.4-.7 1.3-1.2 2.4-1.2 2.2 0 2.6 1.4 2.6 3.3V17h-2.4v-3.4c0-.8 0-1.9-1.2-1.9s-1.3.9-1.3 1.8V17H11z"/></svg>',
+    undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5"/></svg>',
+    log: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.1"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>',
+    sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'
+  };
+  const items = [['contacten.html', 'Contacten', 'people', 'je contacten zoeken, bekijken en bewerken'], ['verjaardagen.html', 'Verjaardagen', 'gift', 'wie er jarig is'], ['kaart.html', 'Kaart', 'map', 'je contacten op de kaart'],
+    ['aanvullen.html', 'Aanvullen', 'plus', 'ontbrekende e-mail en nummers vinden'], ['opschonen.html', 'Opschonen', 'broom', 'dubbelen, nummers en adressen'], ['linkedin.html', 'LinkedIn-sync', 'li', 'eens per maand bijwerken'],
+    ['herstel.html', 'Terugzetten', 'undo', 'uit een back-upbestand'], ['logboek.html', 'Logboek', 'log', 'wat de app veranderde, met terugdraaien']];
+  let here = location.pathname.split('/').pop(); if (!here || here === 'index.html' || here === 'voorbeeld.html') here = 'contacten.html';
+  const mainTabs = items.slice(0, 3), extra = items.slice(3);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const B = document.body;
+  if (!document.querySelector('.wall')) B.prepend(el('div', 'wall', '<i></i><i></i><i></i>'));
+
+  // zijbalk (laptop)
+  const searchInput = () => document.querySelector('[data-dock-search]');
+  const side = el('nav', 'side', `<a class="brand" href="contacten.html"><img src="icon-180.png" alt="">Contacten</a>
+    ${mainTabs.map(([h, t, i]) => `<a class="nv${h === here ? ' on' : ''}" href="${h}">${SVG[i]}${t}</a>`).join('')}<hr>
+    ${extra.map(([h, t, i]) => `<a class="nv${h === here ? ' on' : ''}" href="${h}">${SVG[i]}${t}</a>`).join('')}<hr>
+    <a class="nv" href="handleiding.html">${SVG.help}Handleiding</a>
+    <div class="keys" id="navKeys" hidden><kbd>/</kbd> of <kbd>Ctrl</kbd>+<kbd>F</kbd> zoeken<br><kbd>Esc</kbd> zoekveld leeg</div>`);
+  side.setAttribute('aria-label', "Pagina's"); B.prepend(side);
+
+  // tabbalk + zoeken (iPhone)
+  const dock = el('div', 'dock', `<div class="tabbar" role="tablist">${mainTabs.map(([h, t, i]) => `<a class="${h === here ? 'on' : ''}" href="${h}">${SVG[i]}<span>${t}</span></a>`).join('')}
+      <button class="${extra.some(x => x[0] === here) ? 'on' : ''}" id="navMore">${SVG.more}<span>Meer</span></button></div>
+    <button class="dockbtn" id="navSearch" aria-label="Zoeken" hidden>${SVG.search}</button>
+    <div class="dsfield">${SVG.search}<input id="navQ" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"><button class="x" id="navQx" aria-label="Zoeken sluiten">✕</button></div>`);
+  B.append(dock);
+  const meBtn = el('button', 'me', ''); meBtn.id = 'meBtn'; meBtn.setAttribute('aria-label', 'Account en synchroniseren'); B.append(meBtn);
+  const scrim = el('div', 'scrim'), sheet = el('div', 'sheet'); sheet.setAttribute('role', 'dialog'); B.append(scrim, sheet);
+  const h1 = document.querySelector('h1');
+  const mini = el('div', 'mini-head', h1 ? [...h1.childNodes].filter(n => !(n.classList?.contains('ver'))).map(n => n.textContent).join('').trim() : ''); B.append(mini);
+  // meldingen (inloggen, geen internet, bezig) onder de titel
+  if (!document.getElementById('sessionbar')) { const bar = el('div'); bar.id = 'sessionbar'; const hd = document.querySelector('header'); if (hd) hd.after(bar); else B.prepend(bar); }
+
+  // zoeken: de pagina wijst haar zoekveld aan met data-dock-search; de balk onderin typt daarin mee
+  function wireSearch() {
+    const inp = searchInput(); if (!inp) return;
+    document.getElementById('navSearch').hidden = false; document.getElementById('navKeys').hidden = false;
+    document.getElementById('navQ').placeholder = inp.placeholder || 'Zoeken';
+    if (!inp.closest('.sx') && !inp.classList.contains('hide-phone')) inp.classList.add('hide-phone');
+    if (inp.closest('.sx')) inp.closest('.sx').classList.add('hide-phone');
+  }
+  const navQ = document.getElementById('navQ');
+  const push = v => { const inp = searchInput(); if (!inp) return; inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); };
+  document.getElementById('navSearch').onclick = () => { dock.classList.add('searching'); navQ.value = searchInput()?.value || ''; setTimeout(() => navQ.focus(), 30); };
+  navQ.addEventListener('input', () => push(navQ.value));
+  document.getElementById('navQx').onclick = () => { navQ.value = ''; push(''); dock.classList.remove('searching'); };
+  addEventListener('keydown', e => {
+    const inp = searchInput(); if (!inp || innerWidth < 900) return;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+    if ((e.key === '/' && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f')) { e.preventDefault(); inp.focus(); inp.select?.(); }
+    else if (e.key === 'Escape' && document.activeElement === inp) { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); }
   });
+
+  // bij scrollen: tabbalk krimpt, kleine kop verschijnt
+  let lastY = 0;
+  addEventListener('scroll', () => { const y = scrollY; dock.classList.toggle('small', y > 60 && y > lastY); mini.classList.toggle('on', y > 70); lastY = y; }, { passive: true });
+
+  // panelen
+  const openSheet = html => { sheet.innerHTML = '<div class="grab"></div>' + html; sheet.classList.add('on'); scrim.classList.add('on'); };
+  const closeSheet = () => { sheet.classList.remove('on'); scrim.classList.remove('on'); };
+  window.NAV_sheet = { open: openSheet, close: closeSheet };
+  scrim.onclick = closeSheet;
+  let sy = null; sheet.addEventListener('touchstart', e => { sy = e.touches[0].clientY; }, { passive: true });
+  sheet.addEventListener('touchend', e => { if (sy !== null && e.changedTouches[0].clientY - sy > 60) closeSheet(); sy = null; });
+  sheet.addEventListener('click', e => { if (e.target.closest('[data-sb], a')) setTimeout(closeSheet, 50); });
+  document.getElementById('navMore').onclick = () => openSheet(`<h4>Meer</h4>${extra.map(([h, t, i, d]) => `<a class="it" href="${h}">${SVG[i]}<span>${t}<small>${d}</small></span></a>`).join('')}
+    <a class="it" href="handleiding.html">${SVG.help}<span>Handleiding</span></a>`);
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'zojuist' : m < 60 ? `${m} min geleden` : m < 1440 ? `${Math.round(m / 60)} uur geleden` : new Date(t).toLocaleDateString('nl-NL'); };
+  meBtn.onclick = () => {
+    const A = window.App; if (!A?.Data) return;
+    const d = A.Data, logged = A.tokenValid(); let me = d.me; try { me = me || JSON.parse(A.lsGet('li2g.me') || 'null'); } catch (e) {}
+    openSheet(`<h4>${(me?.name || 'Account').replace(/[<>&]/g, '')}</h4><div class="it" style="pointer-events:none">${SVG.sync}<span>${d.people ? d.people.length + ' contacten' : 'Nog geen contacten opgehaald'}
+      <small>${d.syncedAt ? 'bijgewerkt ' + ago(d.syncedAt) : ''}${navigator.onLine === false ? ' · geen internet' : logged ? ' · ingelogd' : ' · niet ingelogd'}${A.VERSION ? ' · versie ' + A.VERSION : ''}</small></span></div>
+      <button class="bigbtn" data-sb="sync">${logged ? 'Synchroniseren' : 'Inloggen en synchroniseren'}</button>${d.people ? '<button class="plain" data-sb="logout">Uitloggen en kopie wissen</button>' : ''}`);
+  };
+  setTimeout(wireSearch, 0);
   // Elk zoekveld krijgt rechts een × om het in één keer leeg te maken
   const enhance = inp => {
     if (inp.dataset.sx) return; inp.dataset.sx = '1';
@@ -77,13 +111,14 @@ details.route .routemenu a:hover{background:var(--acc2)}
   // Ben je net iets aan het bewerken of aanvinken, dan verschijnt er eerst een balk, zodat er niets verloren gaat.
   let lastCheck = 0;
   const loaded = window.APP_V || '0';
-  const busy = () => !!document.querySelector('.fgrid, .sharebox, .form input, #list input[type=checkbox]:checked, .overlay:not([hidden])') || /…|Bezig/.test(document.getElementById('summary')?.textContent || '');
+  const busy = () => !!document.querySelector('.fgrid, .sharebox, .pastebox, .form input, #list input[type=checkbox]:checked, .overlay:not([hidden])') || /…|Bezig/.test(document.getElementById('summary')?.textContent || '');
   const goTo = v => location.replace(location.pathname + '?v=' + v + location.hash);
   function banner(v) {
     if (document.getElementById('updbar')) return;
     const d = document.createElement('div'); d.id = 'updbar';
-    d.style.cssText = 'position:fixed;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));z-index:99;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:space-between;background:#0a66c2;color:#fff;border-radius:12px;padding:10px 14px;font:16px system-ui,-apple-system,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)';
-    d.innerHTML = `<span>Nieuwe versie ${v}</span><span style="display:flex;gap:8px;flex:none;white-space:nowrap"><button id="updLater" style="font:inherit;background:transparent;color:#fff;border:1px solid #fff;border-radius:8px;padding:6px 10px">Later</button><button id="updNow" style="font:inherit;background:#fff;color:#0a66c2;border:0;border-radius:8px;padding:6px 12px;font-weight:600">Bijwerken</button></span>`;
+    d.className = 'glass strong';
+    d.style.cssText = 'position:fixed;left:12px;right:12px;max-width:460px;margin:0 auto;top:calc(env(safe-area-inset-top) + 10px);z-index:99;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:space-between;border-radius:999px;padding:8px 8px 8px 18px;font:600 16px var(--font)';
+    d.innerHTML = `<span>Nieuwe versie ${v}</span><span style="display:flex;gap:6px;flex:none;white-space:nowrap"><button id="updLater" class="ghost mini">Later</button><button id="updNow" class="mini">Bijwerken</button></span>`;
     document.body.appendChild(d);
     d.querySelector('#updNow').onclick = () => goTo(v);
     d.querySelector('#updLater').onclick = () => d.remove();

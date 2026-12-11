@@ -70,18 +70,27 @@ Het kan tot 5 minuten duren voordat een nieuwe JavaScript-bron werkt. Krijg je `
    - Je krijgt de melding *"Google heeft deze app niet geverifieerd"*. Dat klopt, want het is je eigen app. Klik **Geavanceerd → Doorgaan**.
    - Vink **toegang tot je contacten** aan, en ook de app-map in Google Drive (voor je keuzes).
 3. Je contacten worden opgehaald. Dat duurt bij een paar duizend contacten een halve minuut.
-4. Maak een back-up: open **🔄 LinkedIn-sync** en klik **Back-up downloaden**. Daarmee heb je een kopie van alles zoals het was.
+4. Maak een back-up: open **LinkedIn-sync** (op de iPhone onder **Meer**) en klik **Back-up downloaden**. Daarmee heb je een kopie van alles zoals het was.
+
+### Zo ziet de app eruit
+
+De app heeft een rustig, doorschijnend ontwerp in de stijl van Apple ("Liquid Glass"): je contacten vullen het scherm, de knoppen zweven er als glas boven.
+
+- **Op de iPhone** staat onderin een zwevende balk met **Contacten**, **Verjaardagen**, **Kaart** en **Meer**. Onder Meer vind je Aanvullen, Opschonen, LinkedIn-sync, Terugzetten, Logboek en de handleiding. Rechts naast de balk zit het **vergrootglas**: tik erop en de balk wordt een zoekveld (✕ sluit het en maakt het leeg). Bij omlaag scrollen wordt de balk kleiner.
+- **Op de laptop** staat links een **zijbalk** met alle pagina's. Op pagina's met een zoekveld spring je met **/** of **Ctrl+F** naar het zoekveld; **Esc** maakt het leeg. Op Contacten blader je met **↑ ↓** door je contacten.
+- **Het rondje met je initialen** (rechtsboven op de iPhone, bovenin de zijbalk op de laptop) laat zien hoeveel contacten je hebt en wanneer ze zijn bijgewerkt. Daar zitten **Synchroniseren** en **Uitloggen**. Het rondje draait tijdens het synchroniseren, en heeft een rood stipje als je niet bent ingelogd.
+- Staat op je iPhone bij Toegankelijkheid **Verminder transparantie** aan, dan worden de glazen vlakken gewoon effen; bij **Verminder beweging** zijn er geen animaties.
 
 ### Inloggen en synchroniseren
 
-Bovenaan elke pagina staat een balk met je naam, het aantal contacten en wanneer ze voor het laatst zijn bijgewerkt.
+Bovenaan een pagina verschijnt alleen een melding als er iets te melden is: inloggen, bezig met synchroniseren, geen internet of een fout.
 
-- **Inloggen:** ben je niet ingelogd, dan staat bovenaan een groot blok met de knop **Inloggen met Google**. Kent de app je al, dan staat er **Doorgaan als Robert** (op een ander toestel met de naam van wie daar inlogt). Eén tik is genoeg; de inlog geldt voor alle pagina's en tabbladen.
+- **Inloggen:** ben je niet ingelogd, dan staat bovenaan de knop **Inloggen met Google** (de eerste keer als groot blok). Kent de app je al, dan staat er **Doorgaan als Robert** (op een ander toestel met de naam van wie daar inlogt). Eén tik is genoeg; de inlog geldt voor alle pagina's en tabbladen.
 - **Een inlog duurt een uur.** Meer geeft Google niet aan een app zonder eigen server. Daarna verschijnt de knop weer. Je contacten blijven intussen gewoon zichtbaar (uit de opgeslagen kopie); alleen voor bijwerken en opslaan moet je opnieuw inloggen.
 - **Automatisch inloggen bij het openen kan niet.** Het inlogvenster van Google is een pop-up, en browsers (zeker Safari) laten een pop-up alleen toe na een tik of klik van jou.
-- **Je contacten worden één keer opgehaald** en als kopie in deze browser bewaard. Alle pagina's gebruiken die kopie, dus ze openen meteen. Bij het openen van een pagina (als je ingelogd bent) en met **🔄 Synchroniseren** haalt de app alleen op wat er in Google is veranderd, bijvoorbeeld iets wat je op je telefoon hebt aangepast. Na meer dan 7 dagen zonder synchroniseren haalt de app alles opnieuw op.
+- **Je contacten worden één keer opgehaald** en als kopie in deze browser bewaard. Alle pagina's gebruiken die kopie, dus ze openen meteen. Bij het openen van een pagina (als je ingelogd bent) en met **Synchroniseren** (achter het rondje met je initialen) haalt de app alleen op wat er in Google is veranderd, bijvoorbeeld iets wat je op je telefoon hebt aangepast. Na meer dan 7 dagen zonder synchroniseren haalt de app alles opnieuw op.
 - Wijzigingen die je in de app doorvoert, komen meteen in de kopie.
-- **Uitloggen** wist de inlog en de kopie van je contacten uit deze browser. Je keuzes blijven bewaard in je Google-account. Gebruik je een gedeelde computer, log dan altijd uit.
+- **Uitloggen** (achter het rondje) wist de inlog en de kopie van je contacten uit deze browser. Je keuzes blijven bewaard in je Google-account. Gebruik je een gedeelde computer, log dan altijd uit.
 
 ### Op de iPhone
 
@@ -89,9 +98,8 @@ De app werkt in Safari op de iPhone; alle pagina's passen zich aan het kleine sc
 
 - **Icoon op je beginscherm:** open de app in Safari, tik op **Deel** (vierkantje met pijl) → **Zet op beginscherm** → **Voeg toe**. Je krijgt een blauw icoon "Contacten" dat meteen de contactenlijst opent. De app opent dan in Safari, zodat inloggen en de opgeslagen kopie gewoon werken.
 - **Pop-ups:** gebeurt er niets als je op de inlogknop tikt, kijk dan bij **Instellingen → Apps → Safari** of **Blokkeer pop-ups** uit staat (of sta pop-ups toe voor je github.io-adres).
-- **Zoekveld:** met het **×** rechts in het zoekveld maak je het in één tik leeg.
 - **Zonder internet:** heb je de app één keer met internet geopend, dan opent hij daarna ook zonder verbinding (in het vliegtuig, of op een plek zonder bereik). Bovenaan staat dan **📴 Geen internet**. Je ziet de opgeslagen kopie van je contacten: zoeken, bekijken, bellen, de route en verjaardagen werken gewoon. Bewerken, inloggen en synchroniseren kan weer zodra je verbinding hebt; dan werkt de app zichzelf ook vanzelf bij. Dit werkt ook op de computer.
-- **Automatisch bijwerken:** elke keer dat je de app opent, of ernaar terugkeert vanaf je beginscherm, kijkt hij in `versie.json` op GitHub of er een nieuwere versie is. Zo ja, dan laadt hij die meteen; je ziet het aan het versienummer bovenaan. Ben je op dat moment iets aan het bewerken of aanvinken, dan verschijnt eerst een blauwe balk **Nieuwe versie … — Later / Bijwerken**, zodat er niets verloren gaat. Zonder internet werkt de app gewoon verder met de versie die hij heeft. Dit werkt ook op de computer.
+- **Automatisch bijwerken:** elke keer dat je de app opent, of ernaar terugkeert vanaf je beginscherm, kijkt hij in `versie.json` op GitHub of er een nieuwere versie is. Zo ja, dan laadt hij die meteen; je ziet het aan het versienummer bovenaan. Ben je op dat moment iets aan het bewerken of aanvinken, dan verschijnt eerst een balk **Nieuwe versie … — Later / Bijwerken**, zodat er niets verloren gaat. Zonder internet werkt de app gewoon verder met de versie die hij heeft. Dit werkt ook op de computer.
 
 ---
 
@@ -99,15 +107,19 @@ De app werkt in Safari op de iPhone; alle pagina's passen zich aan het kleine sc
 
 Een overzicht van al je Google-contacten, met profielfoto of initialen, op alfabet. Dit is de startpagina.
 
-- **Zoeken** op naam, bedrijf, functie, e-mail, telefoonnummer (ook als je "06…" typt terwijl er "+31 6…" staat), plaats of label. Of kies een **label** uit de lijst; daarin staan alleen de labels die echt in Google Contacts bestaan.
-- **Tik of klik op een contact** voor alle gegevens: telefoon (met het soort nummer, bijvoorbeeld "Mobiel"), e-mail, adres, verjaardag, links, labels en notitie. Op de iPhone staat elk gegeven op één regel achter het woord ervoor, en met **‹ Terug** ga je terug naar de lijst.
-- Een **adres** laat alle regels zien, ook de tweede adresregel uit Google Contacts (bijvoorbeeld een gebouwnaam, met daarna de straat). Bij een adres staan twee knoppen: **🗺 Kaart** opent het adres in Google Maps, en **🧭 Route** laat je kiezen tussen **Google Maps**, **Waze** en **Apple Kaarten** om er naartoe te navigeren.
-- Bovenaan een contact staan de knoppen **✎ Bewerken**, **📤 Delen**, **Google Contacts ↗** en **Google Foto's ↗** (zoekt in Google Foto's op de naam; werkt als je in Google Foto's gezichten een naam hebt gegeven).
-- **📤 Delen:** maakt een visitekaartje (`.vcf`). Vink aan wat er mee gaat (foto, functie, elk telefoonnummer, e-mailadres en adres, verjaardag, links; de notitie staat standaard uit). Op de iPhone tik je op **Delen…** en kies je WhatsApp, AirDrop, Berichten of Mail; de ontvanger tikt op het kaartje en kan het opslaan in zijn of haar contacten. Op de computer download je het kaartje met **Download (.vcf)**.
-- **Voor een schermafbeelding:** klik op het **×** achter een veld (of bij de foto) om het te verbergen. Er verandert niets in Google: open je het contact opnieuw, of klik je **Alles weer tonen**, dan staat alles er weer.
-- **✎ Bewerken:** naam, functie en werkgever, telefoonnummers en e-mailadressen (meerdere, met soort), alle adressen (thuis/werk/overig, met **Adresregel 2** voor bijvoorbeeld een gebouwnaam of toevoeging; toevoegen en weghalen kan), verjaardag (jaar mag leeg), links, Google-labels en notitie. Klik **Bekijk wijzigingen**: je ziet per veld **nu** (rood) en **wordt** (groen). Pas met **Opslaan in Google** wordt het opgeslagen.
-- **+ Nieuw contact:** hetzelfde formulier, leeg. Na **Bekijk wijzigingen** en **Aanmaken** staat het contact in Google Contacts.
-- **📋 Uit tekst:** plak een e-mailhandtekening, de tekst van een visitekaartje of een profiel en tik op **Herkennen**. De app haalt er naam, functie, bedrijf, telefoonnummers (mobiel/werk), e-mailadressen, adres en website uit en vult het formulier in. Controleer en verbeter wat nodig is, en sla op zoals bij een nieuw contact. Lijkt het op iemand die al in je contacten staat (zelfde e-mail, telefoon of naam), dan zie je dat meteen; met **Dat contact aanvullen** komen alleen de nieuwe gegevens bij het bestaande contact.
+- **Zoeken** op naam, bedrijf, functie, e-mail, telefoonnummer (ook als je "06…" typt terwijl er "+31 6…" staat), plaats of label: op de iPhone met het vergrootglas onderin, op de laptop in het zoekveld boven de lijst.
+- **Labels:** boven de lijst staan de meest gebruikte labels als knopjes; via **Labels ▾** kies je een ander label. Er staan alleen labels in die echt in Google Contacts bestaan.
+- **Alfabet:** op de iPhone staat rechts langs de rand A–Z. Schuif er met je duim langs en je springt naar die letter.
+- **Tik of klik op een contact** voor de contactkaart. Op de iPhone schuift die over het scherm (**‹** of terugvegen brengt je terug naar de lijst); op de laptop staat hij rechts naast de lijst.
+  - Bovenaan de **foto**, groot, met dezelfde foto vervaagd als achtergrond, en de naam en functie.
+  - Daaronder vijf ronde knoppen: **bericht**, **bel**, **WhatsApp**, **mail** en **route** (Apple Kaarten). Een knop is grijs als het gegeven ontbreekt.
+  - Dan de gegevens in blokken: telefoonnummers (met soort, bijvoorbeeld "mobiel"), e-mail, adressen, verjaardag, links, labels en notitie. Een adres laat alle regels zien, ook de tweede adresregel uit Google Contacts. Bij elk adres staan **🗺 Kaart** (Google Maps) en **🧭 Route** (kies Google Maps, Waze of Apple Kaarten).
+  - Knopjes **Google Contacts ↗** en **Google Foto's ↗** (zoekt in Google Foto's op de naam; werkt als je in Google Foto's gezichten een naam hebt gegeven).
+- **Voor een schermafbeelding:** tik op **✂︎ Verbergen voor schermafbeelding**. Achter elk gegeven (en bij de foto en functie) verschijnt een **×** om het te verbergen. Er verandert niets in Google. Met **Klaar met verbergen** verdwijnen de ×'jes; **Alles weer tonen** of een ander contact openen zet alles terug.
+- **📤 Delen** (rechtsboven op de kaart): maakt een visitekaartje (`.vcf`). Vink aan wat er mee gaat (foto, functie, elk telefoonnummer, e-mailadres en adres, verjaardag, links; de notitie staat standaard uit). Op de iPhone tik je op **Delen…** en kies je WhatsApp, AirDrop, Berichten of Mail; de ontvanger tikt op het kaartje en kan het opslaan in zijn of haar contacten. Op de computer download je het kaartje met **Download (.vcf)**.
+- **Wijzig** (rechtsboven op de kaart): naam, functie en werkgever, telefoonnummers en e-mailadressen (meerdere, met soort), alle adressen (thuis/werk/overig, met **Adresregel 2** voor bijvoorbeeld een gebouwnaam of toevoeging; toevoegen en weghalen kan), verjaardag (jaar mag leeg), links, Google-labels en notitie. Klik **Bekijk wijzigingen**: je ziet per veld **nu** (rood) en **wordt** (groen). Pas met **Opslaan in Google** wordt het opgeslagen. Met **✕** linksboven stop je zonder op te slaan.
+- **＋ Nieuw** (boven de lijst): hetzelfde formulier, leeg. Na **Bekijk wijzigingen** en **Aanmaken** staat het contact in Google Contacts.
+- **📋 Uit tekst** (boven de lijst): plak een e-mailhandtekening, de tekst van een visitekaartje of een profiel en tik op **Herkennen**. De app haalt er naam, functie, bedrijf, telefoonnummers (mobiel/werk), e-mailadressen, adres en website uit en vult het formulier in. Controleer en verbeter wat nodig is, en sla op zoals bij een nieuw contact. Lijkt het op iemand die al in je contacten staat (zelfde e-mail, telefoon of naam), dan zie je dat meteen; met **Dat contact aanvullen** komen alleen de nieuwe gegevens bij het bestaande contact.
 
 Andere gegevens van een contact die het formulier niet toont (zoals een tweede werkgever) blijven gewoon staan, net als adressen die je niet wijzigt.
 
@@ -193,7 +205,7 @@ Sinds december 2026 zitten in de LinkedIn-export **geen functies, werkgevers en 
 
 ### Zo werkt het
 
-1. Open **🔄 LinkedIn-sync** en klik eventueel eerst op **Back-up downloaden**.
+1. Open **LinkedIn-sync** (op de iPhone onder **Meer**) en klik eventueel eerst op **Back-up downloaden**.
 2. Sleep `Connections.csv` in het vak.
 3. Loop de tabbladen door. Alleen wat aangevinkt is wordt doorgevoerd. Vooraf aangevinkt is alléén de **LinkedIn-link bij een zekere koppeling** (groen label "zekere koppeling"). Zeker betekent: het e-mailadres komt overeen, jij hebt de persoon zelf gekoppeld, of de naam klopt én het bedrijf klopt (volgens de werkgever of het e-maildomein in Google). Wil je dat niet, zet dan onderaan het vinkje **LinkedIn-link automatisch aanvinken** uit.
    - **Wijzigingen:** de persoon staat al in Google en LinkedIn heeft nieuwere gegevens (functie/werkgever, LinkedIn-link, e-mail). Vink de persoon aan (dan gaan alle velden mee) of vink losse velden aan.

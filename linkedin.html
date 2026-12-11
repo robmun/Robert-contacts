@@ -9,94 +9,36 @@
 <meta name="apple-mobile-web-app-title" content="Contacten">
 <title>LinkedIn → Google Contacts</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>document.write('<link rel="stylesheet" href="stijl.css?v=' + ((location.search.match(/[?&]v=([\d.]+)/) || [])[1] || (function () { try { return localStorage.getItem('li2g.latestVersion'); } catch (e) {} })() || '0') + '">');</script>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#667085;--line:#e3e6ea;--acc:#0a66c2;--acc2:#e8f1fb;--ok:#127a3a;--okbg:#e6f4ea;--warn:#9a5b00;--warnbg:#fff4e0;--err:#b42318;--errbg:#fdecea}
-@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--fg:#e8eaed;--mut:#9aa3ae;--line:#2e343d;--acc:#5aa9f5;--acc2:#1c2c3f;--ok:#6fd08f;--okbg:#17301f;--warn:#f0b35a;--warnbg:#33260f;--err:#ff8a80;--errbg:#3a1a18}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{max-width:1100px;margin:0 auto;padding:28px 16px 8px}
-h1{margin:0 0 4px;font-size:30px}
-header p{margin:0;color:var(--mut)}
-main{max-width:1100px;margin:0 auto;padding:8px 16px 170px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}
-h2{margin:0 0 12px;font-size:21px;display:flex;align-items:center;gap:10px}
-.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-size:16px}
+/* LinkedIn-sync: alleen wat deze pagina extra nodig heeft; de rest komt uit stijl.css */
 label.field{display:block;margin-bottom:10px;font-size:15px;color:var(--mut)}
-input[type=text],input[type=search],select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 label.field input{display:block;width:100%;margin-top:4px}
-button{font:inherit;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;padding:8px 14px;cursor:pointer}
-button.ghost{background:transparent;color:var(--acc)}
-button:disabled{opacity:.45;cursor:default}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.status{color:var(--mut);font-size:15px}
-.status.ok{color:var(--ok)}.status.err{color:var(--err)}
-.drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--mut)}
+.drop{border:2px dashed var(--sep);border-radius:20px;padding:26px;text-align:center;color:var(--mut);background:var(--field)}
 .drop.over{border-color:var(--acc);background:var(--acc2)}
 .link{color:var(--acc);text-decoration:underline;cursor:pointer}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.tab{background:transparent;color:var(--fg);border:1px solid var(--line)}
-.tab.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
-.tab .c{opacity:.7;margin-left:4px}
-.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.toolbar input{flex:1;min-width:180px}
-.hint{font-size:15px;color:var(--mut);margin:0 0 10px}
-.item{border-top:1px solid var(--line);padding:12px 2px}
-.item:first-child{border-top:0}
-.item.done{opacity:.65}
-.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.name{font-weight:600}
-.head a{font-size:15px;color:var(--acc)}
-.badge{font-size:14px;border-radius:999px;padding:1px 8px;background:var(--acc2);color:var(--acc)}
-.badge.warn{background:var(--warnbg);color:var(--warn)}
-.badge.ok{background:var(--okbg);color:var(--ok)}
-.badge.err{background:var(--errbg);color:var(--err)}
-.sub{font-size:15px;color:var(--mut);margin:3px 0 0 26px}
-ul.changes{list-style:none;margin:6px 0 0 26px;padding:0}
-ul.changes li{font-size:16px;margin:8px 0}
-.cmp{display:flex;gap:8px;align-items:baseline;margin:3px 0 0 27px}
-.cmp .tag{flex:0 0 46px;font-size:14px;color:var(--mut)}
-.cmp .old,.cmp .new{padding:1px 7px;border-radius:5px}
-.cmp .old{color:var(--err);background:var(--errbg)}
-.cmp .new{color:var(--ok);background:var(--okbg);font-weight:600}
-.cmp .none{color:var(--mut);font-style:italic}
-.ogrid{display:grid;grid-template-columns:46px minmax(0,1.4fr) minmax(0,1fr);gap:4px 10px;margin:4px 0 0 27px;align-items:start;max-width:900px}
+ul.changes li{font-size:16px}
+.cmp .tag{flex:0 0 46px}
+.ogrid{display:grid;grid-template-columns:46px minmax(0,1.4fr) minmax(0,1fr);gap:4px 10px;margin:4px 0 0 28px;align-items:start;max-width:900px}
 .ogrid .h{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .ogrid .tag{font-size:14px;color:var(--mut);padding-top:3px}
-.ogrid .old,.ogrid .new,.ogrid .same{display:inline-block;padding:1px 7px;border-radius:5px}
-.ogrid .old{color:var(--err);background:var(--errbg)}
-.ogrid .new{color:var(--ok);background:var(--okbg);font-weight:600}
+.ogrid .old,.ogrid .new,.ogrid .same{display:inline-block;padding:1px 8px;border-radius:7px}
 .ogrid .same{color:var(--mut)}
 .ogrid .none{color:var(--mut);font-style:italic}
 @media (max-width:600px){.ogrid{grid-template-columns:40px 1fr 1fr;margin-left:0}}
 s{color:var(--mut)}
-.empty{color:var(--mut);padding:16px 2px}
-.applybar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px}
-.applybar .in{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
-.overlay .box{background:var(--card);border-radius:12px;padding:20px;width:min(460px,100%)}
-.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:12px 0}
-.bar div{height:100%;width:0;background:var(--acc);transition:width .2s}
-[hidden]{display:none!important}
-input[type=checkbox]{width:19px;height:19px;vertical-align:-3px;accent-color:var(--acc)}
-button.mini{font-size:14px;padding:2px 8px;margin-left:8px}
+button.mini{margin-left:8px}
 li.ign{color:var(--mut)}
 .linkbox{margin-top:8px;max-width:620px}
 .linkbox input{width:100%;margin-bottom:6px}
-button.pick{display:block;width:100%;text-align:left;background:var(--bg);color:var(--fg);border:1px solid var(--line);margin:4px 0;padding:6px 10px}
-button.pick:hover{border-color:var(--acc)}
-</style>
-<style>
-.appnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
-.appnav a{flex:1 1 128px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-radius:10px;border:2px solid var(--acc);color:var(--acc);background:transparent;font-weight:600;font-size:16px;text-decoration:none;min-height:48px;text-align:center}
-.appnav a:hover{background:var(--acc2)}
-.appnav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.appnav a[aria-current=page]{background:var(--acc);color:#fff;cursor:default}
+button.pick{display:block;width:100%;text-align:left;background:var(--field);color:var(--fg);margin:4px 0;padding:8px 12px;border-radius:12px;font-weight:500}
+button.pick:hover{box-shadow:0 0 0 2px var(--acc) inset}
 </style>
 </head>
 <body>
 <header>
   <nav class="appnav"></nav>
-  <h1>LinkedIn → Google Contacts <span class="ver" style="font-size:14px;font-weight:400;color:var(--mut)"></span></h1>
+  <h1>LinkedIn-sync <span class="ver"></span></h1>
   <p>Vergelijk je LinkedIn-connecties met je Google-contacten en kies per persoon wat je bijwerkt. Alles gebeurt in je browser; niets gaat naar een andere server dan Google zelf.</p>
 </header>
 <main>

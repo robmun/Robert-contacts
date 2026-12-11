@@ -325,35 +325,38 @@ const Bar = {
   msg: '',
   note(m) { this.msg = m; this.render(); },
   render() {
-    const el = document.getElementById('sessionbar'); if (!el) return;
-    const logged = tokenValid(), d = Data;
-    const who = d.me?.name || d.me?.email || '';
-    if (navigator.onLine === false) {
+    const el = document.getElementById('sessionbar'), meBtn = document.getElementById('meBtn');
+    const logged = tokenValid(), d = Data, off = navigator.onLine === false;
+    let stored = null; try { stored = JSON.parse(lsGet('li2g.me') || 'null'); } catch (e) {}
+    const name = d.me?.name || stored?.name || '', first = name.split(' ')[0];
+    // accountrondje rechtsboven: initialen, draait tijdens synchroniseren, rood stipje als je niet bent ingelogd
+    if (meBtn) {
+      meBtn.classList.toggle('warn', !logged && !off && !!d.people);
+      meBtn.innerHTML = d.busy ? '<span class="spin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg></span>'
+        : esc((name.split(' ').filter(w => /^\p{L}/u.test(w)).map(w => w[0]).slice(0, 2).join('') || '?').toUpperCase());
+    }
+    if (!el) return;
+    el.classList.remove('sb-login');
+    if (off) {
       // geen internet: de opgeslagen kopie blijft gewoon bruikbaar
-      el.classList.remove('sb-login');
-      el.innerHTML = `<span class="sb-st">📴 <b>Geen internet.</b> ${d.people ? `Je ziet de opgeslagen kopie (${d.people.length} contacten, bijgewerkt ${ago(d.syncedAt)}). Zoeken, bekijken, bellen en verjaardagen werken gewoon; bewerken en synchroniseren kan weer zodra je verbinding hebt.` : 'Op dit toestel staat nog geen opgeslagen kopie van je contacten.'}</span>`;
+      el.innerHTML = `<span class="sb-st">📴 <b>Geen internet.</b> ${d.people ? `Je ziet de opgeslagen kopie (bijgewerkt ${ago(d.syncedAt)}). Bewerken en synchroniseren kan weer zodra je verbinding hebt.` : 'Op dit toestel staat nog geen opgeslagen kopie van je contacten.'}</span>`;
       return;
     }
-    el.classList.toggle('sb-login', !logged && !d.busy);
     if (!logged && !d.busy) {
-      // Niet (meer) ingelogd: een grote, duidelijke knop bovenaan
-      let me = null; try { me = JSON.parse(lsGet('li2g.me') || 'null'); } catch (e) {}
-      const first = (d.me?.name || me?.name || '').split(' ')[0];
-      const why = d.people ? `Je ziet de opgeslagen kopie (${d.people.length} contacten, bijgewerkt ${ago(d.syncedAt)}). Log in om bij te werken en wijzigingen te bewaren.` : 'Log in met je Google-account om je contacten te zien.';
-      el.innerHTML = `<p class="sb-why">${esc(why)}</p>
-        <button class="sb-big" data-sb="login">${GLOGO}<span>${first ? 'Doorgaan als ' + esc(first) : 'Inloggen met Google'}</span></button>
-        ${d.error ? `<div class="sb-foot sb-err">${esc(d.error)}</div>` : ''}
-        ${d.people ? `<div class="sb-foot"><button class="sb-link" data-sb="logout">Uitloggen en kopie wissen</button></div>` : ''}`;
+      if (d.people) {
+        // opgeslagen kopie zichtbaar; één duidelijke knop om bij te werken
+        el.innerHTML = `<span class="sb-st">Opgeslagen kopie · bijgewerkt ${ago(d.syncedAt)}</span><button class="sb-big small" data-sb="login">${GLOGO}<span>${first ? 'Doorgaan als ' + esc(first) : 'Inloggen met Google'}</span></button>${d.error ? `<span class="sb-err" style="width:100%">${esc(d.error)}</span>` : ''}`;
+      } else {
+        el.classList.add('sb-login');
+        el.innerHTML = `<p class="sb-why">Log in met je Google-account om je contacten te zien.</p>
+          <button class="sb-big" data-sb="login">${GLOGO}<span>${first ? 'Doorgaan als ' + esc(first) : 'Inloggen met Google'}</span></button>${d.error ? `<div class="sb-foot sb-err">${esc(d.error)}</div>` : ''}`;
+      }
       return;
     }
-    let left = logged ? `<span class="sb-who">👤 ${esc(who || 'Ingelogd')}</span>` : `<button class="sb-btn" data-sb="login">Inloggen met Google</button>`;
-    let mid = '';
-    if (d.busy) mid = `<span class="sb-st">🔄 ${esc(this.msg || 'Synchroniseren…')}</span>`;
-    else if (d.error) mid = `<span class="sb-st sb-err">Synchroniseren mislukt: ${esc(d.error)}</span>`;
-    else if (d.people) mid = `<span class="sb-st">${d.people.length} contacten · bijgewerkt ${ago(d.syncedAt)}</span>`;
-    else mid = `<span class="sb-st">${logged ? 'Nog geen contacten opgehaald.' : 'Log in om je contacten op te halen.'}</span>`;
-    const right = `${logged || d.people ? `<button class="sb-btn ghost" data-sb="sync" ${d.busy ? 'disabled' : ''}>🔄 Synchroniseren</button>` : ''}${logged || d.people ? `<button class="sb-link" data-sb="logout">Uitloggen</button>` : ''}`;
-    el.innerHTML = `${left}${mid}<span class="sb-right">${right}</span>`;
+    if (d.busy) el.innerHTML = `<span class="sb-st">🔄 ${esc(this.msg || 'Synchroniseren…')}</span>`;
+    else if (d.error) el.innerHTML = `<span class="sb-err">Synchroniseren mislukt: ${esc(d.error)}</span><button class="ghost mini" data-sb="sync">Opnieuw</button>`;
+    else if (this.msg) el.innerHTML = `<span class="sb-st">${esc(this.msg)}</span>`;
+    else el.innerHTML = '';
   }
 };
 document.addEventListener('click', async e => {

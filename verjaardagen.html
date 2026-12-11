@@ -15,13 +15,13 @@
 document.write('<script src="common.js?v=' + APP_V + '"><\/script>' + '<link rel="stylesheet" href="stijl.css?v=' + APP_V + '">');</script>
 <style>
 /* Verjaardagskalender: een jaarkalender aan de muur, met bovenaan wie er binnenkort jarig is. */
-:root{--party:#e8590c;--partybg:#fff1e6}
-@media (prefers-color-scheme:dark){:root{--party:#ff9f5a;--partybg:#3a2414}}
+:root{--party:#e8590c;--partybg:rgba(255,149,0,.16)}
+@media (prefers-color-scheme:dark){:root{--party:#ff9f5a;--partybg:rgba(255,159,10,.18)}}
 main,header{max-width:1240px}
 .soon{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px;align-items:start}
-.today{background:var(--partybg);border:2px solid var(--party);border-radius:14px;padding:18px}
-.today h2{color:var(--party);margin:0 0 10px;font-size:22px}
-.today .who{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--party) 30%,transparent)}
+.today{position:relative;overflow:hidden;border-radius:24px;padding:18px;background:linear-gradient(135deg,rgba(255,170,90,.34),rgba(255,95,140,.24));-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--glass-edge2);box-shadow:var(--shadow),inset 0 1px 0 var(--glass-edge)}
+.today h2{color:var(--party);margin:0 0 6px;font-size:22px}
+.today .who{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--party) 22%,transparent)}
 .today .who > div{min-width:0}
 .today .age{color:var(--fg);font-size:16px}
 .today .who:first-of-type{border-top:0}
@@ -30,29 +30,29 @@ main,header{max-width:1240px}
 .up{list-style:none;margin:0;padding:0}
 .up li{display:grid;grid-template-columns:62px 42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .up li:first-child{border-top:0}
-.dchip{display:grid;place-items:center;border-radius:10px;background:var(--acc2);color:var(--acc);line-height:1.05;padding:6px 0;text-align:center}
+.dchip{display:grid;place-items:center;border-radius:14px;background:var(--acc2);color:var(--acc);line-height:1.05;padding:6px 0;text-align:center}
 .dchip b{font-size:22px}
 .dchip span{font-size:12px;text-transform:lowercase}
 .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;overflow:hidden;font-size:15px}
 .av img{width:100%;height:100%;object-fit:cover}
-.av.big{width:72px;height:72px;font-size:25px;flex:none}
+.av.big{width:76px;height:76px;font-size:26px;flex:none;box-shadow:0 8px 24px rgba(0,0,0,.18),0 0 0 3px rgba(255,255,255,.5)}
 .when{font-size:14px;color:var(--mut);text-align:right;white-space:nowrap}
 .when b{display:block;color:var(--fg);font-size:15px}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ib{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--acc);min-width:48px}
-.ib .ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.ib .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid var(--glass-edge2);box-shadow:var(--shadow),inset 0 1px 0 var(--glass-edge)}
 .ib .ic svg{width:21px;height:21px}
-.ib.wa .ic{background:#25d366;border-color:#25d366;color:#fff}
+.ib.wa .ic{color:var(--wa)}
 .ib .lb{font-size:12px;color:var(--mut)}
-.ib:hover .ic{border-color:var(--acc)}
+.ib:active .ic{transform:scale(.92)}
 .up .ib .ic{width:36px;height:36px}.up .ib .ic svg{width:18px;height:18px}.up .ib .lb{display:none}.up .ib{min-width:0}.up .acts{gap:8px;margin-top:4px}
 .year{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
-.month{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 10px}
-.month.now{border:2px solid var(--party)}
+.month{background:var(--group);border-radius:20px;padding:14px 14px 10px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(15,23,42,.05)}
+.month.now{box-shadow:0 0 0 2px var(--party),0 6px 20px rgba(15,23,42,.06)}
 .month h3{margin:0 0 6px;font-size:19px;display:flex;justify-content:space-between;align-items:baseline}
 .month h3 span{font-size:14px;color:var(--mut);font-weight:400}
 .month.now h3{color:var(--party)}
-.mrow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;font-size:16px;padding:3px 4px;border-radius:6px;align-items:baseline}
+.mrow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;font-size:16px;padding:4px 6px;border-radius:10px;align-items:baseline;color:inherit;text-decoration:none}
 .mrow .d{font-weight:700;color:var(--mut);text-align:right}
 .mrow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mrow .a{font-size:13px;color:var(--mut)}
@@ -62,7 +62,6 @@ main,header{max-width:1240px}
 .month .empty{padding:6px 4px;font-size:15px}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
 .controls input[type=search]{flex:1 1 220px}
-select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 @media(max-width:800px){.soon{grid-template-columns:1fr}.up li{grid-template-columns:50px 40px minmax(0,1fr);gap:10px}.up .when{grid-column:3;text-align:left}}
 @media(max-width:600px){.today{padding:12px 14px}.today h2{font-size:19px;margin-bottom:4px}.today .nm{font-size:18px}.year{grid-template-columns:1fr}.controls h2{width:100%}}
 </style>
@@ -83,7 +82,7 @@ select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--
     <section style="margin-top:22px">
       <div class="controls">
         <h2 style="margin:0 auto 0 0;font-size:24px">Het hele jaar</h2>
-        <input type="search" id="q" placeholder="Zoek op naam">
+        <input type="search" id="q" data-dock-search placeholder="Zoek op naam">
         <select id="lbl"><option value="">Alle labels</option></select>
         <button class="ghost" id="ics">Agenda-bestand (.ics) met herinnering om 08:00</button>
       </div>
