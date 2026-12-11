@@ -1,6 +1,6 @@
 # Contacten — je Google-contacten in de browser
 
-*Versie 26.12.18* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+*Versie 26.12.19* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
 Een webapp voor je Google-contacten: zoeken, bekijken, bewerken en delen, verjaardagen, een kaart, aanvullen uit je eigen Google-account, opschonen en bijwerken vanuit LinkedIn. Hij werkt op de computer en op de iPhone. Alles draait in je browser; de gegevens gaan alleen naar Google zelf. Er verandert nooit iets in Google zonder dat jij het eerst ziet en bevestigt.
 
@@ -164,7 +164,7 @@ Ruimt je contacten op. Niets is vooraf aangevinkt, en vóór elke wijziging down
 - **Dubbelen:** contacten die waarschijnlijk dezelfde persoon zijn, omdat ze hetzelfde e-mailadres, telefoonnummer of dezelfde naam hebben. Groen gemarkeerd is een sterke aanwijzing (zelfde naam én zelfde e-mail of telefoon); oranje betekent: controleer goed. Per groep zie je de contacten naast elkaar. Kies welk contact blijft (het **hoofdcontact**; de app stelt het contact met de meeste gegevens voor), bekijk onder **Wordt na samenvoegen één contact** het resultaat en vink **Samenvoegen** aan.
   - Bij het samenvoegen komen alle telefoonnummers, e-mailadressen, adressen, links, functies, labels en bijzondere datums bij het hoofdcontact, zonder dubbele waarden. Notities worden onder elkaar gezet. De naam en verjaardag van het hoofdcontact blijven; heeft het hoofdcontact geen verjaardag of foto, dan wordt die van het andere contact overgenomen. Daarna wordt het andere contact verwijderd.
   - Is het geen dubbel (bijvoorbeeld twee verschillende mensen met dezelfde naam), klik dan **Geen dubbel**; die groep zie je dan niet meer.
-- **Telefoonnummers:** Nederlandse nummers die nog niet internationaal zijn (zoals `06-12345678`, `020 1234567` of `+31 (0)6 …`) worden `+31 6 12 34 56 78` voor mobiel of `+31 20 123 4567` voor vast. Zo werken bellen en WhatsApp overal, ook vanuit het buitenland. Nummers die al met `+` beginnen en alleen cijfers en spaties bevatten (bijvoorbeeld `+31 6 53342948`) blijven zoals ze zijn, net als buitenlandse nummers en servicenummers (0800/0900).
+- **Telefoonnummers:** Nederlandse nummers die nog niet internationaal zijn (zoals `06-12345678`, `020 1234567` of `+31 (0)6 …`) worden `+31 6 12 34 56 78` voor mobiel of `+31 20 123 4567` voor vast. Zo werken bellen en WhatsApp overal, ook vanuit het buitenland. Nummers die al met `+` beginnen (bijvoorbeeld `+31 6 53342948` of `+31 (0)6 21 60 45 40`) blijven zoals ze zijn, net als buitenlandse nummers en servicenummers (0800/0900).
 - **Adressen:** Nederlandse adressen netjes, met de postcode als `1234 AB` en het land als `Nederland`. Met **Ontbrekende postcodes en plaatsen opzoeken** zoekt de app bij het Kadaster (PDOK) de postcode of plaats op van adressen waar die ontbreekt; alleen als straat en huisnummer precies kloppen. Alleen de adrestekst gaat naar PDOK.
 - **Onvolledig:** contacten zonder naam, of zonder telefoon, e-mail en adres. Open ze om aan te vullen, of vink aan wat weg mag en klik **Verwijderen**. Met **Laten staan** verdwijnt een contact uit deze lijst.
 
