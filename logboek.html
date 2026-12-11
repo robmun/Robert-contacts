@@ -101,7 +101,7 @@ function renderLog() {
     if (e.kind === 'create') body = `<div class="r status">${esc(summary(e.after)) || 'alleen een naam'}</div>`;
     if (e.kind === 'delete') body = `<div class="r status">${e.before ? esc(summary(e.before)) || 'geen verdere gegevens' : 'gegevens niet bekend (stond niet in de kopie)'}</div>`;
     if (e.kind === 'label') body = `<div class="r">Label <b style="min-width:0;color:inherit;font-weight:600">${esc(e.gname)}</b> ${e.how === 'add' ? 'toegevoegd' : 'weggehaald'}</div>`;
-    if (e.kind === 'photo') body = `<div class="r status">profielfoto gezet</div>`;
+    if (e.kind === 'photo') body = `<div class="r status">${e.how === 'del' ? 'profielfoto verwijderd' : 'profielfoto gezet'} (een foto kan niet via het logboek worden teruggedraaid)</div>`;
     const canUndo = !e.undone && (e.kind === 'update' || e.kind === 'create' || e.kind === 'label' || (e.kind === 'delete' && e.before));
     const m = state.msg.get(e.id);
     html += `<div class="ent ${e.undone ? 'undone' : ''}"><div class="head"><span class="tm">${d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</span>
@@ -186,7 +186,7 @@ function renderHidden() {
 $('#hlist').addEventListener('click', ev => {
   const b = ev.target.closest('[data-show]'); if (!b) return;
   const o = lsJSON(b.dataset.show); delete o[b.dataset.k];
-  App.lsSet(b.dataset.show, JSON.stringify(o)); App.KeuzeSync.touch(b.dataset.show); renderHidden();
+  App.lsSet(b.dataset.show, JSON.stringify(o)); App.KeuzeSync.touch(b.dataset.show, [b.dataset.k]); renderHidden();
 });
 App.KeuzeSync.onPull(() => renderHidden());
 

@@ -82,7 +82,7 @@ const LOGFILE = 'logboek.json', LOGMAX = 2000, LOGDAYS = 365;
 const pickF = (o, fs) => { const r = {}; fs.forEach(f => { r[f] = clean(o?.[f] || []); }); return r; };
 const Log = {
   entries: null, _p: null, timer: null, listeners: [],
-  load() { return this._p || (this._p = idbGet('log').then(v => { this.entries = Array.isArray(v) ? v : []; return this.entries; }).catch(() => (this.entries = []))); },
+  async load() { await (this._p || (this._p = idbGet('log').then(v => { this.entries = Array.isArray(v) ? v : []; }).catch(() => { this.entries = []; }))); return this.entries; },
   onChange(f) { this.listeners.push(f); },
   async save(push = true) {
     const cut = Date.now() - LOGDAYS * 864e5;
@@ -116,7 +116,7 @@ const Log = {
     else if (p0.endsWith('/members:modify')) {
       const g = p0.replace('/members:modify', ''), gname = (Data.groups || []).find(x => x.resourceName === g)?.name || opts.groupName || g.split('/')[1];
       [['add', opts.body.resourceNamesToAdd], ['remove', opts.body.resourceNamesToRemove]].forEach(([how, rns]) => (rns || []).forEach(rn => out.push({ ...base, id: id(), kind: 'label', how, group: g, gname, rn, name: nm(by(rn)) })));
-    } else if (p0.endsWith(':updateContactPhoto')) { const rn = p0.replace(':updateContactPhoto', ''); out.push({ ...base, id: id(), kind: 'photo', rn, name: nm(by(rn)) }); }
+    } else if (p0.endsWith(':updateContactPhoto') || p0.endsWith(':deleteContactPhoto')) { const del = p0.endsWith(':deleteContactPhoto'), rn = p0.replace(/:(update|delete)ContactPhoto$/, ''); out.push({ ...base, id: id(), kind: 'photo', how: del ? 'del' : 'set', rn, name: nm(d?.person?.names ? d.person : by(rn)) }); }
     if (out.length) return this.add(out);
   },
   // samenvoegen met het logboek in Google Drive (andere toestellen)
@@ -167,6 +167,22 @@ async function dfetch(url, opts = {}) {
   return r;
 }
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+// Samenvoegen per keuze in plaats van het hele lijstje te vervangen: een keuze van het ene toestel overschrijft
+// nooit de keuzes van een ander toestel. Een keuze verdwijnt alleen als je hem zelf terugdraait (Weer tonen, Terugzetten).
+// Per keuze wordt bijgehouden wanneer hij is toegevoegd, gewijzigd of teruggedraaid; de nieuwste wint.
+const chKey = k => 'li2g.ch.' + k, snapKey = k => 'li2g.snap.' + k;
+const jget = k => { try { return JSON.parse(lsGet(k) || 'null'); } catch (e) { return null; } };
+function pruneCh(ch) { const now = Date.now(); for (const [e, [t, del]] of Object.entries(ch)) if (now - t > (del ? 400 : 60) * 864e5) delete ch[e]; return ch; }
+function mergeKeuze(lv, rv, lc, rc) {
+  const out = {}, ch = { ...rc };
+  for (const [e, v] of Object.entries(lc)) if (!ch[e] || v[0] >= ch[e][0]) ch[e] = v;
+  for (const e of new Set([...Object.keys(rv), ...Object.keys(lv)])) {
+    if (ch[e]?.[1]) continue;                                   // teruggedraaid (en daarna niet opnieuw gekozen)
+    if (!(e in lv)) out[e] = rv[e]; else if (!(e in rv)) out[e] = lv[e];
+    else out[e] = (lc[e]?.[0] || 0) >= (rc[e]?.[0] || 0) ? lv[e] : rv[e];   // beide: de laatst gewijzigde
+  }
+  return { out, ch: pruneCh(ch) };
+}
 async function pull() {
   const q = encodeURIComponent(`name='${FILE}'`);
   const files = (await (await dfetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id)`)).json()).files || [];
@@ -177,18 +193,20 @@ async function pull() {
   for (const [k, rec] of Object.entries(d.keys || {})) {
     if (!KEYS.includes(k) || !rec) continue;
     const local = lsGet(k);
-    if (stamp(k) === 0 && local != null) {
-      // eerste keer koppelen in deze browser: samenvoegen in plaats van overschrijven
-      let a = null, b = null; try { a = JSON.parse(rec.v); b = JSON.parse(local); } catch (e) {}
-      if (isObj(a) && isObj(b)) { lsSet(k, JSON.stringify({ ...a, ...b })); lsSet('li2g.t.' + k, String(Date.now())); changed = true; continue; }
-    }
-    if (rec.t > stamp(k)) { lsSet(k, rec.v); lsSet('li2g.t.' + k, String(rec.t)); changed = true; }
+    let lv = null, rv = null; try { lv = JSON.parse(local); } catch (e) {} try { rv = JSON.parse(rec.v); } catch (e) {}
+    if (isObj(rv) && (isObj(lv) || local == null)) {
+      const { out, ch } = mergeKeuze(lv || {}, rv, jget(chKey(k)) || {}, rec.c || {});
+      const str = JSON.stringify(out);
+      if (str !== local) { lsSet(k, str); changed = true; }
+      lsSet(chKey(k), JSON.stringify(ch)); lsSet(snapKey(k), str);
+      lsSet('li2g.t.' + k, String(Math.max(stamp(k), rec.t || 0)));
+    } else if (local == null || rec.t > stamp(k)) { lsSet(k, rec.v); lsSet('li2g.t.' + k, String(rec.t)); changed = true; }
   }
   return changed;
 }
 async function push() {
   const keys = {};
-  for (const k of KEYS) { const v = lsGet(k); if (v == null) continue; if (!stamp(k)) lsSet('li2g.t.' + k, String(Date.now())); keys[k] = { v, t: stamp(k) }; }
+  for (const k of KEYS) { const v = lsGet(k); if (v == null) continue; if (!stamp(k)) lsSet('li2g.t.' + k, String(Date.now())); keys[k] = { v, t: stamp(k), c: jget(chKey(k)) || {} }; }
   const body = JSON.stringify({ app: 'linkedin-google-contacts', versie: VERSION, bijgewerkt: new Date().toISOString(), keys });
   if (Sync.fileId) {
     await dfetch(`https://www.googleapis.com/upload/drive/v3/files/${Sync.fileId}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body });
@@ -221,11 +239,23 @@ const KeuzeSync = {
     }
   },
   // Roep aan na elke wijziging van een van de KEYS in localStorage.
-  touch(k) {
+  touch(k, removed = []) {
+    // wat is er nieuw of gewijzigd sinds de vorige keer? (teruggedraaide keuzes geeft de pagina zelf door)
     lsSet('li2g.t.' + k, String(Date.now()));
+    const cur = jget(k), prev = jget(snapKey(k));
+    if (isObj(cur)) {
+      const ch = jget(chKey(k)) || {}, now = Date.now();
+      for (const [e, v] of Object.entries(cur)) if (!isObj(prev) ? false : !(e in prev) || JSON.stringify(prev[e]) !== JSON.stringify(v)) ch[e] = [now, 0];
+      if (!isObj(prev)) for (const e of Object.keys(cur)) if (!ch[e]) ch[e] = [now, 0];
+      for (const e of removed) if (!(e in cur)) ch[e] = [now, 1];
+      lsSet(chKey(k), JSON.stringify(pruneCh(ch))); lsSet(snapKey(k), JSON.stringify(cur));
+    }
     if (Sync.state !== 'aan') return;
     clearTimeout(Sync.timer);
-    Sync.timer = setTimeout(() => push().catch(e => setState('fout', 'Opslaan in je Google-account mislukt: ' + e.message)), 1500);
+    Sync.timer = setTimeout(async () => {
+      try { const changed = await pull(); await push(); if (changed) pullListeners.forEach(f => { try { f(); } catch (e) {} }); }
+      catch (e) { setState('fout', 'Opslaan in je Google-account mislukt: ' + e.message); }
+    }, 1500);
   },
   get state() { return Sync.state; },
   get msg() { return Sync.msg; }

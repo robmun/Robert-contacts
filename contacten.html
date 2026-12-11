@@ -119,6 +119,21 @@ textarea{min-height:110px;resize:vertical;width:100%}
 .agrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:6px;margin-top:6px}
 .agrid input{width:100%;background:var(--group)}
 .agrid .wide{grid-column:1/-1}
+.photoedit{display:flex;gap:16px;align-items:flex-start;background:var(--group);border-radius:var(--r-lg);padding:16px;margin-bottom:12px}
+.photoedit .pv{width:96px;height:96px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:34px;font-weight:600;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.photoedit .pv img{width:100%;height:100%;object-fit:cover}
+.photoedit .pside{flex:1;min-width:0}
+.photoedit .pbtns{display:flex;flex-wrap:wrap;gap:8px}
+.crop{display:grid;gap:6px;margin-top:10px}
+.crop label{display:grid;grid-template-columns:100px 1fr;white-space:nowrap;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.crop input{accent-color:var(--acc);width:100%}
+.phcmp{display:flex;align-items:center;gap:14px;margin:6px 0 0 28px;flex-wrap:wrap}
+.phcmp > span{display:flex;align-items:center;gap:8px}
+.phcmp img{width:72px;height:72px;border-radius:50%;object-fit:cover;padding:0}
+.phcmp img.old{opacity:.55;outline:3px solid var(--err);outline-offset:2px}
+.phcmp img.new{outline:3px solid var(--ok);outline-offset:2px}
+.phcmp .arr{font-size:20px;color:var(--mut)}
+@media(max-width:600px){.photoedit{flex-direction:column;align-items:center;text-align:center}.photoedit .pbtns{justify-content:center}.phcmp{margin-left:0}.crop label{grid-template-columns:96px 1fr;text-align:left}}
 .pastenote{background:var(--acc2);border-radius:16px;padding:12px 14px;margin:0 0 14px;font-size:15px}
 .pastenote.ok{background:var(--okbg)}
 .sharebox{background:var(--group);border-radius:var(--r-lg);padding:14px 16px;margin:12px 0}
@@ -361,6 +376,8 @@ $('#detail').addEventListener('click', e => {
   if (id === 'review') { readForm(); const ch = diff(); if (!ch.length) { $('#fmsg').textContent = 'Er is niets veranderd.'; return; } if (!state.form.given && !state.form.family && !state.form.company) { $('#fmsg').textContent = 'Vul minstens een naam of bedrijf in.'; return; } state.mode = 'review'; renderDetail(); $('#detail').scrollTop = 0; return; }
   if (id === 'backedit') { state.mode = 'edit'; renderDetail(); return; }
   if (id === 'save') { save(); return; }
+  if (id === 'photoDel') { readForm(); state.form.photo = { del: true }; renderDetail(); return; }
+  if (id === 'photoUndo') { readForm(); state.form.photo = null; renderDetail(); return; }
   const b = e.target.closest('[data-addrow]'); if (b) { readForm(); const k = b.dataset.addrow;
     state.form[k].push(k === 'addrs' ? { street: '', street2: '', l2: 'ext', postal: '', city: '', country: '', type: 'home', orig: -1 } : { value: '', type: k === 'phones' ? 'mobile' : k === 'emails' ? 'home' : '' }); renderDetail(); return; }
   const x = e.target.closest('[data-delrow]'); if (x) { readForm(); state.form[x.dataset.delrow].splice(+x.dataset.i, 1); renderDetail(); }
@@ -570,6 +587,7 @@ function formHtml() {
   const months = '<option value="">maand</option>' + MONTHS.map((m, i) => `<option value="${i + 1}" ${+f.bm === i + 1 ? 'selected' : ''}>${m}</option>`).join('');
   const glist = [...state.groups.entries()].sort((a, b) => a[1].localeCompare(b[1], 'nl'));
   return `<h2 style="margin-bottom:14px">${isNew ? 'Nieuw contact' : 'Bewerken: ' + esc(gName(state.byRes.get(state.sel)))}</h2>
+  ${photoBlock()}
   <div class="fgrid">
     ${inp('given', 'Voornaam', 'autocomplete="off"')}${inp('family', 'Achternaam (met tussenvoegsel)', 'autocomplete="off"')}
     ${inp('title', 'Functie')}${inp('company', 'Werkgever')}
@@ -583,6 +601,49 @@ function formHtml() {
   </div>
   <div class="row" style="margin-top:16px"><button id="review">Bekijk wijzigingen</button><button class="ghost" id="cancel">Annuleren</button><span id="fmsg" class="status err"></span></div>`;
 }
+/* ---------- profielfoto: toevoegen, vervangen, verwijderen ---------- */
+// Google kent twee soorten foto's: een foto die je zelf bij het contact zette (die kun je verwijderen)
+// en de profielfoto van iemands eigen Google-account (die kun je alleen vervangen door een eigen foto).
+const ownPhoto = p => (p?.photos || []).find(x => !x.default && x.metadata?.source?.type === 'CONTACT' && x.url);
+function photoBlock() {
+  const f = state.form, p = state.sel ? state.byRes.get(state.sel) : null;
+  const cur = p ? photoUrl(p) : null, own = ownPhoto(p);
+  const show = f.photo?.set ? f.photo.url : f.photo?.del ? null : cur;
+  const ini = ((f.given || '') + ' ' + (f.family || '')).trim() || (p ? gName(p) : '?');
+  const pv = show ? `<img src="${esc(show)}" alt="" referrerpolicy="no-referrer">` : esc((ini.replace(/\(.*?\)/g, '').match(/\b\p{L}/gu) || ['?']).slice(0, 2).join('').toUpperCase());
+  const note = f.photo?.set ? 'Nieuwe foto gekozen. Hij wordt pas opgeslagen na <b>Bekijk wijzigingen</b> en <b>Opslaan</b>.'
+    : f.photo?.del ? 'De foto wordt verwijderd na <b>Bekijk wijzigingen</b> en <b>Opslaan</b>.'
+    : cur && !own ? 'Deze foto komt van het eigen Google-profiel van deze persoon. Die kun je niet verwijderen, wel vervangen door een eigen foto.'
+    : 'Kies een foto uit je fotobibliotheek of maak er een met de camera. Hij wordt vierkant bijgesneden; daarna kun je hem verschuiven en inzoomen.';
+  return `<div class="photoedit"><span class="pv" style="background:${p ? colorOf(p) : 'var(--acc)'}">${pv}</span>
+    <div class="pside"><div class="pbtns"><label class="filebtn">📷 ${show ? 'Andere foto' : 'Foto toevoegen'}<input type="file" accept="image/*" id="photoFile" hidden></label>
+      ${own && !f.photo ? '<button class="ghost danger" id="photoDel">Foto verwijderen</button>' : ''}${f.photo ? '<button class="ghost" id="photoUndo">Ongedaan maken</button>' : ''}</div>
+      <div class="hint" style="margin:8px 0 0">${note}</div>
+      ${f.photo?.set ? `<div class="crop"><label>Zoom<input type="range" id="cropZ" min="1" max="3" step="0.01" value="${f.photo.z}"></label>
+        <label>Links/rechts<input type="range" id="cropX" min="0" max="1" step="0.01" value="${f.photo.x}"></label><label>Boven/onder<input type="range" id="cropY" min="0" max="1" step="0.01" value="${f.photo.y}"></label></div>` : ''}</div></div>`;
+}
+// foto inlezen en vierkant bijsnijden (zoom en positie instelbaar), als JPEG van max. 720×720
+function cropPhoto() {
+  const ph = state.form.photo, img = ph.img, side = Math.min(img.width, img.height) / ph.z;
+  const sx = (img.width - side) * ph.x, sy = (img.height - side) * ph.y, out = Math.min(720, Math.round(side));
+  const c = document.createElement('canvas'); c.width = c.height = out;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, sx, sy, side, side, 0, 0, out, out);
+  ph.url = c.toDataURL('image/jpeg', 0.88); ph.set = ph.url.split(',')[1];
+}
+async function loadPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('Deze foto kan ik niet openen.')); i.src = url; });
+    readForm(); state.form.photo = { img, z: 1, x: .5, y: .5 }; cropPhoto(); renderDetail();
+  } catch (e) { $('#fmsg').textContent = e.message; } finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
+}
+$('#detail').addEventListener('change', e => { if (e.target.id === 'photoFile' && e.target.files?.[0]) loadPhoto(e.target.files[0]); });
+$('#detail').addEventListener('input', e => {
+  const m = { cropZ: 'z', cropX: 'x', cropY: 'y' }[e.target.id]; if (!m || !state.form?.photo?.img) return;
+  state.form.photo[m] = +e.target.value; cropPhoto();
+  const im = document.querySelector('.photoedit .pv img'); if (im) im.src = state.form.photo.url;
+});
+
 function readForm() {
   const f = state.form;
   document.querySelectorAll('#detail [data-f]').forEach(i => { f[i.dataset.f] = i.value.trim(); });
@@ -607,6 +668,7 @@ function diff() {
   cmp('Verjaardag', bt(o), bt(f), 'birthdays');
   cmp('Links', listText(o.links, 'links'), listText(f.links, 'links'), 'urls');
   cmp('Notitie', o.note, f.note, 'biographies');
+  if (f.photo?.set || f.photo?.del) { const p = state.sel ? state.byRes.get(state.sel) : null; ch.push({ label: 'Profielfoto', from: p && photoUrl(p) ? 'huidige foto' : '', to: f.photo.set ? 'nieuwe foto' : '', field: 'photo', fromImg: p ? photoUrl(p) : null, toImg: f.photo.url || null }); }
   const gn = rs => rs.map(r => state.groups.get(r)).sort((a, b) => a.localeCompare(b, 'nl')).join(', ');
   cmp('Labels', gn(o.groups), gn(f.groups), 'groups');
   return ch;
@@ -619,7 +681,9 @@ function reviewHtml() {
   if (f.by && !/^\d{4}$/.test(f.by)) bad.push('Het geboortejaar moet uit 4 cijfers bestaan, of leeg zijn.');
   if (f.bd && !f.bm) bad.push('Kies bij de verjaardag ook een maand.');
   return `<h2 style="margin-bottom:6px">${isNew ? 'Nieuw contact aanmaken' : 'Wijzigingen opslaan'}</h2><p class="hint">Dit wordt in Google Contacts ${isNew ? 'aangemaakt' : 'aangepast'}:</p>
-    <ul class="review" style="list-style:none;padding:0">${ch.map(c => `<li><b>${esc(c.label)}</b>${isNew ? '' : `<div class="cmp"><span class="tag">nu</span><span class="${c.from ? 'old pre' : 'none'}">${esc(c.from) || '(leeg)'}</span></div>`}
+    <ul class="review" style="list-style:none;padding:0">${ch.map(c => c.field === 'photo' ? `<li><b>Profielfoto</b><div class="phcmp">${isNew ? '' : `<span><span class="tag">nu</span>${c.fromImg ? `<img src="${esc(c.fromImg)}" alt="" class="old" referrerpolicy="no-referrer">` : '<span class="none">(geen foto)</span>'}</span><span class="arr">→</span>`}
+        <span><span class="tag">wordt</span>${c.toImg ? `<img src="${esc(c.toImg)}" alt="" class="new">` : '<span class="none">(geen foto)</span>'}</span></div></li>`
+      : `<li><b>${esc(c.label)}</b>${isNew ? '' : `<div class="cmp"><span class="tag">nu</span><span class="${c.from ? 'old pre' : 'none'}">${esc(c.from) || '(leeg)'}</span></div>`}
       <div class="cmp"><span class="tag">wordt</span><span class="${c.to ? 'new pre' : 'none'}">${esc(c.to) || '(leeg)'}</span></div></li>`).join('')}</ul>
     ${bad.length ? `<p class="status err">${bad.map(esc).join('<br>')}</p>` : ''}
     <div class="row" style="margin-top:14px"><button id="save" ${bad.length ? 'disabled' : ''}>${isNew ? 'Aanmaken' : 'Opslaan'} in Google</button><button class="ghost" id="backedit">← Terug naar bewerken</button><span id="smsg" class="status"></span></div>`;
@@ -663,7 +727,7 @@ async function save() {
       person.memberships = ['contactGroups/myContacts', ...f.groups].map(r => ({ contactGroupMembership: { contactGroupResourceName: r } }));
       p = await api(`people:createContact?personFields=${FIELDS}`, { method: 'POST', body: person });
     } else {
-      const fields = [...new Set(ch.map(c => c.field).filter(x => x !== 'groups'))];
+      const fields = [...new Set(ch.map(c => c.field).filter(x => x !== 'groups' && x !== 'photo'))];
       if (fields.length) {
         const body = { etag: p.etag }; fields.forEach(k => body[k] = person[k]);
         p = await api(`${p.resourceName}:updateContact?updatePersonFields=${fields.join(',')}&personFields=${FIELDS}`, { method: 'PATCH', body });
@@ -673,6 +737,9 @@ async function save() {
       for (const r of [...new Set([...add, ...rem])]) await api(`${r}/members:modify`, { method: 'POST', body: { resourceNamesToAdd: add.includes(r) ? [p.resourceName] : [], resourceNamesToRemove: rem.includes(r) ? [p.resourceName] : [] } });
       if (add.length || rem.length || !fields.length) p = await api(`${p.resourceName}?personFields=${FIELDS}`);
     }
+    // profielfoto als laatste (ook bij een nieuw contact)
+    if (f.photo?.set) { msg.textContent = 'Foto opslaan…'; const r = await api(`${p.resourceName}:updateContactPhoto`, { method: 'PATCH', body: { photoBytes: f.photo.set, personFields: FIELDS } }); if (r.person) p = r.person; }
+    else if (f.photo?.del && !isNew) { const r = await api(`${p.resourceName}:deleteContactPhoto?personFields=${FIELDS}`, { method: 'DELETE' }); if (r.person) p = r.person; }
     state.sel = p.resourceName; state.mode = 'view'; state.hidden = new Set(); state.pasteNote = ''; state.pasteText = '';
     await App.Data.put(p);   // kopie bijwerken; lijst en detail worden opnieuw getekend
     App.Bar.note(`✓ ${gName(p)} ${isNew ? 'aangemaakt' : 'opgeslagen'} in Google Contacts`); setTimeout(() => App.Bar.note(''), 4000);
