@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handleiding Contacten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical manual. IDEA: a ruled instruction sheet. PICTURE: the steps themselves. COLOUR/TYPE: stone, black, brick accent; Schibsted Grotesk. LAYOUT: one reading column with section links. */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#1a1816,#ece8e2);--mut:light-dark(#5f5a54,#a8a199);--line:light-dark(#d4cfc8,#3a3530);--acc:light-dark(#c8371e,#f0724f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:72px}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px)}
+main{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(20px,4vw,48px)}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 14px;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;margin:44px 0 12px;padding-top:18px;border-top:2px solid var(--ink)}
+h3{font-size:19px;margin:28px 0 8px}
+h3[id^="let-op"]{color:var(--acc)}
+a{color:var(--acc)}code{font-size:.9em;background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+li{margin:4px 0}hr{border:0;border-top:1px solid var(--line);margin:36px 0}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:0 0 16px}nav a{flex:none;font-size:14px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--panel)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);padding-top:12px;z-index:1}}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body><div class="wrap"><nav class="scroll"><a href="#deel-1-op-github-zetten">Deel 1 — Op GitHub zetten</a><a href="#deel-2-google-cloud-instellen">Deel 2 — Google Cloud instellen</a><a href="#eerste-keer-gebruiken">Eerste keer gebruiken</a><a href="#contacten-contactenhtml">Contacten (contacten.html)</a><a href="#verjaardagen-verjaardagenhtml">Verjaardagen (verjaardagen.html)</a><a href="#contactenkaart-kaarthtml">Contactenkaart (kaart.html)</a><a href="#aanvullen-aanvullenhtml">Aanvullen (aanvullen.html)</a><a href="#linkedin-sync-linkedinhtml">LinkedIn-sync (linkedin.html)</a><a href="#terugzetten-herstelhtml">Terugzetten (herstel.html)</a><a href="#keuzes-in-je-google-account">Keuzes in je Google-account</a><a href="#wat-de-app-wel-en-niet-doet">Wat de app wel en niet doet</a><a href="#problemen">Problemen</a></nav><main>
+<h1 id="contacten-je-google-contacten-in-de-browser">Contacten — je Google-contacten in de browser</h1>
+<p><em>Versie 26.12.15</em> — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).</p>
+<p>Een webapp voor je Google-contacten: zoeken, bekijken en bewerken, verjaardagen, een kaart, aanvullen uit je eigen Google-account en bijwerken vanuit LinkedIn. Hij werkt op de computer en op de iPhone. Alles draait in je browser; de gegevens gaan alleen naar Google zelf. Er verandert nooit iets in Google zonder dat jij het eerst ziet en bevestigt.</p>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Knop</th>
+<th>Pagina</th>
+<th>Wat je er doet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>👥 Contacten</td>
+<td><code>contacten.html</code></td>
+<td>Zoeken, bekijken, bewerken en nieuwe contacten maken. Dit is de startpagina.</td>
+</tr>
+<tr>
+<td>🎂 Verjaardagen</td>
+<td><code>verjaardagen.html</code></td>
+<td>Wie er jarig is, met knoppen om te feliciteren.</td>
+</tr>
+<tr>
+<td>🗺 Kaart</td>
+<td><code>kaart.html</code></td>
+<td>Al je contacten met een adres op een kaart.</td>
+</tr>
+<tr>
+<td>➕ Aanvullen</td>
+<td><code>aanvullen.html</code></td>
+<td>Ontbrekende e-mailadressen en telefoonnummers vinden.</td>
+</tr>
+<tr>
+<td>🔄 LinkedIn-sync</td>
+<td><code>linkedin.html</code></td>
+<td>Je LinkedIn-connecties vergelijken met je Google-contacten (bijvoorbeeld eens per maand).</td>
+</tr>
+<tr>
+<td>↩ Terugzetten</td>
+<td><code>herstel.html</code></td>
+<td>Iets terugzetten uit een back-upbestand.</td>
+</tr>
+</tbody>
+</table></div>
+<p>De installatie hieronder doe je één keer. Reken op zo'n 20 minuten.</p>
+<hr />
+<h2 id="deel-1-op-github-zetten">Deel 1 — Op GitHub zetten</h2>
+<ol>
+<li>Ga naar <a href="https://github.com/new">https://github.com/new</a></li>
+<li>Repository name: <code>linkedin-google-contacts</code> (of een andere naam, zie hieronder)</li>
+<li>Kies <strong>Public</strong>. GitHub Pages is alleen gratis voor openbare repo's. Er staat alleen de code; er gaan geen contactgegevens mee.</li>
+<li>Klik <strong>Create repository</strong>.</li>
+<li>Klik op de pagina van je nieuwe repo op <strong>uploading an existing file</strong>, sleep alle bestanden erin en klik <strong>Commit changes</strong>. Alle bestanden moeten naast elkaar in de hoofdmap staan:</li>
+<li>pagina's: <code>index.html</code>, <code>contacten.html</code>, <code>verjaardagen.html</code>, <code>kaart.html</code>, <code>aanvullen.html</code>, <code>linkedin.html</code>, <code>herstel.html</code></li>
+<li>gedeeld: <code>common.js</code>, <code>nav.js</code>, <code>stijl.css</code></li>
+<li>voor het beginscherm van je iPhone: <code>manifest.webmanifest</code>, <code>icon-180.png</code>, <code>icon-512.png</code></li>
+<li>de handleiding: <code>README.md</code> en <code>handleiding.html</code></li>
+<li>Ga naar <strong>Settings → Pages</strong>.</li>
+<li>Source: <strong>Deploy from a branch</strong></li>
+<li>Branch: <strong>main</strong>, map <strong>/ (root)</strong> → <strong>Save</strong></li>
+<li>Wacht 1–2 minuten en ververs de pagina. Bovenaan zie je dan het adres, bijvoorbeeld
+   <code>https://robmun.github.io/linkedin-google-contacts/</code>
+   Noteer het. Het deel <code>https://robmun.github.io</code> (zonder alles wat erachter komt) heb je straks nodig.</li>
+</ol>
+<p><strong>Een update zetten:</strong> ga naar <code>https://github.com/robmun/linkedin-google-contacts/upload/main</code>, sleep <strong>alle</strong> bestanden erin en klik <strong>Commit changes</strong>. Leeg eerst je map Downloads, zodat je geen oude bestanden met "(1)" in de naam meestuurt.</p>
+<p><strong>Andere naam voor de repo?</strong> Ga naar <strong>Settings → General</strong>, wijzig de naam en klik <strong>Rename</strong>. Het adres van de app verandert dan mee (bijvoorbeeld <code>https://robmun.github.io/robert-contacts/</code>); het oude adres werkt daarna niet meer. In Google Cloud hoef je niets aan te passen, want daar staat alleen <code>https://robmun.github.io</code>. Wel moet je één keer opnieuw inloggen, en het icoon op je beginscherm opnieuw maken.</p>
+<h2 id="deel-2-google-cloud-instellen">Deel 2 — Google Cloud instellen</h2>
+<ol>
+<li><strong>Project aanmaken.</strong> Ga naar <a href="https://console.cloud.google.com/,">https://console.cloud.google.com/,</a> klik bovenaan op de projectkiezer → <strong>Nieuw project</strong> → naam <code>LinkedIn Contacts</code> → <strong>Maken</strong>. Kijk of dit project nu bovenaan geselecteerd is.</li>
+<li><strong>API's aanzetten.</strong> Ga naar <strong>API's en services → Bibliotheek</strong>, zoek <strong>Google People API</strong> en klik <strong>Inschakelen</strong>. Zet op dezelfde manier ook aan:</li>
+<li><strong>Google Drive API</strong>: daarmee bewaart de app je keuzes in je eigen Google-account (zie "Keuzes in je Google-account").</li>
+<li><strong>Gmail API</strong>: alleen nodig voor het tabblad "Gmail-handtekeningen" op de pagina Aanvullen.</li>
+<li><strong>Toestemmingsscherm (OAuth) instellen.</strong> Ga naar <strong>Google Auth Platform</strong> (vroeger: API's en services → OAuth-toestemmingsscherm) en klik <strong>Aan de slag</strong>.</li>
+<li>App-naam: <code>LinkedIn Contacts</code>, ondersteuningsmail: je Gmail-adres</li>
+<li>Doelgroep: <strong>Extern</strong></li>
+<li>Contactgegevens: je Gmail-adres → akkoord → <strong>Maken</strong></li>
+<li><strong>Gebruikers toevoegen.</strong> Ga naar <strong>Doelgroep</strong> (Audience) → <strong>Testgebruikers → + Gebruikers toevoegen</strong> → vul je eigen Gmail-adres in, en dat van iedereen die de app ook gebruikt (bijvoorbeeld je partner) → <strong>Opslaan</strong>.</li>
+<li><strong>Client-ID maken.</strong> Ga naar <strong>Clients</strong> (of <strong>Inloggegevens → + Inloggegevens maken → OAuth-client-ID</strong>).</li>
+<li>Toepassingstype: <strong>Webapplicatie</strong></li>
+<li>Naam: <code>GitHub Pages</code></li>
+<li><strong>Geautoriseerde JavaScript-bronnen</strong> → <strong>+ URI toevoegen</strong> → <code>https://robmun.github.io</code>
+     (alleen dit deel, zonder <code>/linkedin-google-contacts/</code> en zonder schuine streep aan het eind)</li>
+<li>Omleidings-URI's: leeg laten → <strong>Maken</strong></li>
+<li>Kopieer de <strong>Client-ID</strong>. Die eindigt op <code>.apps.googleusercontent.com</code>. Het client-geheim (secret) heb je niet nodig.</li>
+<li><strong>Aanrader: app publiceren.</strong> Zolang de app op <strong>Testen</strong> staat, vervalt je toestemming na 7 dagen. Google vraagt dan opnieuw toestemming en stuurt je elke keer een beveiligingsmail dat de app toegang heeft gekregen. Dat voorkom je zo: <strong>Google Auth Platform → Doelgroep → App publiceren</strong> (Publish app). Is die knop grijs, vul dan eerst bij <strong>Branding</strong> de ontbrekende velden in; als startpagina kun je het adres van je app gebruiken. Log daarna allebei nog één keer in. Het scherm <em>"Google heeft deze app niet geverifieerd"</em> blijft; via <strong>Geavanceerd → Doorgaan</strong> ga je verder. Laten verifiëren door Google is voor eigen gebruik niet nodig.</li>
+</ol>
+<p>Het kan tot 5 minuten duren voordat een nieuwe JavaScript-bron werkt. Krijg je <code>origin_mismatch</code>? Wacht dan even en probeer opnieuw.</p>
+<h2 id="eerste-keer-gebruiken">Eerste keer gebruiken</h2>
+<ol>
+<li>Open je GitHub Pages-adres. Je komt op <strong>Contacten</strong>.</li>
+<li>Tik of klik bovenaan op de grote knop <strong>Inloggen met Google</strong>.</li>
+<li>Je krijgt de melding <em>"Google heeft deze app niet geverifieerd"</em>. Dat klopt, want het is je eigen app. Klik <strong>Geavanceerd → Doorgaan</strong>.</li>
+<li>Vink <strong>toegang tot je contacten</strong> aan, en ook de app-map in Google Drive (voor je keuzes).</li>
+<li>Je contacten worden opgehaald. Dat duurt bij een paar duizend contacten een halve minuut.</li>
+<li>Maak een back-up: open <strong>🔄 LinkedIn-sync</strong> en klik <strong>Back-up downloaden</strong>. Daarmee heb je een kopie van alles zoals het was.</li>
+</ol>
+<h3 id="inloggen-en-synchroniseren">Inloggen en synchroniseren</h3>
+<p>Bovenaan elke pagina staat een balk met je naam, het aantal contacten en wanneer ze voor het laatst zijn bijgewerkt.</p>
+<ul>
+<li><strong>Inloggen:</strong> ben je niet ingelogd, dan staat bovenaan een groot blok met de knop <strong>Inloggen met Google</strong>. Kent de app je al, dan staat er <strong>Doorgaan als Robert</strong> (op een ander toestel met de naam van wie daar inlogt). Eén tik is genoeg; de inlog geldt voor alle pagina's en tabbladen.</li>
+<li><strong>Een inlog duurt een uur.</strong> Meer geeft Google niet aan een app zonder eigen server. Daarna verschijnt de knop weer. Je contacten blijven intussen gewoon zichtbaar (uit de opgeslagen kopie); alleen voor bijwerken en opslaan moet je opnieuw inloggen.</li>
+<li><strong>Automatisch inloggen bij het openen kan niet.</strong> Het inlogvenster van Google is een pop-up, en browsers (zeker Safari) laten een pop-up alleen toe na een tik of klik van jou.</li>
+<li><strong>Je contacten worden één keer opgehaald</strong> en als kopie in deze browser bewaard. Alle pagina's gebruiken die kopie, dus ze openen meteen. Bij het openen van een pagina (als je ingelogd bent) en met <strong>🔄 Synchroniseren</strong> haalt de app alleen op wat er in Google is veranderd, bijvoorbeeld iets wat je op je telefoon hebt aangepast. Na meer dan 7 dagen zonder synchroniseren haalt de app alles opnieuw op.</li>
+<li>Wijzigingen die je in de app doorvoert, komen meteen in de kopie.</li>
+<li><strong>Uitloggen</strong> wist de inlog en de kopie van je contacten uit deze browser. Je keuzes blijven bewaard in je Google-account. Gebruik je een gedeelde computer, log dan altijd uit.</li>
+</ul>
+<h3 id="op-de-iphone">Op de iPhone</h3>
+<p>De app werkt in Safari op de iPhone; alle pagina's passen zich aan het kleine scherm aan.</p>
+<ul>
+<li><strong>Icoon op je beginscherm:</strong> open de app in Safari, tik op <strong>Deel</strong> (vierkantje met pijl) → <strong>Zet op beginscherm</strong> → <strong>Voeg toe</strong>. Je krijgt een blauw icoon "Contacten" dat meteen de contactenlijst opent. De app opent dan in Safari, zodat inloggen en de opgeslagen kopie gewoon werken.</li>
+<li><strong>Pop-ups:</strong> gebeurt er niets als je op de inlogknop tikt, kijk dan bij <strong>Instellingen → Apps → Safari</strong> of <strong>Blokkeer pop-ups</strong> uit staat (of sta pop-ups toe voor je github.io-adres).</li>
+<li><strong>Zoekveld:</strong> met het <strong>×</strong> rechts in het zoekveld maak je het in één tik leeg.</li>
+</ul>
+<hr />
+<h2 id="contacten-contactenhtml">Contacten (<code>contacten.html</code>)</h2>
+<p>Een overzicht van al je Google-contacten, met profielfoto of initialen, op alfabet. Dit is de startpagina.</p>
+<ul>
+<li><strong>Zoeken</strong> op naam, bedrijf, functie, e-mail, telefoonnummer (ook als je "06…" typt terwijl er "+31 6…" staat), plaats of label. Of kies een <strong>label</strong> uit de lijst; daarin staan alleen de labels die echt in Google Contacts bestaan.</li>
+<li><strong>Tik of klik op een contact</strong> voor alle gegevens: telefoon (met het soort nummer, bijvoorbeeld "Mobiel"), e-mail, adres, verjaardag, links, labels en notitie. Op de iPhone staat elk gegeven op één regel achter het woord ervoor, en met <strong>‹ Terug</strong> ga je terug naar de lijst.</li>
+<li>Bij een <strong>adres</strong> staan twee knoppen: <strong>🗺 Kaart</strong> opent het adres in Google Maps, en <strong>🧭 Route</strong> laat je kiezen tussen <strong>Google Maps</strong>, <strong>Waze</strong> en <strong>Apple Kaarten</strong> om er naartoe te navigeren.</li>
+<li>Bovenaan een contact staan de knoppen <strong>✎ Bewerken</strong>, <strong>Google Contacts ↗</strong> en <strong>Google Foto's ↗</strong> (zoekt in Google Foto's op de naam; werkt als je in Google Foto's gezichten een naam hebt gegeven).</li>
+<li><strong>Voor een schermafbeelding:</strong> klik op het <strong>×</strong> achter een veld (of bij de foto) om het te verbergen. Er verandert niets in Google: open je het contact opnieuw, of klik je <strong>Alles weer tonen</strong>, dan staat alles er weer.</li>
+<li><strong>✎ Bewerken:</strong> naam, functie en werkgever, telefoonnummers en e-mailadressen (meerdere, met soort), alle adressen (thuis/werk/overig; toevoegen en weghalen kan), verjaardag (jaar mag leeg), links, Google-labels en notitie. Klik <strong>Bekijk wijzigingen</strong>: je ziet per veld <strong>nu</strong> (rood) en <strong>wordt</strong> (groen). Pas met <strong>Opslaan in Google</strong> wordt het opgeslagen.</li>
+<li><strong>+ Nieuw contact:</strong> hetzelfde formulier, leeg. Na <strong>Bekijk wijzigingen</strong> en <strong>Aanmaken</strong> staat het contact in Google Contacts.</li>
+</ul>
+<p>Andere gegevens van een contact die het formulier niet toont (zoals een tweede werkgever) blijven gewoon staan, net als adressen die je niet wijzigt.</p>
+<h2 id="verjaardagen-verjaardagenhtml">Verjaardagen (<code>verjaardagen.html</code>)</h2>
+<ul>
+<li><strong>Vandaag jarig</strong> (oranje blok): met foto, de leeftijd die iemand wordt (als het geboortejaar bekend is) en ronde knoppen voor <strong>WhatsApp</strong>, <strong>Bellen</strong>, <strong>Mailen</strong> en <strong>Contact</strong>. Contact opent het contact op de pagina Contacten. (Een webpagina kan op de iPhone geen bepaald contact in de Contacten-app van Apple openen; dat staat Apple niet toe.)</li>
+<li><strong>Komende 30 dagen:</strong> dezelfde knoppen, kleiner.</li>
+<li><strong>Het hele jaar:</strong> twaalf maanden, te beginnen bij de huidige maand. Vandaag is gemarkeerd, verjaardagen die deze maand al geweest zijn staan lichter. Zoek op naam of filter op label.</li>
+<li><strong>Agenda-bestand (.ics) met herinnering om 08:00:</strong> alle (getoonde) verjaardagen als jaarlijks terugkerende afspraken, elk met een melding om 08:00 op de dag zelf. Te importeren in Apple Agenda of Outlook. Nieuwe verjaardagen komen er pas in als je het bestand opnieuw downloadt en importeert. Gebruik je Google Agenda, dan kun je daar ook de agenda <strong>Verjaardagen</strong> aanzetten, die dezelfde verjaardagen uit Google Contacts laat zien.</li>
+<li>Verjaardagen aanvullen of verbeteren doe je op de pagina <strong>Contacten</strong> (✎ Bewerken).</li>
+</ul>
+<h3 id="elke-ochtend-om-0800-een-melding-op-je-iphone">Elke ochtend om 08:00 een melding op je iPhone</h3>
+<p>Een webpagina kan zelf geen meldingen sturen zonder eigen server. Je iPhone kan het wel, met de app <strong>Opdrachten</strong> (Shortcuts). De namen in de menu's kunnen per iOS-versie iets verschillen.</p>
+<ol>
+<li>Zorg dat je Google-contacten op je iPhone staan: <strong>Instellingen → Apps → Contacten → Accounts → Gmail</strong> → zet <strong>Contacten</strong> aan.</li>
+<li>Open <strong>Opdrachten</strong> → tabblad <strong>Automatisering</strong> → <strong>+</strong> → kies <strong>Tijdstip</strong>.</li>
+<li>Stel <strong>08:00</strong> in, kies <strong>Dagelijks</strong> en <strong>Voer onmiddellijk uit</strong>.</li>
+<li>Voeg de actie <strong>Zoek contacten</strong> toe. Tik op <strong>Voeg filter toe</strong> → <strong>Verjaardag</strong> → <strong>is vandaag</strong>.</li>
+<li>Voeg <strong>Als</strong> toe met de voorwaarde <strong>heeft een waarde</strong>.</li>
+<li>Zet daarbinnen de actie <strong>Toon melding</strong> met de tekst "🎂 Jarig vandaag: " gevolgd door de gevonden contacten.</li>
+</ol>
+<p>Alternatief zonder Opdrachten: importeer het agenda-bestand hierboven in Apple Agenda.</p>
+<h2 id="contactenkaart-kaarthtml">Contactenkaart (<code>kaart.html</code>)</h2>
+<p>Zet al je Google-contacten met een adres op een kaart. Er hoeft in Google Cloud niets extra voor ingesteld te worden.</p>
+<ul>
+<li>De kaart wordt vanzelf getekend zodra je contacten er zijn. De eerste keer duurt het even: elk adres wordt omgezet naar een plek op de kaart (Nederlandse adressen via PDOK van het Kadaster, buitenlandse via OpenStreetMap — die laatste max. 1 per seconde). Alleen de adrestekst gaat daarheen, geen namen. De uitkomsten worden in je browser onthouden, dus de volgende keer is de kaart direct klaar.</li>
+<li>Klik op een punt voor naam, bedrijf, adres, telefoon en e-mail, met links naar <strong>Google Contacts</strong> en <strong>LinkedIn</strong>, en de knop <strong>🧭 Route</strong> (Google Maps, Waze of Apple Kaarten).</li>
+<li>Zoek op naam, bedrijf, straat of plaats, of filter op een <strong>label</strong> (bijvoorbeeld "Bussum").</li>
+<li>Adressen die niet gevonden werden staan onder de zoekbalk, met een link om ze in Google Contacts te verbeteren.</li>
+<li>De kaart leest alleen; hij verandert niets in je contacten.</li>
+</ul>
+<h3 id="in-google-maps-via-google-my-maps">In Google Maps (via Google My Maps)</h3>
+<ol>
+<li>Filter eventueel eerst (bijvoorbeeld op een label) en klik <strong>Exporteren voor Google My Maps</strong>. Je krijgt een <code>.kml</code>-bestand met precies de contacten die op dat moment op de kaart staan.</li>
+<li>Ga op je computer naar <a href="https://mymaps.google.com">https://mymaps.google.com</a> → <strong>Nieuwe kaart maken</strong> → bij "Laag zonder titel" op <strong>Importeren</strong> → kies het <code>.kml</code>-bestand.</li>
+<li>Geef de kaart een naam. Je ziet hem daarna ook in de <strong>Google Maps-app</strong> op je telefoon: <strong>Opgeslagen → Kaarten</strong>.</li>
+</ol>
+<p>Let op: My Maps accepteert maximaal 2000 punten per laag. Heb je er meer, exporteer dan in delen (bijvoorbeeld per label) en importeer elk bestand in een eigen laag. Het is een momentopname: nieuwe of gewijzigde adressen komen er pas in als je opnieuw exporteert en importeert. De My Maps-kaart staat in je eigen Google Drive en is privé, tenzij je hem zelf deelt.</p>
+<h2 id="aanvullen-aanvullenhtml">Aanvullen (<code>aanvullen.html</code>)</h2>
+<p>Vindt extra gegevens in je eigen Google-account. Alles wordt eerst voorgelegd: niets is vooraf aangevinkt, en er verandert pas iets na <strong>Doorvoeren</strong>. Bestaande gegevens blijven altijd staan; er wordt alleen toegevoegd.</p>
+<ul>
+<li><strong>Andere contacten:</strong> Google bewaart iedereen met wie je hebt gemaild. Heeft zo iemand dezelfde naam als een van je contacten (hoofdletters, tussenvoegsels en volgorde tellen niet mee), en een e-mailadres of telefoonnummer dat je nog niet hebt, dan krijg je dat als voorstel. De eerste keer vraagt Google toestemming om Andere contacten te lezen.</li>
+<li><strong>Gmail-handtekeningen:</strong> voor contacten zonder telefoonnummer zoekt de app hun laatste mails op en haalt telefoonnummers uit hun handtekening. Geciteerde of doorgestuurde tekst wordt overgeslagen en je eigen nummer genegeerd. Kies hoeveel contacten tegelijk (25, 100, 250 of allemaal); al doorzochte contacten worden de volgende keer overgeslagen. Je mail wordt alleen gelezen, nooit gewijzigd. Hiervoor moet de <strong>Gmail API</strong> aan staan (Deel 2) en geef je de eerste keer toestemming om je mail te lezen.</li>
+<li><strong>Werkgever controleren:</strong> je contacten met een LinkedIn-link, de langst niet gecontroleerde bovenaan. Open het profiel met <strong>LinkedIn-profiel ↗</strong> en klik <strong>Klopt nog</strong>, of <strong>Nieuwe functie/werkgever</strong> → invullen → <strong>Opslaan</strong>. De datum van controle wordt onthouden (ook in je Google-account).</li>
+</ul>
+<p>Met <strong>Niet meer voorstellen</strong> verdwijnt een voorstel voorgoed.</p>
+<h2 id="linkedin-sync-linkedinhtml">LinkedIn-sync (<code>linkedin.html</code>)</h2>
+<p>Vergelijkt je LinkedIn-connecties met je Google-contacten, en jij kiest per persoon (en per veld) wat er in Google Contacts wordt bijgewerkt of toegevoegd. Doe dit af en toe, bijvoorbeeld eens per maand, met een verse export.</p>
+<h3 id="linkedin-export-aanvragen">LinkedIn-export aanvragen</h3>
+<ol>
+<li>Ga in LinkedIn naar <strong>Ik → Instellingen en privacy → Gegevensprivacy → Een kopie van je gegevens ophalen</strong>.</li>
+<li>Kies de <strong>eerste</strong> optie: <strong>Download larger data archive, including connections…</strong> (bij "Want something in particular?" staat Connecties niet meer in de lijst). Klik <strong>Request archive</strong>.</li>
+<li>Na een paar minuten tot een dag krijg je een mail (vaak eerst een snelle mail met een deel, later de rest). Download de zip en pak hem uit. Je hebt alleen het bestand <code>Connections.csv</code> nodig; zit het nog niet in de eerste zip, wacht dan op de tweede mail.</li>
+</ol>
+<h3 id="let-op-wijziging-bij-linkedin-december-2026">Let op: wijziging bij LinkedIn (december 2026)</h3>
+<p>Sinds december 2026 zitten in de LinkedIn-export <strong>geen functies, werkgevers en e-mailadressen</strong> van je connecties meer. In <code>Connections.csv</code> staan alleen nog naam, profiellink en de datum waarop je verbonden raakte.</p>
+<ul>
+<li><strong>Werkt nog:</strong> connecties koppelen aan je Google-contacten (op naam en LinkedIn-link), de <strong>LinkedIn-link</strong> toevoegen, <strong>nieuwe connecties</strong> als contact aanmaken (alleen naam en link) en je onthouden keuzes.</li>
+<li><strong>Werkt niet meer met nieuwe exports:</strong> voorstellen voor een nieuwe functie of werkgever, en voor e-mailadressen van connecties. Die kolommen zijn leeg; de app slaat ze over. Functies bijwerken kan wel met <strong>Werkgever controleren</strong> op de pagina Aanvullen.</li>
+<li><strong>Bewaar je laatste oude export</strong> (die van vóór december 2026, met functies en werkgevers). Die kun je nog gebruiken om functies bij te werken, al raken de gegevens daarin langzaam verouderd.</li>
+</ul>
+<h3 id="zo-werkt-het">Zo werkt het</h3>
+<ol>
+<li>Open <strong>🔄 LinkedIn-sync</strong> en klik eventueel eerst op <strong>Back-up downloaden</strong>.</li>
+<li>Sleep <code>Connections.csv</code> in het vak.</li>
+<li>Loop de tabbladen door. Alleen wat aangevinkt is wordt doorgevoerd. Vooraf aangevinkt is alléén de <strong>LinkedIn-link bij een zekere koppeling</strong> (groen label "zekere koppeling"). Zeker betekent: het e-mailadres komt overeen, jij hebt de persoon zelf gekoppeld, of de naam klopt én het bedrijf klopt (volgens de werkgever of het e-maildomein in Google). Wil je dat niet, zet dan onderaan het vinkje <strong>LinkedIn-link automatisch aanvinken</strong> uit.</li>
+<li><strong>Wijzigingen:</strong> de persoon staat al in Google en LinkedIn heeft nieuwere gegevens (functie/werkgever, LinkedIn-link, e-mail). Vink de persoon aan (dan gaan alle velden mee) of vink losse velden aan.</li>
+<li><strong>Koppelen aan bestaand contact…</strong> (bij Nieuw en Twijfelgevallen): herkent de app iemand niet, maar staat hij wél in Google Contacts, klik dan op deze knop, zoek op naam, e-mail of bedrijf en kies het juiste contact. De persoon verhuist naar Wijzigingen. Verkeerd gekoppeld? Klik <strong>Ontkoppelen</strong>.</li>
+<li><strong>Twijfelgevallen:</strong> meerdere contacten met dezelfde naam, of een naam die er alleen op lijkt (bijvoorbeeld "Eva Mulder" en "Eva van Mulder"). Kies het juiste contact, kies <strong>Nieuw contact aanmaken</strong>, of laat het op overslaan staan.</li>
+<li><strong>Nieuw:</strong> de persoon staat nog niet in Google. Vink aan wie je wilt toevoegen. Nieuwe contacten krijgen het label <strong>LinkedIn</strong>, zodat je ze makkelijk terugvindt.</li>
+<li><strong>Up-to-date:</strong> hier hoeft niets te gebeuren.</li>
+<li><strong>Genegeerd:</strong> alles waarvan je hebt gezegd dat je het niet meer voorgesteld wilt krijgen (zie hieronder).</li>
+<li>Klik <strong>Doorvoeren</strong>. Google staat ongeveer 60 wijzigingen per minuut toe, dus 200 wijzigingen duren zo'n 3–4 minuten. Laat het tabblad open tot het klaar is.</li>
+</ol>
+<h3 id="niet-meer-voorstellen-en-nooit-toevoegen">"Niet meer voorstellen" en "Nooit toevoegen"</h3>
+<p>Een vinkje weghalen betekent: <em>nu niet</em>. Wil je een voorstel nooit meer zien, klik dan op:
+- <strong>Niet meer voorstellen</strong> naast een voorgestelde wijziging, of bij een twijfelgeval;
+- <strong>Nooit toevoegen</strong> bij iemand in het tabblad Nieuw.</p>
+<p>De app onthoudt precies de waarde die je afwees. Wijs je "Manager @ Bol" af en wordt iemand later "Directeur @ Bol", dan krijg je dat nieuwe voorstel wél te zien. In het tabblad <strong>Genegeerd</strong> kun je een keuze met <strong>Terugzetten</strong> ongedaan maken.</p>
+<h2 id="terugzetten-herstelhtml">Terugzetten (<code>herstel.html</code>)</h2>
+<p>Zet dingen terug uit een back-upbestand dat een van de pagina's heeft gemaakt:</p>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Bestand</th>
+<th>Wat wordt teruggezet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>google-contacten-backup-….json</code> (LinkedIn-sync)</td>
+<td>Functie/werkgever, links en e-mailadressen; contacten die sindsdien weg zijn worden opnieuw aangemaakt.</td>
+</tr>
+<tr>
+<td><code>voor-terugzetten-….json</code> (deze pagina)</td>
+<td>Maakt een terugzetting weer ongedaan.</td>
+</tr>
+<tr>
+<td><code>labels-en-notities-backup-….json</code> (oudere versie van de app)</td>
+<td>Labels en notities zoals ze waren. Verwijderde labels worden opnieuw aangemaakt.</td>
+</tr>
+<tr>
+<td><code>labels-backup-….json</code> (oudere versie van de app)</td>
+<td>Labels zoals ze waren.</td>
+</tr>
+<tr>
+<td><code>verwijderde-contacten-….json</code> (oudere versie van de app)</td>
+<td>Verwijderde contacten worden opnieuw aangemaakt.</td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Kies het back-upbestand (je huidige contacten komen uit de kopie in je browser).</li>
+<li>Per tabblad (Labels, Notities, Gegevens, Verwijderde contacten) zie je per contact <strong>nu</strong> (rood) en <strong>wordt</strong> (groen). Vink aan wat je terug wilt.</li>
+<li>Klik <strong>Doorvoeren</strong>. De app downloadt eerst automatisch de huidige toestand (<code>voor-terugzetten-….json</code>), zodat je ook dit weer kunt terugdraaien.</li>
+</ol>
+<p>Een opnieuw aangemaakt contact krijgt in Google een nieuw intern nummer; links naar het oude contact werken dan niet meer.</p>
+<hr />
+<h2 id="keuzes-in-je-google-account">Keuzes in je Google-account</h2>
+<p>Je keuzes (Niet meer voorstellen, Nooit toevoegen, gecontroleerde werkgevers, enzovoort) worden na het inloggen bewaard in een <strong>verborgen app-map in je eigen Google Drive</strong>. Daardoor zie je in elke browser en op elke computer of telefoon hetzelfde. Bij het inloggen vraagt Google daarvoor eenmalig om toestemming ("bestanden in de app-map van deze app bekijken en beheren"). De app kan alleen in die eigen map; je andere Drive-bestanden ziet hij niet.</p>
+<p>Op de pagina LinkedIn-sync staat of het werkt. Staat er "Keuzes staan alleen in deze browser", dan is de Google Drive API nog niet aangezet (Deel 2 stap 2) of heb je de toestemming niet aangevinkt. De knoppen <strong>Keuzes opslaan als bestand</strong> en <strong>laden uit bestand</strong> blijven werken als extra reservekopie.</p>
+<h2 id="wat-de-app-wel-en-niet-doet">Wat de app wel en niet doet</h2>
+<ul>
+<li><strong>Niets zonder jouw bevestiging.</strong> Elke wijziging zie je eerst (nu/wordt, of een vinkje), en pas na <strong>Opslaan</strong> of <strong>Doorvoeren</strong> gaat hij naar Google.</li>
+<li>LinkedIn-sync en Aanvullen <strong>voegen alleen toe of werken bij</strong>. Ze verwijderen nooit contacten of gegevens. Een nieuwe functie vervangt wel de oude functie/werkgever bij dat contact.</li>
+<li>LinkedIn-sync <strong>past nooit namen aan</strong> in Google Contacts. Een naam als "Jeroen (vader Faas) Jansen" blijft dus precies zo staan.</li>
+<li>Namen vergelijken: de volgorde van de woorden en tussenvoegsels (de, van, der…) tellen niet mee, dus "Willem Vries de" op LinkedIn = "Willem de Vries" in Google. Hoofd- en kleine letters, accenten (é = e), tekst tussen haakjes en titels zoals "MBA" of "Ir." tellen ook niet mee. Twijfelt de app, dan beslist hij niets zelf.</li>
+<li><strong>De app onthoudt koppelingen via de LinkedIn-link</strong> in het Google-contact. Dat gebeurt in Google zelf, dus het werkt ook op een andere computer.</li>
+<li>De app maakt <strong>nooit nieuwe Google-labels</strong> aan, behalve het label <strong>LinkedIn</strong> voor nieuwe connecties en bij het terugzetten van een oude back-up.</li>
+<li>Een kopie van je contacten staat in deze browser, tot je op <strong>Uitloggen</strong> klikt. Er gaat niets naar een andere server dan Google zelf.</li>
+</ul>
+<h2 id="problemen">Problemen</h2>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Melding</th>
+<th>Oplossing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Steeds een beveiligingsmail van Google dat de app toegang heeft gekregen</td>
+<td>De app staat in Google Cloud nog op <strong>Testen</strong>; dan vervalt je toestemming elke 7 dagen. Publiceer de app (Deel 2 stap 7).</td>
+</tr>
+<tr>
+<td>Er gebeurt niets bij inloggen</td>
+<td>Zet de pop-upblokkering uit voor je github.io-adres (op de iPhone: Instellingen → Apps → Safari → Blokkeer pop-ups).</td>
+</tr>
+<tr>
+<td><code>origin_mismatch</code> / <code>redirect_uri_mismatch</code></td>
+<td>Controleer in Deel 2 stap 5 of de JavaScript-bron precies <code>https://&lt;gebruikersnaam&gt;.github.io</code> is. Wacht daarna 5 minuten.</td>
+</tr>
+<tr>
+<td><code>access_denied</code> / "app wordt getest"</td>
+<td>Het Gmail-adres staat niet bij Testgebruikers (Deel 2 stap 4), of publiceer de app (stap 7).</td>
+</tr>
+<tr>
+<td>"Je hebt geen toegang tot je contacten gegeven"</td>
+<td>Log opnieuw in en vink het vakje voor contacten aan.</td>
+</tr>
+<tr>
+<td><code>People API has not been used in project…</code></td>
+<td>De People API staat niet aan (Deel 2 stap 2), of er stond een ander project geselecteerd.</td>
+</tr>
+<tr>
+<td>Bovenaan staat "Je browser gebruikt nog een oude versie", of de balk is leeg</td>
+<td>Druk op <strong>Ctrl+F5</strong> (iPhone: trek de pagina omlaag om te verversen). Helpt dat niet, controleer dan of <code>common.js</code> en <code>nav.js</code> op GitHub de nieuwste zijn (upload na een update altijd alle bestanden).</td>
+</tr>
+<tr>
+<td>Een pagina geeft "404"</td>
+<td>Dat bestand staat niet (of met een andere naam) op GitHub. Upload alle bestanden opnieuw.</td>
+</tr>
+<tr>
+<td>Werkt niet als je een <code>.html</code>-bestand dubbelklikt</td>
+<td>Dat klopt. Google-inlog werkt alleen vanaf het GitHub Pages-adres.</td>
+</tr>
+</tbody>
+</table></div>
+</main></div></body></html>
