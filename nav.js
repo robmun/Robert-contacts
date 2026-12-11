@@ -80,6 +80,35 @@ details.route .routemenu a:hover{background:var(--acc2)}
       location.replace(location.pathname + '?v=' + seen + location.hash); return;
     }
   } catch (e) {}
+  // Automatisch bijwerken: bij het openen van de app, en elke keer dat je ernaar terugkeert (bijvoorbeeld via het
+  // icoon op je beginscherm), kijkt de app op GitHub of er een nieuwere versie staat. Zo ja, dan laadt hij die meteen.
+  // Ben je net iets aan het bewerken of aanvinken, dan verschijnt er eerst een balk, zodat er niets verloren gaat.
+  let lastCheck = 0;
+  const busy = () => !!document.querySelector('.fgrid, .sharebox, .form input, #list input[type=checkbox]:checked, .overlay:not([hidden])') || /…|Bezig/.test(document.getElementById('summary')?.textContent || '');
+  const goTo = v => location.replace(location.pathname + '?v=' + v + location.hash);
+  function banner(v) {
+    if (document.getElementById('updbar')) return;
+    const d = document.createElement('div'); d.id = 'updbar';
+    d.style.cssText = 'position:fixed;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));z-index:99;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:space-between;background:#0a66c2;color:#fff;border-radius:12px;padding:10px 14px;font:16px system-ui,-apple-system,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+    d.innerHTML = `<span>Nieuwe versie ${v}</span><span style="display:flex;gap:8px;flex:none;white-space:nowrap"><button id="updLater" style="font:inherit;background:transparent;color:#fff;border:1px solid #fff;border-radius:8px;padding:6px 10px">Later</button><button id="updNow" style="font:inherit;background:#fff;color:#0a66c2;border:0;border-radius:8px;padding:6px 12px;font-weight:600">Bijwerken</button></span>`;
+    document.body.appendChild(d);
+    d.querySelector('#updNow').onclick = () => goTo(v);
+    d.querySelector('#updLater').onclick = () => d.remove();
+  }
+  async function checkUpdate(resume) {
+    if (Date.now() - lastCheck < 30000 || !/^https?:$/.test(location.protocol)) return; lastCheck = Date.now();
+    try {
+      const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
+      const m = r.ok && (await r.text()).match(/NAV_VERSION\s*=\s*'([\d.]+)'/);
+      if (!m || vnum(m[1]) <= vnum(window.NAV_VERSION)) return;
+      try { localStorage.setItem('li2g.latestVersion', m[1]); } catch (e) {}
+      if (resume && busy()) banner(m[1]); else goTo(m[1]);
+    } catch (e) {}   // geen internet: gewoon verder met deze versie
+  }
+  window.NAV_checkUpdate = r => { lastCheck = 0; return checkUpdate(r); };   // voor tests
+  checkUpdate(false);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(true); });
+  window.addEventListener('pageshow', e => { if (e.persisted) checkUpdate(true); });
   // Oude versie van common.js in het geheugen van de browser? Dan duidelijk melden in plaats van een lege balk.
   const bar = document.getElementById('sessionbar');
   if (!window.App?.Data || (window.NAV_VERSION && window.App.VERSION !== window.NAV_VERSION)) {

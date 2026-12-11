@@ -1,6 +1,6 @@
 # Contacten — je Google-contacten in de browser
 
-*Versie 26.12.16* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+*Versie 26.12.17* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
 Een webapp voor je Google-contacten: zoeken, bekijken, bewerken en delen, verjaardagen, een kaart, aanvullen uit je eigen Google-account, opschonen en bijwerken vanuit LinkedIn. Hij werkt op de computer en op de iPhone. Alles draait in je browser; de gegevens gaan alleen naar Google zelf. Er verandert nooit iets in Google zonder dat jij het eerst ziet en bevestigt.
 
@@ -36,7 +36,7 @@ De installatie hieronder doe je één keer. Reken op zo'n 20 minuten.
    `https://robmun.github.io/linkedin-google-contacts/`
    Noteer het. Het deel `https://robmun.github.io` (zonder alles wat erachter komt) heb je straks nodig.
 
-**Een update zetten:** ga naar `https://github.com/robmun/linkedin-google-contacts/upload/main`, sleep **alle** bestanden erin en klik **Commit changes**. Leeg eerst je map Downloads, zodat je geen oude bestanden met "(1)" in de naam meestuurt.
+**Een update zetten:** ga naar `https://github.com/robmun/linkedin-google-contacts/upload/main`, sleep **alle** bestanden erin en klik **Commit changes**. Leeg eerst je map Downloads, zodat je geen oude bestanden met "(1)" in de naam meestuurt. Na 1–2 minuten staat de nieuwe versie online; de app op je iPhone en computer werkt zichzelf daarna vanzelf bij (zie "Op de iPhone").
 
 **Andere naam voor de repo?** Ga naar **Settings → General**, wijzig de naam en klik **Rename**. Het adres van de app verandert dan mee (bijvoorbeeld `https://robmun.github.io/robert-contacts/`); het oude adres werkt daarna niet meer. In Google Cloud hoef je niets aan te passen, want daar staat alleen `https://robmun.github.io`. Wel moet je één keer opnieuw inloggen, en het icoon op je beginscherm opnieuw maken.
 
@@ -89,6 +89,7 @@ De app werkt in Safari op de iPhone; alle pagina's passen zich aan het kleine sc
 - **Icoon op je beginscherm:** open de app in Safari, tik op **Deel** (vierkantje met pijl) → **Zet op beginscherm** → **Voeg toe**. Je krijgt een blauw icoon "Contacten" dat meteen de contactenlijst opent. De app opent dan in Safari, zodat inloggen en de opgeslagen kopie gewoon werken.
 - **Pop-ups:** gebeurt er niets als je op de inlogknop tikt, kijk dan bij **Instellingen → Apps → Safari** of **Blokkeer pop-ups** uit staat (of sta pop-ups toe voor je github.io-adres).
 - **Zoekveld:** met het **×** rechts in het zoekveld maak je het in één tik leeg.
+- **Automatisch bijwerken:** elke keer dat je de app opent, of ernaar terugkeert vanaf je beginscherm, kijkt hij op GitHub of er een nieuwere versie staat. Zo ja, dan laadt hij die meteen; je ziet het aan het versienummer bovenaan. Ben je op dat moment iets aan het bewerken of aanvinken, dan verschijnt eerst een blauwe balk **Nieuwe versie … — Later / Bijwerken**, zodat er niets verloren gaat. Zonder internet werkt de app gewoon verder met de versie die hij heeft. Dit werkt ook op de computer.
 
 ---
 
