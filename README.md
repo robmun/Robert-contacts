@@ -77,7 +77,7 @@ Het kan tot 5 minuten duren voordat een nieuwe JavaScript-bron werkt. Krijg je `
 De app heeft een rustig, doorschijnend ontwerp in de stijl van Apple ("Liquid Glass"): je contacten vullen het scherm, de knoppen zweven er als glas boven.
 
 - **Op de iPhone** staat onderin een zwevende balk met **Contacten**, **Verjaardagen**, **Kaart** en **Meer**. Onder Meer vind je Aanvullen, Opschonen, LinkedIn-sync, Terugzetten, Logboek en de handleiding. Rechts naast de balk zit het **vergrootglas**: tik erop en de balk wordt een zoekveld (✕ sluit het en maakt het leeg). Bij omlaag scrollen wordt de balk kleiner.
-- **Op de laptop** staat links een **zijbalk** met alle pagina's. Op pagina's met een zoekveld spring je met **/** of **Ctrl+F** naar het zoekveld; **Esc** maakt het leeg. Op Contacten blader je met **↑ ↓** door je contacten.
+- **Op de laptop** staat links een **zijbalk** met alle pagina's. Op pagina's met een zoekveld spring je met **/** of **Ctrl+F** naar het zoekveld; **Esc** maakt het leeg. Op Contacten blader je met **↑ ↓** door je contacten. Hoe breder je scherm, hoe groter letters, knoppen en foto's worden, zodat de ruimte goed gebruikt wordt.
 - **Het rondje met je initialen** (rechtsboven op de iPhone, bovenin de zijbalk op de laptop) laat zien hoeveel contacten je hebt en wanneer ze zijn bijgewerkt. Daar zitten **Synchroniseren** en **Uitloggen**. Het rondje draait tijdens het synchroniseren, en heeft een rood stipje als je niet bent ingelogd.
 - Staat op je iPhone bij Toegankelijkheid **Verminder transparantie** aan, dan worden de glazen vlakken gewoon effen; bij **Verminder beweging** zijn er geen animaties.
 
