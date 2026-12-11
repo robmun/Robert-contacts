@@ -1,6 +1,6 @@
 # Contacten — je Google-contacten in de browser
 
-*Versie 26.12.19* — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
+Het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
 Een webapp voor je Google-contacten: zoeken, bekijken, bewerken en delen, verjaardagen, een kaart, aanvullen uit je eigen Google-account, opschonen en bijwerken vanuit LinkedIn. Hij werkt op de computer en op de iPhone. Alles draait in je browser; de gegevens gaan alleen naar Google zelf. Er verandert nooit iets in Google zonder dat jij het eerst ziet en bevestigt.
 
@@ -26,7 +26,7 @@ De installatie hieronder doe je één keer. Reken op zo'n 20 minuten.
    - Klik **Create repository**.
 2. Klik op de pagina van je nieuwe repo op **uploading an existing file**, sleep alle bestanden erin en klik **Commit changes**. Alle bestanden moeten naast elkaar in de hoofdmap staan:
    - pagina's: `index.html`, `contacten.html`, `verjaardagen.html`, `kaart.html`, `aanvullen.html`, `opschonen.html`, `linkedin.html`, `herstel.html`
-   - gedeeld: `common.js`, `nav.js`, `stijl.css`
+   - gedeeld: `common.js`, `nav.js`, `stijl.css` en `versie.json` (het versienummer)
    - voor het beginscherm van je iPhone: `manifest.webmanifest`, `icon-180.png`, `icon-512.png`
    - de handleiding: `README.md` en `handleiding.html`
 3. Ga naar **Settings → Pages**.
@@ -36,7 +36,7 @@ De installatie hieronder doe je één keer. Reken op zo'n 20 minuten.
    `https://robmun.github.io/linkedin-google-contacts/`
    Noteer het. Het deel `https://robmun.github.io` (zonder alles wat erachter komt) heb je straks nodig.
 
-**Een update zetten:** ga naar `https://github.com/robmun/linkedin-google-contacts/upload/main`, sleep **alle** bestanden erin en klik **Commit changes**. Leeg eerst je map Downloads, zodat je geen oude bestanden met "(1)" in de naam meestuurt. Na 1–2 minuten staat de nieuwe versie online; de app op je iPhone en computer werkt zichzelf daarna vanzelf bij (zie "Op de iPhone").
+**Een update zetten:** ga naar `https://github.com/robmun/linkedin-google-contacts/upload/main`, sleep de **gewijzigde bestanden** erin (altijd samen met `versie.json`) en klik **Commit changes**. Leeg eerst je map Downloads, zodat je geen oude bestanden met "(1)" in de naam meestuurt. Na 1–2 minuten staat de nieuwe versie online; de app op je iPhone en computer werkt zichzelf daarna vanzelf bij (zie "Op de iPhone").
 
 **Andere naam voor de repo?** Ga naar **Settings → General**, wijzig de naam en klik **Rename**. Het adres van de app verandert dan mee (bijvoorbeeld `https://robmun.github.io/robert-contacts/`); het oude adres werkt daarna niet meer. In Google Cloud hoef je niets aan te passen, want daar staat alleen `https://robmun.github.io`. Wel moet je één keer opnieuw inloggen, en het icoon op je beginscherm opnieuw maken.
 
@@ -89,7 +89,7 @@ De app werkt in Safari op de iPhone; alle pagina's passen zich aan het kleine sc
 - **Icoon op je beginscherm:** open de app in Safari, tik op **Deel** (vierkantje met pijl) → **Zet op beginscherm** → **Voeg toe**. Je krijgt een blauw icoon "Contacten" dat meteen de contactenlijst opent. De app opent dan in Safari, zodat inloggen en de opgeslagen kopie gewoon werken.
 - **Pop-ups:** gebeurt er niets als je op de inlogknop tikt, kijk dan bij **Instellingen → Apps → Safari** of **Blokkeer pop-ups** uit staat (of sta pop-ups toe voor je github.io-adres).
 - **Zoekveld:** met het **×** rechts in het zoekveld maak je het in één tik leeg.
-- **Automatisch bijwerken:** elke keer dat je de app opent, of ernaar terugkeert vanaf je beginscherm, kijkt hij op GitHub of er een nieuwere versie staat. Zo ja, dan laadt hij die meteen; je ziet het aan het versienummer bovenaan. Ben je op dat moment iets aan het bewerken of aanvinken, dan verschijnt eerst een blauwe balk **Nieuwe versie … — Later / Bijwerken**, zodat er niets verloren gaat. Zonder internet werkt de app gewoon verder met de versie die hij heeft. Dit werkt ook op de computer.
+- **Automatisch bijwerken:** elke keer dat je de app opent, of ernaar terugkeert vanaf je beginscherm, kijkt hij in `versie.json` op GitHub of er een nieuwere versie is. Zo ja, dan laadt hij die meteen; je ziet het aan het versienummer bovenaan. Ben je op dat moment iets aan het bewerken of aanvinken, dan verschijnt eerst een blauwe balk **Nieuwe versie … — Later / Bijwerken**, zodat er niets verloren gaat. Zonder internet werkt de app gewoon verder met de versie die hij heeft. Dit werkt ook op de computer.
 
 ---
 
@@ -165,7 +165,7 @@ Ruimt je contacten op. Niets is vooraf aangevinkt, en vóór elke wijziging down
   - Bij het samenvoegen komen alle telefoonnummers, e-mailadressen, adressen, links, functies, labels en bijzondere datums bij het hoofdcontact, zonder dubbele waarden. Notities worden onder elkaar gezet. De naam en verjaardag van het hoofdcontact blijven; heeft het hoofdcontact geen verjaardag of foto, dan wordt die van het andere contact overgenomen. Daarna wordt het andere contact verwijderd.
   - Is het geen dubbel (bijvoorbeeld twee verschillende mensen met dezelfde naam), klik dan **Geen dubbel**; die groep zie je dan niet meer.
 - **Telefoonnummers:** Nederlandse nummers die nog niet internationaal zijn (zoals `06-12345678`, `020 1234567` of `+31 (0)6 …`) worden `+31 6 12 34 56 78` voor mobiel of `+31 20 123 4567` voor vast. Zo werken bellen en WhatsApp overal, ook vanuit het buitenland. Nummers die al met `+` beginnen (bijvoorbeeld `+31 6 53342948` of `+31 (0)6 21 60 45 40`) blijven zoals ze zijn, net als buitenlandse nummers en servicenummers (0800/0900).
-- **Adressen:** Nederlandse adressen netjes, met de postcode als `1234 AB` en het land als `Nederland`. Met **Ontbrekende postcodes en plaatsen opzoeken** zoekt de app bij het Kadaster (PDOK) de postcode of plaats op van adressen waar die ontbreekt; alleen als straat en huisnummer precies kloppen. Alleen de adrestekst gaat naar PDOK.
+- **Adressen:** Nederlandse adressen netjes: het huisnummer achter de straatnaam (`84 Juliana van Stolberglaan` wordt `Juliana van Stolberglaan 84`), de postcode als `1234 AB` en het land als `Nederland`. Met **Ontbrekende postcodes en plaatsen opzoeken** zoekt de app bij het Kadaster (PDOK) de postcode of plaats op van adressen waar die ontbreekt; alleen als straat en huisnummer precies kloppen. Alleen de adrestekst gaat naar PDOK.
 - **Onvolledig:** contacten zonder naam, of zonder telefoon, e-mail en adres. Open ze om aan te vullen, of vink aan wat weg mag en klik **Verwijderen**. Met **Laten staan** verdwijnt een contact uit deze lijst.
 
 Met **Niet meer voorstellen**, **Geen dubbel** en **Laten staan** verdwijnt een voorstel voorgoed (ook op je andere toestellen).
@@ -259,6 +259,6 @@ Op de pagina LinkedIn-sync staat of het werkt. Staat er "Keuzes staan alleen in 
 | `access_denied` / "app wordt getest" | Het Gmail-adres staat niet bij Testgebruikers (Deel 2 stap 4), of publiceer de app (stap 7). |
 | "Je hebt geen toegang tot je contacten gegeven" | Log opnieuw in en vink het vakje voor contacten aan. |
 | `People API has not been used in project…` | De People API staat niet aan (Deel 2 stap 2), of er stond een ander project geselecteerd. |
-| Bovenaan staat "Je browser gebruikt nog een oude versie", of de balk is leeg | Druk op **Ctrl+F5** (iPhone: trek de pagina omlaag om te verversen). Helpt dat niet, controleer dan of `common.js` en `nav.js` op GitHub de nieuwste zijn (upload na een update altijd alle bestanden). |
+| Bovenaan staat "De app kon niet goed laden", of de balk is leeg | Druk op **Ctrl+F5** (iPhone: trek de pagina omlaag om te verversen). Helpt dat niet, controleer dan of alle gewijzigde bestanden en `versie.json` op GitHub staan. |
 | Een pagina geeft "404" | Dat bestand staat niet (of met een andere naam) op GitHub. Upload alle bestanden opnieuw. |
 | Werkt niet als je een `.html`-bestand dubbelklikt | Dat klopt. Google-inlog werkt alleen vanaf het GitHub Pages-adres. |

@@ -26,7 +26,7 @@ pre,.scroll{overflow-x:auto}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body><div class="wrap"><nav class="scroll"><a href="#deel-1-op-github-zetten">Deel 1 — Op GitHub zetten</a><a href="#deel-2-google-cloud-instellen">Deel 2 — Google Cloud instellen</a><a href="#eerste-keer-gebruiken">Eerste keer gebruiken</a><a href="#contacten-contactenhtml">Contacten (contacten.html)</a><a href="#verjaardagen-verjaardagenhtml">Verjaardagen (verjaardagen.html)</a><a href="#contactenkaart-kaarthtml">Contactenkaart (kaart.html)</a><a href="#aanvullen-aanvullenhtml">Aanvullen (aanvullen.html)</a><a href="#opschonen-opschonenhtml">Opschonen (opschonen.html)</a><a href="#linkedin-sync-linkedinhtml">LinkedIn-sync (linkedin.html)</a><a href="#terugzetten-herstelhtml">Terugzetten (herstel.html)</a><a href="#keuzes-in-je-google-account">Keuzes in je Google-account</a><a href="#wat-de-app-wel-en-niet-doet">Wat de app wel en niet doet</a><a href="#problemen">Problemen</a></nav><main>
 <h1 id="contacten-je-google-contacten-in-de-browser">Contacten — je Google-contacten in de browser</h1>
-<p><em>Versie 26.12.19</em> — het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).</p>
+<p>Het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).</p>
 <p>Een webapp voor je Google-contacten: zoeken, bekijken, bewerken en delen, verjaardagen, een kaart, aanvullen uit je eigen Google-account, opschonen en bijwerken vanuit LinkedIn. Hij werkt op de computer en op de iPhone. Alles draait in je browser; de gegevens gaan alleen naar Google zelf. Er verandert nooit iets in Google zonder dat jij het eerst ziet en bevestigt.</p>
 <div class="scroll"><table class="stack">
 <thead>
@@ -84,7 +84,7 @@ pre,.scroll{overflow-x:auto}
 <li>Klik <strong>Create repository</strong>.</li>
 <li>Klik op de pagina van je nieuwe repo op <strong>uploading an existing file</strong>, sleep alle bestanden erin en klik <strong>Commit changes</strong>. Alle bestanden moeten naast elkaar in de hoofdmap staan:</li>
 <li>pagina's: <code>index.html</code>, <code>contacten.html</code>, <code>verjaardagen.html</code>, <code>kaart.html</code>, <code>aanvullen.html</code>, <code>opschonen.html</code>, <code>linkedin.html</code>, <code>herstel.html</code></li>
-<li>gedeeld: <code>common.js</code>, <code>nav.js</code>, <code>stijl.css</code></li>
+<li>gedeeld: <code>common.js</code>, <code>nav.js</code>, <code>stijl.css</code> en <code>versie.json</code> (het versienummer)</li>
 <li>voor het beginscherm van je iPhone: <code>manifest.webmanifest</code>, <code>icon-180.png</code>, <code>icon-512.png</code></li>
 <li>de handleiding: <code>README.md</code> en <code>handleiding.html</code></li>
 <li>Ga naar <strong>Settings → Pages</strong>.</li>
@@ -94,7 +94,7 @@ pre,.scroll{overflow-x:auto}
    <code>https://robmun.github.io/linkedin-google-contacts/</code>
    Noteer het. Het deel <code>https://robmun.github.io</code> (zonder alles wat erachter komt) heb je straks nodig.</li>
 </ol>
-<p><strong>Een update zetten:</strong> ga naar <code>https://github.com/robmun/linkedin-google-contacts/upload/main</code>, sleep <strong>alle</strong> bestanden erin en klik <strong>Commit changes</strong>. Leeg eerst je map Downloads, zodat je geen oude bestanden met "(1)" in de naam meestuurt. Na 1–2 minuten staat de nieuwe versie online; de app op je iPhone en computer werkt zichzelf daarna vanzelf bij (zie "Op de iPhone").</p>
+<p><strong>Een update zetten:</strong> ga naar <code>https://github.com/robmun/linkedin-google-contacts/upload/main</code>, sleep de <strong>gewijzigde bestanden</strong> erin (altijd samen met <code>versie.json</code>) en klik <strong>Commit changes</strong>. Leeg eerst je map Downloads, zodat je geen oude bestanden met "(1)" in de naam meestuurt. Na 1–2 minuten staat de nieuwe versie online; de app op je iPhone en computer werkt zichzelf daarna vanzelf bij (zie "Op de iPhone").</p>
 <p><strong>Andere naam voor de repo?</strong> Ga naar <strong>Settings → General</strong>, wijzig de naam en klik <strong>Rename</strong>. Het adres van de app verandert dan mee (bijvoorbeeld <code>https://robmun.github.io/robert-contacts/</code>); het oude adres werkt daarna niet meer. In Google Cloud hoef je niets aan te passen, want daar staat alleen <code>https://robmun.github.io</code>. Wel moet je één keer opnieuw inloggen, en het icoon op je beginscherm opnieuw maken.</p>
 <h2 id="deel-2-google-cloud-instellen">Deel 2 — Google Cloud instellen</h2>
 <ol>
@@ -142,7 +142,7 @@ pre,.scroll{overflow-x:auto}
 <li><strong>Icoon op je beginscherm:</strong> open de app in Safari, tik op <strong>Deel</strong> (vierkantje met pijl) → <strong>Zet op beginscherm</strong> → <strong>Voeg toe</strong>. Je krijgt een blauw icoon "Contacten" dat meteen de contactenlijst opent. De app opent dan in Safari, zodat inloggen en de opgeslagen kopie gewoon werken.</li>
 <li><strong>Pop-ups:</strong> gebeurt er niets als je op de inlogknop tikt, kijk dan bij <strong>Instellingen → Apps → Safari</strong> of <strong>Blokkeer pop-ups</strong> uit staat (of sta pop-ups toe voor je github.io-adres).</li>
 <li><strong>Zoekveld:</strong> met het <strong>×</strong> rechts in het zoekveld maak je het in één tik leeg.</li>
-<li><strong>Automatisch bijwerken:</strong> elke keer dat je de app opent, of ernaar terugkeert vanaf je beginscherm, kijkt hij op GitHub of er een nieuwere versie staat. Zo ja, dan laadt hij die meteen; je ziet het aan het versienummer bovenaan. Ben je op dat moment iets aan het bewerken of aanvinken, dan verschijnt eerst een blauwe balk <strong>Nieuwe versie … — Later / Bijwerken</strong>, zodat er niets verloren gaat. Zonder internet werkt de app gewoon verder met de versie die hij heeft. Dit werkt ook op de computer.</li>
+<li><strong>Automatisch bijwerken:</strong> elke keer dat je de app opent, of ernaar terugkeert vanaf je beginscherm, kijkt hij in <code>versie.json</code> op GitHub of er een nieuwere versie is. Zo ja, dan laadt hij die meteen; je ziet het aan het versienummer bovenaan. Ben je op dat moment iets aan het bewerken of aanvinken, dan verschijnt eerst een blauwe balk <strong>Nieuwe versie … — Later / Bijwerken</strong>, zodat er niets verloren gaat. Zonder internet werkt de app gewoon verder met de versie die hij heeft. Dit werkt ook op de computer.</li>
 </ul>
 <hr />
 <h2 id="contacten-contactenhtml">Contacten (<code>contacten.html</code>)</h2>
@@ -208,7 +208,7 @@ pre,.scroll{overflow-x:auto}
 <li>Bij het samenvoegen komen alle telefoonnummers, e-mailadressen, adressen, links, functies, labels en bijzondere datums bij het hoofdcontact, zonder dubbele waarden. Notities worden onder elkaar gezet. De naam en verjaardag van het hoofdcontact blijven; heeft het hoofdcontact geen verjaardag of foto, dan wordt die van het andere contact overgenomen. Daarna wordt het andere contact verwijderd.</li>
 <li>Is het geen dubbel (bijvoorbeeld twee verschillende mensen met dezelfde naam), klik dan <strong>Geen dubbel</strong>; die groep zie je dan niet meer.</li>
 <li><strong>Telefoonnummers:</strong> Nederlandse nummers die nog niet internationaal zijn (zoals <code>06-12345678</code>, <code>020 1234567</code> of <code>+31 (0)6 …</code>) worden <code>+31 6 12 34 56 78</code> voor mobiel of <code>+31 20 123 4567</code> voor vast. Zo werken bellen en WhatsApp overal, ook vanuit het buitenland. Nummers die al met <code>+</code> beginnen (bijvoorbeeld <code>+31 6 53342948</code> of <code>+31 (0)6 21 60 45 40</code>) blijven zoals ze zijn, net als buitenlandse nummers en servicenummers (0800/0900).</li>
-<li><strong>Adressen:</strong> Nederlandse adressen netjes, met de postcode als <code>1234 AB</code> en het land als <code>Nederland</code>. Met <strong>Ontbrekende postcodes en plaatsen opzoeken</strong> zoekt de app bij het Kadaster (PDOK) de postcode of plaats op van adressen waar die ontbreekt; alleen als straat en huisnummer precies kloppen. Alleen de adrestekst gaat naar PDOK.</li>
+<li><strong>Adressen:</strong> Nederlandse adressen netjes: het huisnummer achter de straatnaam (<code>84 Juliana van Stolberglaan</code> wordt <code>Juliana van Stolberglaan 84</code>), de postcode als <code>1234 AB</code> en het land als <code>Nederland</code>. Met <strong>Ontbrekende postcodes en plaatsen opzoeken</strong> zoekt de app bij het Kadaster (PDOK) de postcode of plaats op van adressen waar die ontbreekt; alleen als straat en huisnummer precies kloppen. Alleen de adrestekst gaat naar PDOK.</li>
 <li><strong>Onvolledig:</strong> contacten zonder naam, of zonder telefoon, e-mail en adres. Open ze om aan te vullen, of vink aan wat weg mag en klik <strong>Verwijderen</strong>. Met <strong>Laten staan</strong> verdwijnt een contact uit deze lijst.</li>
 </ul>
 <p>Met <strong>Niet meer voorstellen</strong>, <strong>Geen dubbel</strong> en <strong>Laten staan</strong> verdwijnt een voorstel voorgoed (ook op je andere toestellen).</p>
@@ -344,8 +344,8 @@ pre,.scroll{overflow-x:auto}
 <td>De People API staat niet aan (Deel 2 stap 2), of er stond een ander project geselecteerd.</td>
 </tr>
 <tr>
-<td>Bovenaan staat "Je browser gebruikt nog een oude versie", of de balk is leeg</td>
-<td>Druk op <strong>Ctrl+F5</strong> (iPhone: trek de pagina omlaag om te verversen). Helpt dat niet, controleer dan of <code>common.js</code> en <code>nav.js</code> op GitHub de nieuwste zijn (upload na een update altijd alle bestanden).</td>
+<td>Bovenaan staat "De app kon niet goed laden", of de balk is leeg</td>
+<td>Druk op <strong>Ctrl+F5</strong> (iPhone: trek de pagina omlaag om te verversen). Helpt dat niet, controleer dan of alle gewijzigde bestanden en <code>versie.json</code> op GitHub staan.</td>
 </tr>
 <tr>
 <td>Een pagina geeft "404"</td>
