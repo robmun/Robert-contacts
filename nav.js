@@ -69,21 +69,14 @@ details.route .routemenu a:hover{background:var(--acc2)}
   new MutationObserver(() => document.querySelectorAll('input[type=search]:not([data-sx])').forEach(enhance)).observe(document.body, { childList: true, subtree: true });
   // Een open routemenu sluiten als je ergens anders tikt
   document.addEventListener('click', e => document.querySelectorAll('details.route[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }));
-  document.querySelectorAll('.ver').forEach(v => { v.textContent = 'versie ' + (window.App?.VERSION || ''); });
-  // Nieuwste versie die deze browser ooit zag onthouden. Opent een pagina toch een oudere versie uit het
-  // browsergeheugen, dan wordt die pagina één keer opnieuw opgevraagd (met het versienummer in het adres).
+  document.querySelectorAll('.ver').forEach(v => { v.textContent = window.App?.VERSION ? 'versie ' + App.VERSION : ''; });
   const vnum = v => (v || '0').split('.').map(Number).reduce((s, x) => s * 1000 + (x || 0), 0);
-  try {
-    const mine = window.NAV_VERSION || '', seen = localStorage.getItem('li2g.latestVersion') || '';
-    if (vnum(mine) > vnum(seen)) localStorage.setItem('li2g.latestVersion', mine);
-    else if (vnum(seen) > vnum(mine) && !location.search.includes('v=' + seen)) {
-      location.replace(location.pathname + '?v=' + seen + location.hash); return;
-    }
-  } catch (e) {}
   // Automatisch bijwerken: bij het openen van de app, en elke keer dat je ernaar terugkeert (bijvoorbeeld via het
-  // icoon op je beginscherm), kijkt de app op GitHub of er een nieuwere versie staat. Zo ja, dan laadt hij die meteen.
+  // icoon op je beginscherm), kijkt de app in versie.json op GitHub of er een nieuwere versie is. Zo ja, dan laadt
+  // hij die meteen (met het versienummer in het adres, zodat de browser alles vers ophaalt).
   // Ben je net iets aan het bewerken of aanvinken, dan verschijnt er eerst een balk, zodat er niets verloren gaat.
   let lastCheck = 0;
+  const loaded = window.APP_V || '0';
   const busy = () => !!document.querySelector('.fgrid, .sharebox, .form input, #list input[type=checkbox]:checked, .overlay:not([hidden])') || /…|Bezig/.test(document.getElementById('summary')?.textContent || '');
   const goTo = v => location.replace(location.pathname + '?v=' + v + location.hash);
   function banner(v) {
@@ -98,21 +91,23 @@ details.route .routemenu a:hover{background:var(--acc2)}
   async function checkUpdate(resume) {
     if (Date.now() - lastCheck < 30000 || !/^https?:$/.test(location.protocol)) return; lastCheck = Date.now();
     try {
-      const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
-      const m = r.ok && (await r.text()).match(/NAV_VERSION\s*=\s*'([\d.]+)'/);
-      if (!m || vnum(m[1]) <= vnum(window.NAV_VERSION)) return;
-      try { localStorage.setItem('li2g.latestVersion', m[1]); } catch (e) {}
-      if (resume && busy()) banner(m[1]); else goTo(m[1]);
+      const r = await fetch('versie.json?t=' + Date.now(), { cache: 'no-store' });
+      const v = r.ok && String((await r.json()).versie || '');
+      // versie.json is leidend: wijkt de geladen versie af (ouder, of een tussenstap), dan de juiste laden.
+      // Staat die versie al in het adres, dan niet opnieuw laden (voorkomt een herhaling zonder eind).
+      if (!v || v === loaded || new URLSearchParams(location.search).get('v') === v) return;
+      try { localStorage.setItem('li2g.latestVersion', v); } catch (e) {}
+      if (resume && busy()) banner(v); else goTo(v);
     } catch (e) {}   // geen internet: gewoon verder met deze versie
   }
   window.NAV_checkUpdate = r => { lastCheck = 0; return checkUpdate(r); };   // voor tests
   checkUpdate(false);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(true); });
   window.addEventListener('pageshow', e => { if (e.persisted) checkUpdate(true); });
-  // Oude versie van common.js in het geheugen van de browser? Dan duidelijk melden in plaats van een lege balk.
+  // common.js niet geladen? Dan duidelijk melden in plaats van een lege balk.
   const bar = document.getElementById('sessionbar');
-  if (!window.App?.Data || (window.NAV_VERSION && window.App.VERSION !== window.NAV_VERSION)) {
-    if (bar) bar.innerHTML = '<span class="sb-err">Je browser gebruikt nog een oude versie van de app. Druk op <b>Ctrl+F5</b> om te vernieuwen. Helpt dat niet, controleer dan of <b>common.js</b> en <b>nav.js</b> op GitHub zijn bijgewerkt.</span>';
+  if (!window.App?.Data) {
+    if (bar) bar.innerHTML = '<span class="sb-err">De app kon niet goed laden. Trek de pagina omlaag (iPhone) of druk op <b>Ctrl+F5</b>. Helpt dat niet, controleer dan of <b>common.js</b> en <b>nav.js</b> op GitHub staan.</span>';
     return;
   }
   // Contacten laden uit de kopie in deze browser, en (als je ingelogd bent) bijwerken vanuit Google.

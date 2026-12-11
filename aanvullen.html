@@ -9,8 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="Contacten">
 <title>Aanvullen</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="common.js?v=26.12.19"></script>
-<link rel="stylesheet" href="stijl.css?v=26.12.19">
+<!-- Hulp voor oudere versies van de app (t/m 26.12.19), zodat die de nieuwe versie vinden: NAV_VERSION = '99.0.0' -->
+<script>window.APP_V = (function () { var q = (location.search.match(/[?&]v=([\d.]+)/) || [])[1];
+  try { if (q) localStorage.setItem('li2g.latestVersion', q); return q || localStorage.getItem('li2g.latestVersion') || '0'; } catch (e) { return q || String(Date.now()); } })();
+document.write('<script src="common.js?v=' + APP_V + '"><\/script>' + '<link rel="stylesheet" href="stijl.css?v=' + APP_V + '">');</script>
 <style>
 .src{font-size:14px;color:var(--mut)}
 .form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0 0}
@@ -67,8 +69,7 @@ select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--
   <div class="in"><span id="summary" class="status"></span><button id="btnApply" disabled>Doorvoeren</button></div>
 </div>
 
-<script>window.NAV_VERSION = '26.12.19';</script>
-<script src="nav.js?v=26.12.19"></script>
+<script>document.write('<script src="nav.js?v=' + APP_V + '"><\/script>');</script>
 <script>
 {
 'use strict';

@@ -14,7 +14,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="common.js?v=26.12.19"></script>
+<!-- Hulp voor oudere versies van de app (t/m 26.12.19), zodat die de nieuwe versie vinden: NAV_VERSION = '99.0.0' -->
+<script>window.APP_V = (function () { var q = (location.search.match(/[?&]v=([\d.]+)/) || [])[1];
+  try { if (q) localStorage.setItem('li2g.latestVersion', q); return q || localStorage.getItem('li2g.latestVersion') || '0'; } catch (e) { return q || String(Date.now()); } })();
+document.write('<script src="common.js?v=' + APP_V + '"><\/script>');</script>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#667085;--line:#e3e6ea;--acc:#0a66c2;--acc2:#e8f1fb;--ok:#127a3a;--err:#b42318}
 @media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--fg:#e8eaed;--mut:#9aa3ae;--line:#2e343d;--acc:#5aa9f5;--acc2:#1c2c3f;--ok:#6fd08f;--err:#ff8a80}}
@@ -70,8 +73,7 @@ details ul{max-height:30vh;overflow:auto;margin:6px 0;padding-left:20px}
 </header>
 <div id="map"></div>
 
-<script>window.NAV_VERSION = '26.12.19';</script>
-<script src="nav.js?v=26.12.19"></script>
+<script>document.write('<script src="nav.js?v=' + APP_V + '"><\/script>');</script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
