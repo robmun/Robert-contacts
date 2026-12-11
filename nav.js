@@ -1,7 +1,7 @@
 /* Knoppenbalk, inlogbalk en versienummer voor alle pagina's. Laad dit na common.js. */
 (() => {
-  const items = [['./', '🔄 LinkedIn-sync'], ['contacten.html', '👥 Contacten'], ['verjaardagen.html', '🎂 Verjaardagen'], ['kaart.html', '🗺 Kaart'], ['aanvullen.html', '➕ Aanvullen'], ['herstel.html', '↩ Terugzetten']];
-  let here = location.pathname.split('/').pop(); if (!here || here === 'index.html') here = './';
+  const items = [['contacten.html', '👥 Contacten'], ['verjaardagen.html', '🎂 Verjaardagen'], ['kaart.html', '🗺 Kaart'], ['aanvullen.html', '➕ Aanvullen'], ['linkedin.html', '🔄 LinkedIn-sync'], ['herstel.html', '↩ Terugzetten']];
+  let here = location.pathname.split('/').pop(); if (!here || here === 'index.html') here = 'contacten.html';
   const css = document.createElement('style');
   css.textContent = `
 .appnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
@@ -17,6 +17,12 @@
 #sessionbar .sb-btn{font:inherit;font-size:15px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;padding:6px 12px;cursor:pointer;min-height:38px}
 #sessionbar .sb-btn.ghost{background:transparent;color:var(--acc)}
 #sessionbar .sb-btn:disabled{opacity:.5}
+#sessionbar.sb-login{display:block;padding:16px;border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 6%,var(--card))}
+#sessionbar .sb-big{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:420px;font:inherit;font-size:18px;font-weight:600;border-radius:12px;border:1px solid #dadce0;background:#fff;color:#1f1f1f;padding:12px 16px;min-height:54px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#sessionbar .sb-big svg{width:22px;height:22px;flex:none}
+#sessionbar .sb-big:active{background:#f1f3f4}
+#sessionbar .sb-why{margin:0 0 10px;font-size:16px;color:var(--fg)}
+#sessionbar .sb-foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:10px}
 #sessionbar .sb-link{font:inherit;font-size:15px;border:0;background:none;color:var(--mut);text-decoration:underline;cursor:pointer;padding:4px}
 /* zoekveld met wisknop */
 .sx{position:relative;display:flex;flex:1 1 220px;min-width:0}

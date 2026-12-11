@@ -5,7 +5,7 @@
    - Hulpfuncties om namen en bedrijven te vergelijken */
 (() => {
 'use strict';
-const VERSION = '26.12.14';
+const VERSION = '26.12.15';
 const DEFAULT_CLIENT_ID = '21208591537-p1ks36o6n09i6pik7m2nua7mtg10u2ru.apps.googleusercontent.com';
 const validId = v => /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test((v || '').trim());
 const S = {
@@ -194,7 +194,7 @@ const Data = {
           try {
             const me = await api('people/me?personFields=names,emailAddresses,phoneNumbers', { scopes: [S.contacts] });
             this.me = { name: me.names?.[0]?.displayName || '', email: me.emailAddresses?.[0]?.value || '', phones: (me.phoneNumbers || []).map(x => x.value) };
-            if (this.me.email) lsSet('li2g.me', JSON.stringify({ email: this.me.email }));
+            if (this.me.email) lsSet('li2g.me', JSON.stringify({ email: this.me.email, name: this.me.name }));
           } catch (e) { this.me = this.me || null; }
         }
         const g = await api('contactGroups?pageSize=1000&groupFields=name,groupType,memberCount');
@@ -242,6 +242,7 @@ const Data = {
 
 /* ---------- balk bovenaan: inloggen, synchroniseren, uitloggen ---------- */
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'zojuist' : m < 60 ? `${m} min geleden` : m < 1440 ? `${Math.round(m / 60)} uur geleden` : new Date(t).toLocaleDateString('nl-NL'); };
+const GLOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
 const Bar = {
   msg: '',
   note(m) { this.msg = m; this.render(); },
@@ -249,7 +250,19 @@ const Bar = {
     const el = document.getElementById('sessionbar'); if (!el) return;
     const logged = tokenValid(), d = Data;
     const who = d.me?.name || d.me?.email || '';
-    let left = logged ? `<span class="sb-who">👤 ${esc(who || 'Ingelogd')}</span>` : `<button class="sb-btn" data-sb="login">Inloggen bij Google</button>`;
+    el.classList.toggle('sb-login', !logged && !d.busy);
+    if (!logged && !d.busy) {
+      // Niet (meer) ingelogd: een grote, duidelijke knop bovenaan
+      let me = null; try { me = JSON.parse(lsGet('li2g.me') || 'null'); } catch (e) {}
+      const first = (d.me?.name || me?.name || '').split(' ')[0];
+      const why = d.people ? `Je ziet de opgeslagen kopie (${d.people.length} contacten, bijgewerkt ${ago(d.syncedAt)}). Log in om bij te werken en wijzigingen te bewaren.` : 'Log in met je Google-account om je contacten te zien.';
+      el.innerHTML = `<p class="sb-why">${esc(why)}</p>
+        <button class="sb-big" data-sb="login">${GLOGO}<span>${first ? 'Doorgaan als ' + esc(first) : 'Inloggen met Google'}</span></button>
+        ${d.error ? `<div class="sb-foot sb-err">${esc(d.error)}</div>` : ''}
+        ${d.people ? `<div class="sb-foot"><button class="sb-link" data-sb="logout">Uitloggen en kopie wissen</button></div>` : ''}`;
+      return;
+    }
+    let left = logged ? `<span class="sb-who">👤 ${esc(who || 'Ingelogd')}</span>` : `<button class="sb-btn" data-sb="login">Inloggen met Google</button>`;
     let mid = '';
     if (d.busy) mid = `<span class="sb-st">🔄 ${esc(this.msg || 'Synchroniseren…')}</span>`;
     else if (d.error) mid = `<span class="sb-st sb-err">Synchroniseren mislukt: ${esc(d.error)}</span>`;
