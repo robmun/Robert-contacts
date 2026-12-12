@@ -34,11 +34,20 @@ header .bar{height:6px;width:180px;margin:0}
 .pm{color:var(--mut);font-size:14px}
 .leaflet-popup-content a{color:var(--acc)}
 .leaflet-popup-content details.route .routemenu{position:static;box-shadow:none;margin-top:6px}
+.locbtn{width:46px;height:46px;border-radius:50%!important;border:1px solid var(--glass-edge2)!important;display:grid;place-items:center;padding:0;min-height:0;cursor:pointer;color:var(--fg);
+  background:var(--glass-strong);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:var(--shadow)}
+.locbtn svg{width:22px;height:22px}
+.locbtn.on{color:var(--acc)}
+.locbtn.wait svg{animation:locpulse 1s ease-in-out infinite}
+@keyframes locpulse{50%{opacity:.3}}
+.medot{border-radius:50%;background:#0a7cff;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15),0 2px 8px rgba(0,0,0,.35)}
+.medot::after{content:"";position:absolute;inset:-9px;border-radius:50%;background:rgba(10,124,255,.35);animation:mering 2s ease-out infinite;z-index:-1}
+@keyframes mering{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.6);opacity:0}}
 .leaflet-control-zoom{border:0!important;border-radius:14px!important;overflow:hidden;box-shadow:var(--shadow)!important}
 .leaflet-control-zoom a{background:var(--glass-strong)!important;color:var(--fg)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 details{font-size:16px}
 details ul{max-height:30vh;overflow:auto;margin:6px 0;padding-left:20px}
-@media (max-width:899px){#map{margin:6px 0 0;border-radius:24px 24px 0 0}header{padding-bottom:4px}#btnKml{display:none}}
+@media (max-width:899px){.leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 80px)}#map{margin:6px 0 0;border-radius:24px 24px 0 0}header{padding-bottom:4px}#btnKml{display:none}}
 </style>
 </head>
 <body class="nozoom">
@@ -70,6 +79,40 @@ const map = L.map('map', { preferCanvas: true }).setView([52.2, 5.3], 7);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 }).addTo(map);
+
+/* ---------- waar ben ik? knop met GPS ---------- */
+// Eerste tik: je plek als blauwe stip (met een cirkel voor de nauwkeurigheid) en de kaart erheen.
+// Volgende tik: terug naar je plek als je bent weggeschoven, anders zet je het weer uit.
+// Je locatie blijft in je telefoon of computer; hij wordt nergens naartoe gestuurd.
+let geoWatch = null, meDot = null, meAcc = null, geoFirst = false;
+const LocBtn = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+  const b = L.DomUtil.create('button', 'locbtn'); b.type = 'button'; b.title = 'Waar ben ik?'; b.setAttribute('aria-label', 'Waar ben ik?');
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l8.5 19-8.5-4-8.5 4z" transform="rotate(45 12 12)"/></svg>';
+  L.DomEvent.disableClickPropagation(b); L.DomEvent.on(b, 'click', locate); return b; } });
+map.addControl(new LocBtn());
+function stopLocate() { if (geoWatch !== null) navigator.geolocation.clearWatch(geoWatch); geoWatch = null; meDot?.remove(); meAcc?.remove(); meDot = meAcc = null; document.querySelector('.locbtn')?.classList.remove('on', 'wait'); }
+function locate() {
+  const b = document.querySelector('.locbtn');
+  if (geoWatch !== null) {
+    if (meDot && map.getCenter().distanceTo(meDot.getLatLng()) > 40) map.setView(meDot.getLatLng(), Math.max(map.getZoom(), 14)); else stopLocate();
+    return;
+  }
+  if (!navigator.geolocation) { alert('Deze browser kan je locatie niet bepalen.'); return; }
+  b.classList.add('wait'); geoFirst = true;
+  geoWatch = navigator.geolocation.watchPosition(pos => {
+    const ll = [pos.coords.latitude, pos.coords.longitude], r = Math.min(pos.coords.accuracy || 0, 2000);
+    b.classList.remove('wait'); b.classList.add('on');
+    if (!meDot) {
+      meAcc = L.circle(ll, { radius: r, color: '#0a7cff', weight: 1, opacity: .5, fillColor: '#0a7cff', fillOpacity: .12, interactive: false }).addTo(map);
+      meDot = L.marker(ll, { icon: L.divIcon({ className: 'medot', iconSize: [22, 22] }), zIndexOffset: 1000, interactive: false, keyboard: false }).addTo(map);
+    } else { meDot.setLatLng(ll); meAcc.setLatLng(ll).setRadius(r); }
+    if (geoFirst) { map.setView(ll, Math.max(map.getZoom(), 14)); geoFirst = false; }
+  }, err => {
+    stopLocate();
+    alert(err.code === 1 ? 'Je hebt (nog) geen toestemming gegeven om je locatie te gebruiken.\n\nOp de iPhone: Instellingen → Privacy en beveiliging → Locatievoorzieningen → Safari-websites → "Bij gebruik van app". Tik daarna opnieuw op de knop.'
+      : 'Je locatie kon niet worden bepaald. Probeer het buiten of bij een raam nog eens.');
+  }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+}
 const cluster = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 45 });
 map.addLayer(cluster);
 

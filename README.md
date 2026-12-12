@@ -160,6 +160,7 @@ Zet al je Google-contacten met een adres op een kaart. Er hoeft in Google Cloud 
 
 - De kaart wordt vanzelf getekend zodra je contacten er zijn. De eerste keer duurt het even: elk adres wordt omgezet naar een plek op de kaart (Nederlandse adressen via PDOK van het Kadaster, buitenlandse via OpenStreetMap — die laatste max. 1 per seconde). Alleen de adrestekst gaat daarheen, geen namen. De uitkomsten worden in je browser onthouden, dus de volgende keer is de kaart direct klaar.
 - Klik op een punt voor naam, bedrijf, adres, telefoon en e-mail, met links naar **Google Contacts** en **LinkedIn**, en de knop **🧭 Route** (Google Maps, Waze of Apple Kaarten).
+- **Waar ben ik?** Tik op de ronde knop met het pijltje (linksboven op de kaart). De eerste keer vraagt je iPhone of browser toestemming om je locatie te gebruiken. Je ziet dan een **blauwe stip** op je plek (met een lichte cirkel voor de nauwkeurigheid) en de kaart gaat erheen; de stip beweegt mee als jij beweegt. Heb je de kaart weggeschoven, dan brengt een tik je terug; nog een tik zet het uit. Je locatie blijft op je toestel en wordt nergens naartoe gestuurd. Heb je per ongeluk geen toestemming gegeven: Instellingen → Privacy en beveiliging → Locatievoorzieningen → Safari-websites → "Bij gebruik van app".
 - Zoek op naam, bedrijf, straat of plaats, of filter op een **label** (bijvoorbeeld "Bussum").
 - Adressen die niet gevonden werden staan onder de zoekbalk, met een link om ze in Google Contacts te verbeteren.
 - De kaart leest alleen; hij verandert niets in je contacten.
