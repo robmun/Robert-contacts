@@ -85,6 +85,17 @@ header > p{display:none}
 .f .l{font-size:13px;color:var(--mut);margin-bottom:1px}
 .f .v{font-size:17px;overflow-wrap:anywhere;white-space:pre-wrap}
 .f .v a{color:var(--acc);text-decoration:none}
+.f .ico{flex:none;width:24px;height:24px;margin-top:9px;color:var(--ic,var(--mut))}
+.f .ico svg{width:24px;height:24px;display:block}
+.f.has-ico + .f::before,.f + .f.has-ico::before{left:54px}
+.f .ras{flex:none !important;display:flex;gap:8px;align-self:center}
+.f .ra{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:0;padding:0;min-height:0;cursor:pointer;
+  background:color-mix(in srgb,var(--rc,var(--acc)) 15%,transparent);color:var(--rc,var(--acc));text-decoration:none}
+.f .ra svg{width:18px;height:18px}
+.f .ra.done{background:var(--okbg,rgba(48,209,88,.18));color:var(--ok,#1f9d55)}
+.f .pill{display:inline-block;font-size:13px;line-height:1.5;padding:0 9px;border-radius:999px;margin-top:5px;white-space:nowrap;
+  background:color-mix(in srgb,var(--pc,var(--acc)) 14%,transparent);color:var(--pc,var(--acc))}
+.f .pill:empty{display:none}
 .minis{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;white-space:normal}
 button.hide{flex:none;min-height:0;width:28px;height:28px;padding:0;border-radius:50%;background:var(--errbg);color:var(--err);font-size:16px;line-height:1}
 .bigwrap button.hide{position:absolute;top:0;right:0}
@@ -189,6 +200,70 @@ const MONTHS = ['januari','februari','maart','april','mei','juni','juli','august
 const COLORS = ['#ff6b6b', '#f59f00', '#37b24d', '#1c7ed6', '#7048e8', '#e64980', '#0ca678', '#f76707', '#4263eb', '#ae3ec9'];
 const TYPE = { mobile: 'mobiel', home: 'thuis', work: 'werk', other: 'overig', main: 'hoofdnummer', homeFax: 'fax thuis', workFax: 'fax werk', pager: 'pieper' };
 const wide = () => matchMedia('(min-width:900px)').matches;
+
+/* ---------- iconen per regel op de contactkaart ---------- */
+const sv = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  mobile: sv('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'),
+  phone: sv('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
+  phoneWork: sv('<path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16"/><path d="M15 9h3a2 2 0 0 1 2 2v10"/><path d="M3 21h18M8 7h3M8 11h3M8 15h3"/>'),
+  fax: sv('<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14.5h10V21H7z"/>'),
+  pager: sv('<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h10M7 14h5"/>'),
+  mail: sv('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>'),
+  at: sv('<circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/>'),
+  home: sv('<path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>'),
+  work: sv('<path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16"/><path d="M15 9h3a2 2 0 0 1 2 2v10"/><path d="M3 21h18M8 7h3M8 11h3M8 15h3"/>'),
+  pin: sv('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+  cake: sv('<path d="M4 20h16v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c1.3 1 2.7 1 4 0s2.7-1 4 0 2.7 1 4 0 2.7-1 4 0"/><path d="M12 12V8M12 5.5c-.8-.8-.8-1.7 0-2.5.8.8.8 1.7 0 2.5z"/>'),
+  linkedin: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="4" fill="currentColor"/><path d="M7.3 10v6.8M7.3 7.2v.1M11 16.8V10m0 3c0-1.7 1-3 2.6-3s2.4 1.1 2.4 3v3.8" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>',
+  globe: sv('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'),
+  tag: sv('<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8a1.5 1.5 0 0 1 0 2.1l-6.9 6.9a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.4"/>'),
+  note: sv('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>'),
+  copy: sv('<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>'),
+  check: sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>')
+};
+// kleuren per soort (zelfde tint in licht en donker)
+const ICOL = { mobile: '#1aa775', phone: '#0f8a63', phoneWork: '#0f8a63', fax: '#8a8f98', pager: '#8a8f98', mail: '#2f86e0', at: '#1c64b3',
+  home: '#e0663a', work: '#c2552f', pin: '#e0663a', cake: '#e0517f', linkedin: '#0a66c2', globe: '#6a5acd', tag: '#8a8f98', note: '#c9940a' };
+// Nederlands 06-nummer? Dan is het mobiel, ook als het in Google als "overig" of zonder soort staat
+const isMobileNr = v => { const d = String(v || '').replace(/\(0\)/g, '').replace(/\D/g, '').replace(/^00/, ''); return /^316\d{8}$/.test(d) || /^06\d{8}$/.test(d); };
+function phoneKind(x) {
+  const t = x.type || '';
+  if (/fax/i.test(t)) return { ic: 'fax', label: t === 'workFax' ? 'fax werk' : t === 'homeFax' ? 'fax thuis' : 'fax' };
+  if (t === 'pager') return { ic: 'pager', label: 'pieper' };
+  if (t === 'mobile' || isMobileNr(x.canonicalForm || x.value)) {
+    const where = t === 'work' ? 'werk · ' : t === 'home' ? 'thuis · ' : '';
+    return { ic: 'mobile', label: where + 'mobiel', mob: true };
+  }
+  if (t === 'work') return { ic: 'phoneWork', label: 'vast · werk' };
+  if (t === 'main') return { ic: 'phone', label: 'hoofdnummer' };
+  if (t === 'home') return { ic: 'phone', label: 'vast · thuis' };
+  const own = x.formattedType && !TYPE[t] ? ' · ' + x.formattedType.toLowerCase() : '';
+  return { ic: 'phone', label: 'vast' + own };
+}
+function mailKind(x) {
+  if (x.type === 'work') return { ic: 'at', label: 'e-mail · werk' };
+  if (x.type === 'home') return { ic: 'mail', label: 'e-mail · privé' };
+  const own = x.formattedType && !TYPE[x.type] ? x.formattedType.toLowerCase() : TYPE[x.type] || '';
+  return { ic: 'mail', label: 'e-mail' + (own ? ' · ' + own : '') };
+}
+function addrKind(a) {
+  if (a.type === 'work') return { ic: 'work', label: 'adres · werk' };
+  if (a.type === 'home') return { ic: 'home', label: 'adres · thuis' };
+  const own = a.formattedType && !TYPE[a.type] ? a.formattedType.toLowerCase() : TYPE[a.type] || '';
+  return { ic: 'pin', label: 'adres' + (own ? ' · ' + own : '') };
+}
+// "wordt 23 · over 65 dagen", "vandaag jarig", "morgen jarig"
+function bdayInfo(b) {
+  const d = b?.date; if (!d?.month || !d?.day) return '';
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let next = new Date(today.getFullYear(), d.month - 1, d.day);
+  if (next < today) next = new Date(today.getFullYear() + 1, d.month - 1, d.day);
+  const days = Math.round((next - today) / 864e5), age = d.year ? next.getFullYear() - d.year : 0;
+  const when = days === 0 ? 'vandaag jarig 🎉' : days === 1 ? 'morgen jarig' : `over ${days} dagen`;
+  if (!age || age < 0 || age > 120) return when;
+  return days === 0 ? `wordt vandaag ${age} 🎉` : `wordt ${age} · ${when}`;
+}
 const I = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -325,8 +400,13 @@ function renderDetail() {
   const wa = mob ? (mob.canonicalForm || mob.value).replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=6)/, '31') : '';
   const act = (cls, href, icon, label, ok, ext) => `<a class="act ${cls} ${ok ? '' : 'off'}" ${ok ? `href="${href}"` : ''}${ext ? ' target="_blank" rel="noopener"' : ''}><span class="c">${I[icon]}</span>${label}</a>`;
   // elk veld kan tijdelijk verborgen worden (voor een schermafbeelding); de × staat alleen in die stand in beeld
-  const f = (label, v, key) => { if (!v || state.hidden.has(key)) return '';
-    return `<div class="f"><div><div class="l">${label}</div><div class="v">${v}</div></div>${state.shot ? `<button class="hide" data-hide="${key}" aria-label="Verbergen">×</button>` : ''}</div>`; };
+  // o.ic = icoon, o.acts = snelknoppen rechts, o.pill = extra info (leeftijd, afstand)
+  const f = (label, v, key, o = {}) => { if (!v || state.hidden.has(key)) return '';
+    const ico = o.ic ? `<span class="ico" style="--ic:${ICOL[o.ic]}">${IC[o.ic]}</span>` : '';
+    const acts = o.acts && !state.shot && !state.clean ? `<span class="ras">${o.acts}</span>` : '';
+    return `<div class="f${ico ? ' has-ico' : ''}">${ico}<div><div class="l">${label}</div><div class="v">${v}</div>${o.pill || ''}</div>${acts}${state.shot ? `<button class="hide" data-hide="${key}" aria-label="Verbergen">×</button>` : ''}</div>`; };
+  const ra = (href, icon, label, col, ext) => `<a class="ra" href="${href}" aria-label="${label}" title="${label}" style="--rc:${col}"${ext ? ' target="_blank" rel="noopener"' : ''}>${typeof icon === 'string' && icon.startsWith('<') ? icon : I[icon]}</a>`;
+  const waOf = x => (x.canonicalForm || x.value).replace(/\(0\)/g, '').replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=6)/, '31');
   const clean = state.clean;
   const card = rows => { const r = rows.filter(Boolean); return r.length ? `<div class="dcard">${r.join('')}</div>` : ''; };
   const typ = x => esc(TYPE[x.type] || x.formattedType?.toLowerCase() || '');
@@ -345,15 +425,26 @@ function renderDetail() {
     </div>
     <div class="cards">
       ${state.share ? shareHtml(p) : ''}
-      ${card((p.phoneNumbers || []).map((x, i) => f(typ(x) || 'telefoon', `<a href="tel:${esc(x.canonicalForm || x.value)}">${esc(x.value)}</a>`, 'tel' + i)))}
-      ${card((p.emailAddresses || []).map((x, i) => f(typ(x) || 'e-mail', `<a href="mailto:${esc(x.value)}">${esc(x.value)}</a>`, 'email' + i)))}
-      ${card((p.addresses || []).map((a, i) => { const tx = addrText(a), q = encodeURIComponent(tx); return f(typ(a) ? 'adres ' + typ(a) : 'adres', `${esc(tx)}${state.shot || clean ? '' : `<div class="minis"><a class="chipbtn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">🗺 Kaart</a>${App.routeMenu(tx)}</div>`}`, 'adr' + i); }))}
-      ${card([f('verjaardag', esc(bdayText(p.birthdays?.[0])), 'bday')])}
-      ${card((p.urls || []).map((x, i) => f(App.liSlug(x.value) ? 'LinkedIn' : 'link', `<a href="${esc(/^https?:/.test(x.value) ? x.value : 'https://' + x.value)}" target="_blank" rel="noopener">${esc(x.value.replace(/^https?:\/\/(www\.)?/, ''))}</a>`, 'url' + i)))}
-      ${card([f('labels', esc(labels.join(', ')), 'labels'), f('notitie', esc(note), 'note')])}
+      ${card((p.phoneNumbers || []).map((x, i) => { const k = phoneKind(x), n = esc(x.canonicalForm || x.value);
+        const acts = k.mob ? ra('https://wa.me/' + esc(waOf(x)), 'wa', 'WhatsApp', 'var(--wa)', true) + ra('sms:' + n, 'msg', 'Bericht', 'var(--acc)')
+          : k.ic === 'fax' || k.ic === 'pager' ? '' : ra('tel:' + n, 'tel', 'Bellen', ICOL.phone);
+        return f(esc(k.label), `<a href="tel:${n}">${esc(x.value)}</a>`, 'tel' + i, { ic: k.ic, acts }); }))}
+      ${card((p.emailAddresses || []).map((x, i) => { const k = mailKind(x);
+        return f(esc(k.label), `<a href="mailto:${esc(x.value)}">${esc(x.value)}</a>`, 'email' + i, { ic: k.ic, acts: `<button class="ra" data-copy="${esc(x.value)}" aria-label="Kopiëren" title="Kopiëren">${IC.copy}</button>` }); }))}
+      ${card((p.addresses || []).map((a, i) => { const tx = addrText(a), q = encodeURIComponent(tx), k = addrKind(a);
+        return f(esc(k.label), `${esc(tx)}${state.shot || clean ? '' : `<div class="minis"><a class="chipbtn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">🗺 Kaart</a>${App.routeMenu(tx)}</div>`}`, 'adr' + i,
+          { ic: k.ic, pill: state.shot || clean ? '' : `<span class="pill" data-dist="${i}" style="--pc:${ICOL.home}"></span>` }); }))}
+      ${card([f('verjaardag', esc(bdayText(p.birthdays?.[0])), 'bday', { ic: 'cake', pill: (b => b ? `<span class="pill" style="--pc:${ICOL.cake}">${b}</span>` : '')(bdayInfo(p.birthdays?.[0])) })])}
+      ${card((p.urls || []).map((x, i) => { const li = App.liSlug(x.value);
+        return f(li ? 'LinkedIn' : (x.type === 'blog' ? 'blog' : x.type === 'homePage' ? 'website' : 'link'), `<a href="${esc(/^https?:/.test(x.value) ? x.value : 'https://' + x.value)}" target="_blank" rel="noopener">${esc(x.value.replace(/^https?:\/\/(www\.)?/, ''))}</a>`, 'url' + i, { ic: li ? 'linkedin' : 'globe' }); }))}
+      ${card([f('labels', esc(labels.join(', ')), 'labels', { ic: 'tag' }), f('notitie', esc(note), 'note', { ic: 'note' })])}
     </div>`;
+  if (!state.shot && !clean) fillDistances(p);
 }
 $('#detail').addEventListener('click', e => {
+  const cp = e.target.closest('[data-copy]');
+  if (cp && !state.clean) { const done = () => { cp.classList.add('done'); cp.innerHTML = IC.check; cp.setAttribute('aria-label', 'Gekopieerd'); setTimeout(() => { cp.classList.remove('done'); cp.innerHTML = IC.copy; cp.setAttribute('aria-label', 'Kopiëren'); }, 1500); };
+    (navigator.clipboard?.writeText(cp.dataset.copy) || Promise.reject()).then(done, () => { prompt('Kopieer dit adres:', cp.dataset.copy); }); return; }
   if (state.clean) { e.preventDefault(); state.clean = false; renderDetail(); return; }   // schone weergave: één tik = terug
   const id = e.target.closest('[id]')?.id;
   const h = e.target.closest('[data-hide]'); if (h) { state.hidden.add(h.dataset.hide); renderDetail(); return; }
@@ -389,6 +480,51 @@ window.addEventListener('hashchange', () => {
   state.sel = 'people/' + h[1]; state.mode = 'view'; state.hidden = new Set(); state.share = false; state.shot = false; state.pasteNote = '';
   renderList(); renderDetail(); openDetail(false);
 });
+
+/* ---------- afstand tot een adres ("12 km van je") ----------
+   Alleen als je locatie al bekend is: via de GPS-knop op de kaart (laatste uur), of als je de app
+   eerder toestemming gaf. De app vraagt hier zelf nooit om toestemming. Adressen worden via dezelfde
+   lijst als de kaart omgezet (in deze browser onthouden); NL-adressen die nog niet bekend zijn via PDOK. */
+let mePos = null;
+async function myPos() {
+  if (mePos && Date.now() - mePos.t < 6e5) return mePos;
+  try { const m = JSON.parse(localStorage.getItem('li2g.me') || 'null'); if (m && Date.now() - m.t < 36e5) mePos = m; } catch (e) {}
+  try {
+    const st = await navigator.permissions?.query({ name: 'geolocation' });
+    if (st?.state === 'granted') {
+      const pos = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { maximumAge: 6e5, timeout: 8000 }));
+      mePos = { lat: pos.coords.latitude, lon: pos.coords.longitude, t: Date.now() };
+      try { localStorage.setItem('li2g.me', JSON.stringify(mePos)); } catch (e) {}
+    }
+  } catch (e) {}
+  return mePos;
+}
+async function geoOf(a) {
+  const q = App.addrText(a).replace(/\s+/g, ' ').trim(); if (!q) return null;
+  let g = {}; try { g = JSON.parse(localStorage.getItem('li2g.geo') || '{}') || {}; } catch (e) {}
+  const key = q.toLowerCase(); if (g[key]) return g[key].fail ? null : g[key];
+  const nl = (a.countryCode || '').toUpperCase() === 'NL' || /nederland|netherlands/i.test(a.country || '') || (!a.country && !a.countryCode && /\b\d{4}\s?[a-z]{2}\b/i.test(a.postalCode || ''));
+  if (!nl || !navigator.onLine) return null;
+  try {
+    const r = await fetch('https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=1&fl=centroide_ll,type&q=' + encodeURIComponent([a.streetAddress, a.postalCode, a.city].filter(Boolean).join(' ') || q));
+    if (!r.ok) return null;
+    const doc = (await r.json()).response?.docs?.[0], m = doc?.centroide_ll?.match(/POINT\(([-\d.]+) ([-\d.]+)\)/);
+    const res = m ? { lat: +m[2], lon: +m[1], exact: doc.type === 'adres' } : null;
+    try { const g2 = JSON.parse(localStorage.getItem('li2g.geo') || '{}') || {}; g2[key] = res || { fail: true }; localStorage.setItem('li2g.geo', JSON.stringify(g2)); } catch (e) {}
+    return res;
+  } catch (e) { return null; }
+}
+const kmBetween = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lon - a.lon);
+  return 2 * R * Math.asin(Math.sqrt(Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2)); };
+const distText = km => km < 0.1 ? 'hier vlakbij' : km < 1 ? Math.round(km * 1000 / 50) * 50 + ' m van je' : (km < 10 ? km.toFixed(1).replace('.', ',') : Math.round(km)) + ' km van je';
+async function fillDistances(p) {
+  if (!(p.addresses || []).length) return;
+  const me = await myPos(); if (!me) return;
+  for (const [i, a] of p.addresses.entries()) {
+    const g = await geoOf(a); if (!g || state.sel !== p.resourceName) continue;
+    const el = document.querySelector(`#detail [data-dist="${i}"]`); if (el) el.textContent = distText(kmBetween(me, g));
+  }
+}
 
 /* ---------- nieuw contact uit geplakte tekst ---------- */
 function pasteHtml() {

@@ -113,7 +113,25 @@ Een overzicht van al je Google-contacten, met profielfoto of initialen, op alfab
 - **Tik of klik op een contact** voor de contactkaart. Op de iPhone schuift die over het scherm (**‹** of terugvegen brengt je terug naar de lijst); op de laptop staat hij rechts naast de lijst.
   - Bovenaan de **foto**, groot, met dezelfde foto vervaagd als achtergrond, en de naam en functie.
   - Daaronder vijf ronde knoppen: **bericht**, **bel**, **WhatsApp**, **mail** en **route** (Apple Kaarten). Een knop is grijs als het gegeven ontbreekt.
-  - Dan de gegevens in blokken: telefoonnummers (met soort, bijvoorbeeld "mobiel"), e-mail, adressen, verjaardag, links, labels en notitie. Een adres laat alle regels zien, ook de tweede adresregel uit Google Contacts. Bij elk adres staan **🗺 Kaart** (Google Maps) en **🧭 Route** (kies Google Maps, Waze of Apple Kaarten).
+  - Dan de gegevens in blokken: telefoonnummers, e-mail, adressen, verjaardag, links, labels en notitie. Elke regel heeft een **gekleurd icoontje** en daarboven de soort in tekst:
+
+    | Icoon | Soort |
+    |---|---|
+    | 📱 smartphone (groen) | **mobiel**. Een Nederlands 06-nummer krijgt dit icoon ook als het in Google als "overig" of zonder soort staat. |
+    | 📞 hoorn (groen) | **vast · thuis**, **vast** of **hoofdnummer** |
+    | 🏢 gebouw (groen) | **vast · werk** |
+    | 🖨 printer (grijs) | **fax thuis** of **fax werk** |
+    | ✉️ envelop (blauw) | **e-mail · privé** |
+    | @ (donkerblauw) | **e-mail · werk** |
+    | 🏠 huisje (oranje) | **adres · thuis** (🏢 gebouw bij **adres · werk**, 📍 speld bij een ander adres) |
+    | 🎂 taart (roze) | **verjaardag** |
+    | LinkedIn-logo / 🌐 wereldbol | **LinkedIn**, **website** of **link** |
+    | 🏷 label / 🗒 notitieblok | **labels** en **notitie** |
+
+  - **Snelknoppen rechts op de regel:** bij een mobiel nummer **WhatsApp** en **bericht**, bij een vast nummer **bellen**, bij een e-mailadres **kopiëren** (het knopje wordt even een groen vinkje).
+  - **Extra informatie:** bij de verjaardag staat hoe oud iemand wordt en wanneer ("wordt 23 · over 65 dagen", "morgen jarig", "wordt vandaag 40 🎉"). Bij een adres staat hoe ver het van je af is ("145 km van je"). Dat laatste alleen als je locatie bekend is: doordat je in het afgelopen uur op de **Kaart** de locatieknop gebruikte, of doordat je de app eerder toestemming gaf. De contactkaart vraagt zelf nooit om je locatie, en je locatie gaat nergens naartoe.
+  - Een adres laat alle regels zien, ook de tweede adresregel uit Google Contacts. Bij elk adres staan **🗺 Kaart** (Google Maps) en **🧭 Route** (kies Google Maps, Waze of Apple Kaarten).
+  - Op een schermafbeelding (zie hieronder) blijven de icoontjes staan; de snelknoppen, afstand en knoppen verdwijnen.
   - Knopjes **Google Contacts ↗** en **Google Foto's ↗** (zoekt in Google Foto's op de naam; werkt als je in Google Foto's gezichten een naam hebt gegeven).
 - **Schermafbeelding om te versturen:** twee manieren.
   - Via **Delen** (rechtsboven op de kaart): vink aan wat zichtbaar mag zijn en tik op **✂︎ Schermafbeelding**.
@@ -160,7 +178,7 @@ Zet al je Google-contacten met een adres op een kaart. Er hoeft in Google Cloud 
 
 - De kaart wordt vanzelf getekend zodra je contacten er zijn. De eerste keer duurt het even: elk adres wordt omgezet naar een plek op de kaart (Nederlandse adressen via PDOK van het Kadaster, buitenlandse via OpenStreetMap — die laatste max. 1 per seconde). Alleen de adrestekst gaat daarheen, geen namen. De uitkomsten worden in je browser onthouden, dus de volgende keer is de kaart direct klaar.
 - Klik op een punt voor naam, bedrijf, adres, telefoon en e-mail, met links naar **Google Contacts** en **LinkedIn**, en de knop **🧭 Route** (Google Maps, Waze of Apple Kaarten).
-- **Waar ben ik?** Tik op de ronde knop met het pijltje (linksboven op de kaart). De eerste keer vraagt je iPhone of browser toestemming om je locatie te gebruiken. Je ziet dan een **blauwe stip** op je plek (met een lichte cirkel voor de nauwkeurigheid) en de kaart gaat erheen; de stip beweegt mee als jij beweegt. Heb je de kaart weggeschoven, dan brengt een tik je terug; nog een tik zet het uit. Je locatie blijft op je toestel en wordt nergens naartoe gestuurd. Heb je per ongeluk geen toestemming gegeven: Instellingen → Privacy en beveiliging → Locatievoorzieningen → Safari-websites → "Bij gebruik van app".
+- **Waar ben ik?** Tik op de ronde knop met het pijltje (linksboven op de kaart). De eerste keer vraagt je iPhone of browser toestemming om je locatie te gebruiken. Je ziet dan een **blauwe stip** op je plek (met een lichte cirkel voor de nauwkeurigheid) en de kaart gaat erheen; de stip beweegt mee als jij beweegt. Heb je de kaart weggeschoven, dan brengt een tik je terug; nog een tik zet het uit. Je locatie blijft op je toestel en wordt nergens naartoe gestuurd. De app onthoudt je laatste plek een uur lang, zodat de contactkaart kan laten zien hoe ver een adres van je af is. Heb je per ongeluk geen toestemming gegeven: Instellingen → Privacy en beveiliging → Locatievoorzieningen → Safari-websites → "Bij gebruik van app".
 - Zoek op naam, bedrijf, straat of plaats, of filter op een **label** (bijvoorbeeld "Bussum").
 - Adressen die niet gevonden werden staan onder de zoekbalk, met een link om ze in Google Contacts te verbeteren.
 - De kaart leest alleen; hij verandert niets in je contacten.

@@ -101,6 +101,7 @@ function locate() {
   b.classList.add('wait'); geoFirst = true;
   geoWatch = navigator.geolocation.watchPosition(pos => {
     const ll = [pos.coords.latitude, pos.coords.longitude], r = Math.min(pos.coords.accuracy || 0, 2000);
+    try { localStorage.setItem('li2g.me', JSON.stringify({ lat: ll[0], lon: ll[1], t: Date.now() })); } catch (e) {} // voor 'km van je' op de contactkaart
     b.classList.remove('wait'); b.classList.add('on');
     if (!meDot) {
       meAcc = L.circle(ll, { radius: r, color: '#0a7cff', weight: 1, opacity: .5, fillColor: '#0a7cff', fillOpacity: .12, interactive: false }).addTo(map);
