@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<!-- Beveiligingsbeleid: de pagina mag alleen praten met Google, PDOK en OpenStreetMap, en alleen code uit eigen bestanden draaien (plus Googles inlogscript). Code in de pagina zelf wordt geweigerd. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://*.tile.openstreetmap.org https://*.gstatic.com; connect-src 'self' https://people.googleapis.com https://www.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://api.pdok.nl https://nominatim.openstreetmap.org; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0a66c2">
+<meta name="apple-mobile-web-app-title" content="Contacten">
+<title>Terugzetten</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<!-- Hulp voor oudere versies van de app (t/m 26.12.19), zodat die de nieuwe versie vinden: NAV_VERSION = '99.0.0' -->
+<script src="laden.js"></script>
+</head>
+<body>
+<header>
+  <nav class="appnav"></nav>
+  <h1>Terugzetten <span class="ver"></span></h1>
+  <p>Zet labels, notities, gegevens of verwijderde contacten terug uit een back-upbestand dat een van de pagina's heeft gemaakt. Je ziet eerst per contact wat er verandert; er gebeurt niets zonder jouw vinkje en klik op Doorvoeren.</p>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="num">1</span> Back-up kiezen</h2>
+    <p class="status" id="gStatus">Even geduld… Ben je nog niet ingelogd, tik dan bovenaan op de inlogknop.</p>
+    <div class="row" style="margin-top:12px">
+      <label class="filebtn" id="fileWrap" aria-disabled="true">Back-upbestand kiezen<input type="file" id="file" accept=".json,application/json" hidden disabled></label>
+      <span id="fStatus" class="status"></span>
+    </div>
+    <div id="driveBk" style="margin-top:16px" hidden>
+      <h3 style="margin:0 0 6px">Back-ups in je Google Drive</h3>
+      <p class="status" style="margin:0 0 8px">Elke week maakt de app er automatisch een (de laatste 8 blijven bewaard), en vóór elke grote wijziging (de laatste 20). Ze staan in de verborgen app-map van je eigen Google Drive.</p>
+      <div id="bkList" class="status">Even kijken…</div>
+      <div class="row" style="margin-top:8px"><button class="ghost" id="btnBkNow">Nu een volledige back-up maken</button><span id="bkNowSt" class="status"></span></div>
+    </div>
+    <details style="margin-top:10px"><summary class="status">Welke bestanden kan ik gebruiken?</summary>
+      <ul class="hint">
+        <li><b>labels-en-notities-backup-….json</b> (oudere versie van de app): labels en notities terug zoals ze toen waren.</li>
+        <li><b>labels-backup-….json</b> (oudere versie van de app): labels terug.</li>
+        <li><b>verwijderde-contacten-….json</b> (oudere versie van de app): verwijderde contacten opnieuw aanmaken.</li>
+        <li><b>google-contacten-backup-….json</b> (LinkedIn-sync): functie/werkgever, LinkedIn-link en e-mailadressen terug, en contacten die sindsdien weg zijn opnieuw aanmaken.</li>
+        <li><b>voor-terugzetten-….json</b> (deze pagina): maakt een terugzetting weer ongedaan.</li>
+        <li><b>voor-opschonen-….json</b> (Opschonen): samengevoegde contacten terug zoals ze waren, en de verwijderde dubbelen opnieuw aanmaken; of telefoonnummers en adressen terug.</li>
+        <li><b>voor-opschonen-verwijderd-….json</b> (Opschonen): verwijderde lege contacten opnieuw aanmaken.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="card" id="results" hidden>
+    <h2><span class="num">2</span> Wat wordt teruggezet</h2>
+    <div class="tabs" id="tabs"></div>
+    <p class="hint" id="tabHint"></p>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Zoek op naam">
+      <button class="ghost" id="selAll">Alles aanvinken</button>
+      <button class="ghost" id="selNone">Niets aanvinken</button>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+<div class="applybar" id="applyBar" hidden>
+  <div class="in"><span id="summary" class="status"></span><button id="btnApply" disabled>Doorvoeren</button></div>
+</div>
+<div class="overlay" id="overlay" hidden>
+  <div class="box"><b id="progTitle">Bezig…</b><div class="bar"><div id="progBar"></div></div><div id="progText" class="status"></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="progClose" hidden>Sluiten</button></div></div>
+</div>
+
+<script src="laden.js" data-pagina="herstel"></script>
+</body>
+</html>

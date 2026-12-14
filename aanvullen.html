@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<!-- Beveiligingsbeleid: de pagina mag alleen praten met Google, PDOK en OpenStreetMap, en alleen code uit eigen bestanden draaien (plus Googles inlogscript). Code in de pagina zelf wordt geweigerd. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://*.tile.openstreetmap.org https://*.gstatic.com; connect-src 'self' https://people.googleapis.com https://www.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://api.pdok.nl https://nominatim.openstreetmap.org; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0a66c2">
+<meta name="apple-mobile-web-app-title" content="Contacten">
+<title>Aanvullen</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<!-- Hulp voor oudere versies van de app (t/m 26.12.19), zodat die de nieuwe versie vinden: NAV_VERSION = '99.0.0' -->
+<script src="laden.js"></script>
+<style>
+.src{font-size:14px;color:var(--mut)}
+.form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0 0}
+.form input{flex:1 1 220px}
+.big{font-size:15px}
+</style>
+</head>
+<body>
+<header>
+  <nav class="appnav"></nav>
+  <h1>Aanvullen <span class="ver"></span></h1>
+  <p>Vind extra e-mailadressen en telefoonnummers in je eigen Google-gegevens, en houd werkgevers actueel nu LinkedIn die niet meer levert. Alles wordt eerst voorgelegd; er verandert niets zonder jouw vinkje of klik.</p>
+</header>
+<main>
+  <p class="status" id="gStatus">Even geduld… Ben je nog niet ingelogd, tik dan bovenaan op de inlogknop.</p>
+
+  <section class="card" id="main" hidden>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-tab="other">Andere contacten</button>
+      <button class="tab" data-tab="gmail">Gmail-handtekeningen</button>
+      <button class="tab" data-tab="check">Werkgever controleren</button>
+    </div>
+
+    <div data-pane="other">
+      <p class="hint">Google bewaart iedereen met wie je hebt gemaild onder <b>Andere contacten</b>. Staat daar iemand met dezelfde naam als een van je contacten, met een e-mailadres of telefoonnummer dat je nog niet hebt, dan zie je dat hier als voorstel. Bij een eerste keer vraagt Google om toestemming om Andere contacten te lezen.</p>
+      <div class="row"><button id="btnOther">Andere contacten doorzoeken</button><span id="oStatus" class="status"></span></div>
+    </div>
+
+    <div data-pane="gmail" hidden>
+      <p class="hint">Zoekt in je Gmail naar de laatste mails van contacten <b>zonder telefoonnummer</b>, en haalt telefoonnummers uit hun e-mailhandtekening. Doorgestuurde of geciteerde tekst wordt overgeslagen, en je eigen nummer wordt genegeerd. De app leest alleen; je mail blijft onaangeroerd. Bij een eerste keer vraagt Google om toestemming om je mail te lezen.</p>
+      <div class="row">
+        <label class="status">Aantal contacten <select id="gCount"><option>25</option><option selected>100</option><option>250</option><option value="0">allemaal</option></select></label>
+        <button id="btnGmail">Gmail doorzoeken</button><button class="ghost" id="btnStop" hidden>Stoppen</button>
+        <span id="mStatus" class="status"></span>
+      </div>
+      <div class="bar" id="mBarWrap" hidden><div id="mBar"></div></div>
+    </div>
+
+    <div data-pane="check" hidden>
+      <p class="hint">LinkedIn levert geen werkgevers meer. Hier staan je contacten met een LinkedIn-link, die het langst niet zijn gecontroleerd bovenaan. Open het profiel, en klik <b>Klopt nog</b> of vul de nieuwe functie en werkgever in. Opslaan gebeurt pas als je op <b>Opslaan</b> klikt.</p>
+      <div class="row" style="margin-bottom:8px"><input type="search" id="cq" placeholder="Zoek op naam of bedrijf" style="flex:1;min-width:200px"><span id="cStatus" class="status"></span></div>
+      <div id="checkList"></div>
+    </div>
+  </section>
+
+  <section class="card" id="propCard" hidden>
+    <h2>Voorstellen</h2>
+    <div class="toolbar"><input type="search" id="q" placeholder="Zoek op naam"><button class="ghost" id="selAll">Alles aanvinken</button><button class="ghost" id="selNone">Niets aanvinken</button></div>
+    <div id="list"></div>
+  </section>
+</main>
+<div class="applybar" id="applyBar" hidden>
+  <div class="in"><span id="summary" class="status"></span><button id="btnApply" disabled>Doorvoeren</button></div>
+</div>
+
+<script src="laden.js" data-pagina="aanvullen"></script>
+</body>
+</html>

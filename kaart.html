@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<!-- Beveiligingsbeleid: de pagina mag alleen praten met Google, PDOK en OpenStreetMap, en alleen code uit eigen bestanden draaien (plus Googles inlogscript). Code in de pagina zelf wordt geweigerd. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://*.tile.openstreetmap.org https://*.gstatic.com; connect-src 'self' https://people.googleapis.com https://www.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://api.pdok.nl https://nominatim.openstreetmap.org; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0a66c2">
+<meta name="apple-mobile-web-app-title" content="Contacten">
+<title>Contactenkaart</title>
+<link rel="stylesheet" href="leaflet-bundel.css">
+<script src="leaflet-bundel.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<!-- Hulp voor oudere versies van de app (t/m 26.12.19), zodat die de nieuwe versie vinden: NAV_VERSION = '99.0.0' -->
+<script src="laden.js"></script>
+<style>
+/* Kaart: de kaart vult het scherm; zoeken en filters zweven er als glas boven */
+html,body{height:100%}
+body.nozoom{min-height:0}
+body{display:flex;flex-direction:column}
+header{max-width:none;margin:0;padding:14px 20px 8px;width:100%}
+header .row{margin-top:8px}
+header .bar{height:6px;width:180px;margin:0}
+#map{flex:1;min-height:300px;margin:6px 16px 16px;border-radius:24px;overflow:hidden;box-shadow:var(--shadow);z-index:1}
+.leaflet-popup-content-wrapper{background:var(--glass-strong);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border-radius:20px;box-shadow:var(--shadow);color:var(--fg)}
+.leaflet-popup-tip{background:var(--glass-strong)}
+.leaflet-popup-content{font-size:16px;line-height:1.45;margin:14px 16px}
+.leaflet-popup-content b{font-size:17px}
+.pm{color:var(--mut);font-size:14px}
+.leaflet-popup-content a{color:var(--acc)}
+.leaflet-popup-content details.route .routemenu{position:static;box-shadow:none;margin-top:6px}
+.locbtn{width:46px;height:46px;border-radius:50%!important;border:1px solid var(--glass-edge2)!important;display:grid;place-items:center;padding:0;min-height:0;cursor:pointer;color:var(--fg);
+  background:var(--glass-strong);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:var(--shadow)}
+.locbtn svg{width:22px;height:22px}
+.locbtn.on{color:var(--acc)}
+.locbtn.wait svg{animation:locpulse 1s ease-in-out infinite}
+@keyframes locpulse{50%{opacity:.3}}
+.medot{border-radius:50%;background:#0a7cff;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15),0 2px 8px rgba(0,0,0,.35)}
+.medot::after{content:"";position:absolute;inset:-9px;border-radius:50%;background:rgba(10,124,255,.35);animation:mering 2s ease-out infinite;z-index:-1}
+@keyframes mering{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.leaflet-control-zoom{border:0!important;border-radius:14px!important;overflow:hidden;box-shadow:var(--shadow)!important}
+.leaflet-control-zoom a{background:var(--glass-strong)!important;color:var(--fg)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+details{font-size:16px}
+details ul{max-height:30vh;overflow:auto;margin:6px 0;padding-left:20px}
+@media (max-width:899px){.leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 80px)}#map{margin:6px 0 0;border-radius:24px 24px 0 0}header{padding-bottom:4px}#btnKml{display:none}}
+</style>
+</head>
+<body class="nozoom">
+<header>
+  <nav class="appnav"></nav>
+  <h1>Kaart <span class="ver"></span></h1>
+  <div class="row">
+    <div class="bar" id="barWrap" hidden><div id="bar"></div></div>
+    <span id="status" class="status">Even geduld… Ben je nog niet ingelogd, tik dan bovenaan op de inlogknop.</span>
+  </div>
+  <div class="row" id="filters" hidden>
+    <input type="search" id="q" data-dock-search placeholder="Zoek op naam, bedrijf, plaats of straat">
+    <select id="label"><option value="">Alle labels</option></select>
+    <span id="count" class="status"></span>
+    <button class="ghost" id="btnKml">Exporteren voor Google My Maps</button>
+  </div>
+  <details id="failBox" hidden><summary id="failSum"></summary><ul id="failList"></ul></details>
+</header>
+<div id="map"></div>
+
+<script src="laden.js" data-pagina="kaart"></script>
+</body>
+</html>

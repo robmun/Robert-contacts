@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<!-- Beveiligingsbeleid: de pagina mag alleen praten met Google, PDOK en OpenStreetMap, en alleen code uit eigen bestanden draaien (plus Googles inlogscript). Code in de pagina zelf wordt geweigerd. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://*.tile.openstreetmap.org https://*.gstatic.com; connect-src 'self' https://people.googleapis.com https://www.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://api.pdok.nl https://nominatim.openstreetmap.org; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0a66c2">
+<meta name="apple-mobile-web-app-title" content="Contacten">
+<title>Logboek</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<!-- Hulp voor oudere versies van de app (t/m 26.12.19), zodat die de nieuwe versie vinden: NAV_VERSION = '99.0.0' -->
+<script src="laden.js"></script>
+<style>
+.day{font-size:15px;color:var(--mut);font-weight:600;margin:16px 0 4px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.day:first-child{margin-top:0}
+.ent{padding:10px 2px;border-bottom:1px solid var(--line)}
+.ent .head{gap:6px 10px}
+.ent .tm{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.ent.undone{opacity:.6}
+.chg{margin:6px 0 0 0;font-size:15px}
+.chg .r{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin:3px 0}
+.chg .r b{color:var(--mut);font-weight:400;font-size:13px;min-width:92px}
+.chg .old,.chg .new{overflow-wrap:anywhere}
+.k-update{background:var(--acc2);color:var(--acc)}.k-create{background:var(--okbg);color:var(--ok)}.k-delete{background:var(--errbg);color:var(--err)}.k-label,.k-photo{background:var(--warnbg);color:var(--warn)}
+.hid{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.hid .what{flex:1 1 260px;overflow-wrap:anywhere}
+@media(max-width:600px){.chg .r b{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <nav class="appnav"></nav>
+  <h1>Logboek <span class="ver"></span></h1>
+  <p>Alles wat deze app in Google Contacts heeft veranderd: wanneer, bij wie, wat er was en wat het werd. Per regel kun je het terugdraaien. Daaronder staan de voorstellen die je hebt verborgen, zodat je een vergissing kunt herstellen.</p>
+</header>
+<main>
+  <p class="status" id="gStatus">Even geduld…</p>
+  <section class="card" id="main" hidden>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-tab="log">Wijzigingen <span class="c" id="n-log"></span></button>
+      <button class="tab" data-tab="hidden">Verborgen voorstellen <span class="c" id="n-hidden"></span></button>
+    </div>
+    <div data-pane="log">
+      <p class="hint">Wijzigingen van de laatste 12 maanden, de nieuwste bovenaan. Ook wijzigingen op je andere toestellen staan hier, als je keuzes in je Google-account worden bewaard. Wijzigingen die je buiten deze app doet (bijvoorbeeld op je telefoon) staan hier niet.</p>
+      <div class="toolbar"><input type="search" id="q" placeholder="Zoek op naam">
+        <select id="kind"><option value="">Alle soorten</option><option value="update">Gewijzigd</option><option value="create">Nieuw contact</option><option value="delete">Verwijderd</option><option value="label">Labels</option></select></div>
+      <div id="list"></div>
+    </div>
+    <div data-pane="hidden" hidden>
+      <p class="hint">Voorstellen waarvan je hebt gezegd dat je ze niet meer wilt zien. Met <b>Weer tonen</b> komt een voorstel terug op de pagina waar het vandaan kwam. Verborgen keuzes van LinkedIn-sync zet je terug op die pagina, in het tabblad Genegeerd.</p>
+      <div id="hlist"></div>
+    </div>
+  </section>
+</main>
+<script src="laden.js" data-pagina="logboek"></script>
+</body>
+</html>

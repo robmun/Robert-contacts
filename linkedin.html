@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<!-- Beveiligingsbeleid: de pagina mag alleen praten met Google, PDOK en OpenStreetMap, en alleen code uit eigen bestanden draaien (plus Googles inlogscript). Code in de pagina zelf wordt geweigerd. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://*.tile.openstreetmap.org https://*.gstatic.com; connect-src 'self' https://people.googleapis.com https://www.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://api.pdok.nl https://nominatim.openstreetmap.org; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0a66c2">
+<meta name="apple-mobile-web-app-title" content="Contacten">
+<title>LinkedIn → Google Contacts</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="laden.js" data-laad="css"></script>
+<style>
+/* LinkedIn-sync: alleen wat deze pagina extra nodig heeft; de rest komt uit stijl.css */
+label.field{display:block;margin-bottom:10px;font-size:15px;color:var(--mut)}
+label.field input{display:block;width:100%;margin-top:4px}
+.drop{border:2px dashed var(--sep);border-radius:20px;padding:26px;text-align:center;color:var(--mut);background:var(--field)}
+.drop.over{border-color:var(--acc);background:var(--acc2)}
+.link{color:var(--acc);text-decoration:underline;cursor:pointer}
+ul.changes li{font-size:16px}
+.cmp .tag{flex:0 0 46px}
+.ogrid{display:grid;grid-template-columns:46px minmax(0,1.4fr) minmax(0,1fr);gap:4px 10px;margin:4px 0 0 28px;align-items:start;max-width:900px}
+.ogrid .h{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.ogrid .tag{font-size:14px;color:var(--mut);padding-top:3px}
+.ogrid .old,.ogrid .new,.ogrid .same{display:inline-block;padding:1px 8px;border-radius:7px}
+.ogrid .same{color:var(--mut)}
+.ogrid .none{color:var(--mut);font-style:italic}
+@media (max-width:600px){.ogrid{grid-template-columns:40px 1fr 1fr;margin-left:0}}
+s{color:var(--mut)}
+button.mini{margin-left:8px}
+li.ign{color:var(--mut)}
+.linkbox{margin-top:8px;max-width:620px}
+.linkbox input{width:100%;margin-bottom:6px}
+button.pick{display:block;width:100%;text-align:left;background:var(--field);color:var(--fg);margin:4px 0;padding:8px 12px;border-radius:12px;font-weight:500}
+button.pick:hover{box-shadow:0 0 0 2px var(--acc) inset}
+</style>
+</head>
+<body>
+<header>
+  <nav class="appnav"></nav>
+  <h1>LinkedIn-sync <span class="ver"></span></h1>
+  <p>Vergelijk je LinkedIn-connecties met je Google-contacten en kies per persoon wat je bijwerkt. Alles gebeurt in je browser; niets gaat naar een andere server dan Google zelf.</p>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="num">1</span> Google-contacten</h2>
+    <div class="row">
+      <span id="gStatus" class="status">Even geduld… Ben je nog niet ingelogd, tik dan bovenaan op de inlogknop.</span>
+      <button id="btnBackup" class="ghost" disabled>Back-up maken</button>
+    </div>
+    <details style="margin-top:10px"><summary class="status">Instellingen</summary>
+      <label class="field" style="margin-top:8px">OAuth Client-ID (alleen aanpassen als je een andere Google Cloud-koppeling gebruikt)
+        <input type="text" id="clientId" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off">
+      </label>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span> LinkedIn-export</h2>
+    <div id="drop" class="drop">Sleep <b>Connections.csv</b> hierheen of <label class="link">kies het bestand<input type="file" id="file" accept=".csv,text/csv" hidden></label></div>
+    <p id="liStatus" class="status" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="card">
+    <h2>Onthouden keuzes</h2>
+    <p class="hint">Wat je op “Niet meer voorstellen” of “Nooit toevoegen” zet, onthoudt de app. Na het inloggen worden je keuzes bewaard in je Google-account, zodat ze in elke browser gelden. Een bestand opslaan blijft mogelijk als extra reservekopie.</p>
+    <p class="status" data-sync-status style="margin:0 0 10px">Keuzes staan nu alleen in deze browser. Log in om ze uit je Google-account te halen.</p>
+    <div class="row"><button class="ghost" id="btnIgnSave">Keuzes opslaan als bestand</button><label class="link">Keuzes laden uit bestand<input type="file" id="ignFile" accept=".json,application/json" hidden></label><span id="ignInfo" class="status"></span></div>
+  </section>
+
+  <section class="card" id="results" hidden>
+    <h2><span class="num">3</span> Vergelijken en kiezen</h2>
+    <div class="tabs" id="tabs"></div>
+    <p class="hint" id="tabHint"></p>
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="Zoek op naam, bedrijf of functie">
+      <button class="ghost" id="selAll">Alles aanvinken</button>
+      <button class="ghost" id="selNone">Niets aanvinken</button>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+
+<div class="applybar" id="applyBar" hidden>
+  <div class="in">
+    <div><label><input type="checkbox" id="autoUrl"> LinkedIn-link automatisch aanvinken als de koppeling zeker is</label><br>
+    <label><input type="checkbox" id="useLabel" checked> Nieuwe contacten het label “LinkedIn” geven</label></div>
+    <span id="applySummary" class="status"></span>
+    <button id="btnApply" disabled>Doorvoeren</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="box">
+    <b id="progTitle">Bezig…</b>
+    <div class="bar"><div id="progBar"></div></div>
+    <div id="progText" class="status"></div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="progClose" hidden>Sluiten</button></div>
+  </div>
+</div>
+
+<!-- Hulp voor oudere versies van de app (t/m 26.12.19), zodat die de nieuwe versie vinden: NAV_VERSION = '99.0.0' -->
+<script src="laden.js" data-laad="common"></script>
+<script src="laden.js" data-pagina="linkedin"></script>
+</body>
+</html>
