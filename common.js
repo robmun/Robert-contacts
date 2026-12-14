@@ -611,6 +611,46 @@ function addrText(a) {
   return parts.length ? parts.join(', ') : (a.formattedValue || '').replace(/\n/g, ', ');
 }
 // Knop "Route" met keuze uit Google Maps, Waze en Apple Kaarten
+/* ---------- foto's inlezen en vierkant bijsnijden (gedeeld) ---------- */
+const Img = {
+  // eigen foto bij een contact (die kun je verwijderen) en profielfoto van iemands eigen Google-account
+  own: p => (p?.photos || []).find(x => !x.default && x.metadata?.source?.type === 'CONTACT' && x.url),
+  profile: p => (p?.photos || []).find(x => !x.default && x.metadata?.source?.type === 'PROFILE' && x.url),
+  async fromBlob(blob) {
+    if (!blob || !/^image\//.test(blob.type || 'image/')) throw new Error('Dit is geen afbeelding.');
+    const url = URL.createObjectURL(blob);
+    try { return await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('Deze afbeelding kan ik niet openen.')); i.src = url; }); }
+    finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
+  },
+  // foto van internet ophalen; lukt alleen als de server dat toestaat (CORS)
+  async fromUrl(url) {
+    let r;
+    try { r = await fetch(url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' }); }
+    catch (e) { const err = new Error(navigator.onLine === false ? 'Geen verbinding met internet.' : 'Google staat niet toe dat de app deze foto ophaalt.'); err.blocked = navigator.onLine !== false; err.network = navigator.onLine === false; throw err; }
+    if (!r.ok) throw new Error('Foto niet gevonden (' + r.status + ').');
+    return this.fromBlob(await r.blob());
+  },
+  // eerste afbeelding uit een plak- of sleepactie
+  fromTransfer(dt) {
+    for (const it of dt?.items || []) if (it.kind === 'file' && /^image\//.test(it.type)) return it.getAsFile();
+    for (const f of dt?.files || []) if (/^image\//.test(f.type)) return f;
+    return null;
+  },
+  // knop "Plakken": leest het klembord (vraagt de browser eventueel om toestemming)
+  async fromClipboard() {
+    if (!navigator.clipboard?.read) throw new Error('Plakken met de knop kan hier niet. Gebruik Ctrl+V (computer) of houd je vinger in het plakvak en kies Plak (iPhone).');
+    for (const item of await navigator.clipboard.read()) { const t = item.types.find(x => /^image\//.test(x)); if (t) return item.getType(t); }
+    throw new Error('Er staat geen afbeelding op het klembord. Kopieer eerst een foto (rechtermuisknop → Afbeelding kopiëren).');
+  },
+  // vierkant uitsnijden: z = zoom (1–3), x/y = positie (0–1); JPEG van max. 720×720
+  crop(img, z = 1, x = .5, y = .5, max = 720) {
+    const side = Math.min(img.width, img.height) / z, sx = (img.width - side) * x, sy = (img.height - side) * y, out = Math.min(max, Math.round(side));
+    const c = document.createElement('canvas'); c.width = c.height = out;
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, sx, sy, side, side, 0, 0, out, out);
+    const url = c.toDataURL('image/jpeg', 0.88); return { url, b64: url.split(',')[1] };
+  }
+};
+
 // Route: op iPhone/iPad kies je Waze, Google Maps of Apple Kaarten (in die volgorde); op Windows/Mac/Android
 // gaat het direct naar de route in Google Maps. De links openen de app als die op je toestel staat, anders de website.
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -633,5 +673,5 @@ function routeSheet(addr) {
   window.NAV_sheet.open(`<h4>Route naar ${esc(addr)}</h4>${L.map(([n, u, i]) => `<a class="it" href="${esc(u)}" target="_blank" rel="noopener"><span style="font-size:22px;width:28px;text-align:center">${i}</span><span>${n}</span></a>`).join('')}`);
 }
 window.App = { VERSION, S, Log, sleep, esc, getToken, forgetGmail, Run, isNetErr, nlError, Backup, has, resetToken, tokenValid, api, KeuzeSync, Data, Bar, words, normText, nameWords, nameKey, personKeys, sameCompany,
-  gName, photoOf, primaryOrg, liSlug, phoneKey, routeMenu, routeSheet, routeUrl, isIOS, addrLines, addrText, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
+  gName, photoOf, primaryOrg, liSlug, phoneKey, routeMenu, routeSheet, routeUrl, isIOS, Img, sizedPhoto, addrLines, addrText, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
 })();

@@ -9,7 +9,7 @@ Een webapp voor je Google-contacten: zoeken, bekijken, bewerken en delen, verjaa
 | 👥 Contacten | `contacten.html` | Zoeken, bekijken, bewerken en nieuwe contacten maken. Dit is de startpagina. |
 | 🎂 Verjaardagen | `verjaardagen.html` | Wie er jarig is, met knoppen om te feliciteren. |
 | 🗺 Kaart | `kaart.html` | Al je contacten met een adres op een kaart. |
-| ➕ Aanvullen | `aanvullen.html` | Ontbrekende e-mailadressen en telefoonnummers vinden. |
+| ➕ Aanvullen | `aanvullen.html` | Ontbrekende e-mailadressen, telefoonnummers en foto's vinden. |
 | 🧹 Opschonen | `opschonen.html` | Dubbele contacten samenvoegen, telefoonnummers en adressen netjes maken, lege contacten opruimen. |
 | 🔄 LinkedIn-sync | `linkedin.html` | Je LinkedIn-connecties vergelijken met je Google-contacten (bijvoorbeeld eens per maand). |
 | ↩ Terugzetten | `herstel.html` | Iets terugzetten uit een back-up (in je Google Drive of als bestand). |
@@ -201,6 +201,17 @@ Vindt extra gegevens in je eigen Google-account. Alles wordt eerst voorgelegd: n
 - **Andere contacten:** Google bewaart iedereen met wie je hebt gemaild. Heeft zo iemand dezelfde naam als een van je contacten (hoofdletters, tussenvoegsels en volgorde tellen niet mee), en een e-mailadres of telefoonnummer dat je nog niet hebt, dan krijg je dat als voorstel. De eerste keer vraagt Google toestemming om Andere contacten te lezen.
 - **Gmail-handtekeningen:** voor contacten zonder telefoonnummer zoekt de app hun laatste mails op en haalt telefoonnummers uit hun handtekening. Geciteerde of doorgestuurde tekst wordt overgeslagen en je eigen nummer genegeerd. Kies hoeveel contacten tegelijk (25, 100, 250 of allemaal); al doorzochte contacten worden de volgende keer overgeslagen. Je mail wordt alleen gelezen, nooit gewijzigd. Hiervoor moet de **Gmail API** aan staan (Deel 2) en geef je de eerste keer toestemming om je mail te lezen. Het pasje waarmee de app je mail mag lezen wordt **nooit bewaard**: het bestaat alleen zolang het doorzoeken duurt en wordt daarna weggegooid. Daardoor flitst er bij elke keer doorzoeken even een Google-venster langs. Je krijgt geen nieuwe toestemmingsvraag en geen mail van Google, want de toestemming zelf blijft in je account staan.
 - **Werkgever controleren:** je contacten met een LinkedIn-link, de langst niet gecontroleerde bovenaan. Open het profiel met **LinkedIn-profiel ↗** en klik **Klopt nog**, of **Nieuwe functie/werkgever** → invullen → **Opslaan**. De datum van controle wordt onthouden (ook in je Google-account).
+
+- **Foto's:** twee manieren om sneller aan contactfoto's te komen.
+  - **Google-profielfoto's overnemen.** Sommige contacten hebben geen eigen foto, maar wel een profielfoto van hun eigen Google-account. De app toont die, maar je iPhone vaak niet. Vink ze aan en klik **Overnemen**: de foto wordt dan als eigen contactfoto in Google Contacts gezet, en staat daarna ook op je iPhone. Verandert iemand later zijn profielfoto, dan blijft jouw contactfoto zoals hij is. Terugdraaien kan per contact via **Wijzig → Foto verwijderen**. (Staat Google het ophalen van profielfoto's niet toe, dan meldt de app dat en kun je de werklijst gebruiken.)
+  - **Foto-werklijst.** Al je contacten zonder foto, met wie een LinkedIn-link heeft bovenaan (met **alleen met LinkedIn** zie je alleen die). Per contact:
+    - **LinkedIn ↗** opent het profiel, **Google Foto's ↗** zoekt op de naam (werkt als je in Google Foto's gezichten een naam hebt gegeven).
+    - **Foto toevoegen**, en dan op de **computer**: klik met de rechtermuisknop op de foto → *Afbeelding kopiëren*, en druk in de app op **Ctrl+V** (of sleep de foto in het ronde vak, of klik **Plakken**).
+    - Op de **iPhone**: bewaar de foto in je fotobibliotheek en kies hem met **Kies foto**, of houd je vinger in het ronde vak en kies *Plak*.
+    - Zet het gezicht goed met **Zoom**, **Links/rechts** en **Boven/onder**, en klik **Opslaan in Google**. Het contact verdwijnt uit de lijst.
+    - **Overslaan** haalt iemand uit de lijst (ook op je andere toestellen); terughalen kan in het **Logboek** bij Verborgen voorstellen.
+
+  Automatisch foto's uit Google Foto's of LinkedIn halen kan niet: Google laat apps sinds maart 2025 niet meer in je fotobibliotheek kijken (alleen in foto's die je zelf aanwijst), en LinkedIn heeft er geen koppeling voor en staat automatisch ophalen niet toe.
 
 Met **Niet meer voorstellen** verdwijnt een voorstel voorgoed.
 

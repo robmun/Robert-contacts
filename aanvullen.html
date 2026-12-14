@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Beveiligingsbeleid: de pagina mag alleen praten met Google, PDOK en OpenStreetMap, en alleen code uit eigen bestanden draaien (plus Googles inlogscript). Code in de pagina zelf wordt geweigerd. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://*.tile.openstreetmap.org https://*.gstatic.com; connect-src 'self' https://people.googleapis.com https://www.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://api.pdok.nl https://nominatim.openstreetmap.org; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://*.tile.openstreetmap.org https://*.gstatic.com; connect-src 'self' https://*.googleusercontent.com https://people.googleapis.com https://www.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://api.pdok.nl https://nominatim.openstreetmap.org; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -18,6 +18,27 @@
 .form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0 0}
 .form input{flex:1 1 220px}
 .big{font-size:15px}
+/* Foto's */
+.ph-h{margin:6px 0 4px;font-size:17px}
+.pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:10px}
+.pf{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:14px;background:var(--group,rgba(127,127,127,.08));cursor:pointer;text-align:center;font-size:13px;position:relative}
+.pf img{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#ccc}
+.pf input{position:absolute;top:8px;left:8px}
+.pf .r{font-size:12px;min-height:1em}
+.pf.ok .r{color:var(--ok,#1f9d55)} .pf.err .r{color:var(--danger,#d33)}
+.wrow{display:flex;gap:12px;align-items:center;padding:10px 4px;border-top:1px solid var(--sep);flex-wrap:wrap}
+.wrow:first-child{border-top:0}
+.wav{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;flex:none;overflow:hidden;background:var(--acc)}
+.wav img{width:100%;height:100%;object-fit:cover}
+.wname{flex:1;min-width:150px}.wname small{display:block;color:var(--mut)}
+.wbtns{display:flex;gap:6px;flex-wrap:wrap}
+.weditor{flex-basis:100%;display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;padding:10px 0 4px 56px}
+.drop{width:180px;height:180px;border:2px dashed var(--acc);border-radius:50%;display:grid;place-items:center;text-align:center;font-size:13px;color:var(--mut);padding:18px;overflow:hidden;outline:none;flex:none}
+.drop.over{background:var(--acc2)} .drop img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.drop.has{border-style:solid;padding:0}
+.wside{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}
+.wside label{display:flex;flex-direction:column;font-size:13px;color:var(--mut)}
+@media (max-width:600px){.weditor{padding-left:0}.drop{width:150px;height:150px}}
 </style>
 </head>
 <body>
@@ -34,6 +55,7 @@
       <button class="tab on" data-tab="other">Andere contacten</button>
       <button class="tab" data-tab="gmail">Gmail-handtekeningen</button>
       <button class="tab" data-tab="check">Werkgever controleren</button>
+      <button class="tab" data-tab="photo">Foto's</button>
     </div>
 
     <div data-pane="other">
@@ -55,6 +77,21 @@
       <p class="hint">LinkedIn levert geen werkgevers meer. Hier staan je contacten met een LinkedIn-link, die het langst niet zijn gecontroleerd bovenaan. Open het profiel, en klik <b>Klopt nog</b> of vul de nieuwe functie en werkgever in. Opslaan gebeurt pas als je op <b>Opslaan</b> klikt.</p>
       <div class="row" style="margin-bottom:8px"><input type="search" id="cq" placeholder="Zoek op naam of bedrijf" style="flex:1;min-width:200px"><span id="cStatus" class="status"></span></div>
       <div id="checkList"></div>
+    </div>
+
+    <div data-pane="photo" hidden>
+      <h3 class="ph-h">Google-profielfoto's overnemen</h3>
+      <p class="hint">Deze contacten hebben geen eigen foto, maar wel een profielfoto van hun eigen Google-account. De app toont die, maar je iPhone vaak niet. Vink aan welke je als <b>eigen contactfoto</b> wilt vastzetten; dan staan ze ook op je iPhone. Verandert iemand later zijn profielfoto, dan blijft jouw contactfoto zoals hij is. Terugdraaien kan per contact met Wijzig → Foto verwijderen.</p>
+      <div class="row"><button class="ghost" id="pfAll">Alles aanvinken</button><button class="ghost" id="pfNone">Niets aanvinken</button><button id="pfApply" disabled>Overnemen</button><span id="pfMsg" class="status"></span></div>
+      <div id="pfList" class="pfgrid"></div>
+
+      <h3 class="ph-h" style="margin-top:26px">Foto-werklijst</h3>
+      <p class="hint">Contacten zonder foto, met wie een LinkedIn-link heeft bovenaan. Open het LinkedIn-profiel of zoek in Google Foto's, en voeg een foto toe:
+        <b>computer</b>: rechtermuisknop op de foto → <i>Afbeelding kopiëren</i>, dan hier <b>Ctrl+V</b> (of sleep de foto in het vak);
+        <b>iPhone</b>: bewaar de foto eerst in je fotobibliotheek en kies hem met <b>Kies foto</b>, of houd je vinger in het plakvak en kies <i>Plak</i>.
+        Daarna bijsnijden en <b>Opslaan</b>. Met <b>Overslaan</b> verdwijnt iemand uit de lijst (terug te halen in het Logboek).</p>
+      <div class="row" style="margin-bottom:8px"><input type="search" id="wq" placeholder="Zoek op naam of bedrijf" style="flex:1;min-width:200px"><label class="status" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wLi"> alleen met LinkedIn</label><span id="wStatus" class="status"></span></div>
+      <div id="wList"></div>
     </div>
   </section>
 
