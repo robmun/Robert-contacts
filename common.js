@@ -215,7 +215,7 @@ async function writeAppFile(id, name, body) {
 
 /* ---------- keuzes in Google Drive ---------- */
 // Elke sleutel wordt met een tijdstempel bewaard; de nieuwste wint. Bij de allereerste koppeling worden lijsten samengevoegd.
-const KEYS = ['li2g.ignored', 'li2g.autoUrl', 'li2g.labelIgnored', 'li2g.checked', 'li2g.enrichIgnored', 'li2g.gmailScanned', 'li2g.dupIgnored', 'li2g.cleanIgnored'];
+const KEYS = ['li2g.ignored', 'li2g.autoUrl', 'li2g.labelIgnored', 'li2g.checked', 'li2g.enrichIgnored', 'li2g.gmailScanned', 'li2g.dupIgnored', 'li2g.cleanIgnored', 'li2g.photoChecked'];
 const FILE = 'keuzes.json';
 const Sync = { state: 'uit', msg: 'Keuzes staan nu alleen in deze browser.', fileId: null, timer: null, tokenFn: null };
 const stamp = k => +(lsGet('li2g.t.' + k) || 0);

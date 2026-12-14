@@ -20,7 +20,7 @@ App.Data.onChange(d => {
   for (const [rn, e] of state.props) { const p = state.byRes.get(rn); if (!p) { state.props.delete(rn); continue; } e.p = p; e.adds = e.adds.filter(a => !hasValue(p, a.type, a.value)); }
   $('#gStatus').hidden = true; $('#main').hidden = false; renderCheck(); if (state.props.size) renderProps(); if (!$('[data-pane=photo]').hidden) renderPhotos();
 });
-App.KeuzeSync.onPull(() => { ignored = lsJSON('li2g.enrichIgnored', {}); checked = lsJSON('li2g.checked', {}); scanned = lsJSON('li2g.gmailScanned', {}); renderCheck(); if (!$('[data-pane=photo]').hidden) renderWork(); });
+App.KeuzeSync.onPull(() => { ignored = lsJSON('li2g.enrichIgnored', {}); checked = lsJSON('li2g.checked', {}); scanned = lsJSON('li2g.gmailScanned', {}); renderCheck(); if (!$('[data-pane=photo]').hidden) renderPhotos(); });
 $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
   document.querySelectorAll('#tabs .tab').forEach(t => t.classList.toggle('on', t === b));
@@ -241,28 +241,59 @@ $('#checkList').addEventListener('click', async e => {
 
 
 /* ---------- Foto's ----------
-   1. Google-profielfoto's overnemen als eigen contactfoto (zodat ze ook op je iPhone staan)
-   2. Werklijst: contacten zonder foto, met LinkedIn- en Google Foto's-knoppen, plakken/slepen/kiezen, bijsnijden, opslaan */
+   pf   : Google-profielfoto overnemen als eigen contactfoto (zodat hij ook op je iPhone staat)
+   cmp  : eigen foto naast Google-profielfoto; kies welke je houdt
+   li   : eigen foto vergelijken met LinkedIn (handmatig: profiel openen, "Foto is goed" of plakken)
+   work : contacten zonder foto; plakken, slepen of kiezen, bijsnijden, opslaan */
 const { Img } = App;
 const COLORS = ['#ff6b6b', '#f59f00', '#37b24d', '#1c7ed6', '#7048e8', '#e64980', '#0ca678', '#f76707', '#4263eb', '#ae3ec9'];
 const colorOf = p => COLORS[[...gName(p)].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
 const initials = p => (gName(p).replace(/\(.*?\)/g, '').match(/\b\p{L}/gu) || ['?']).slice(0, 2).join('').toUpperCase();
 const PFIELDS = App.Data.FIELDS;
-const ph = { pfOn: new Set(), pfRes: new Map(), busy: false, wq: '', wLi: false, wShown: 20, open: null, done: new Set() };
+let photoChecked = lsJSON('li2g.photoChecked', {});
+const ph = { seg: 'pf', pfOn: new Set(), pfRes: new Map(), cmpRes: new Map(), busy: false, wq: '', wLi: false, cq: '', lq: '', shown: { work: 20, li: 20, cmp: 20 }, open: null, done: new Set() };
 const skipKey = rn => `${rn}|photo|`;
+const profId = url => String(url || '').split('?')[0].replace(/=[^/]*$/, '');            // zelfde foto, ongeacht formaat
+const cmpKey = p => `${p.resourceName}|photocmp|${profId(Img.profile(p)?.url)}`;
+const liOf = p => (p.urls || []).find(u => App.liSlug(u.value))?.value;
+const liHref = v => /^https?:/.test(v) ? v : 'https://' + v;
+const avatar = (p, big) => { const u = App.photoOf(p, big ? 160 : 96); return `<span class="wav${big ? ' big' : ''}" style="background:${colorOf(p)}">${u ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : esc(initials(p))}</span>`; };
+const match = (p, q) => !q || normText(gName(p) + ' ' + (primaryOrg(p)?.name || '')).includes(normText(q));
+App.KeuzeSync.onPull(() => { photoChecked = lsJSON('li2g.photoChecked', {}); if (!$('[data-pane=photo]').hidden) renderPhotos(); });
+
 const profileCands = () => state.people.filter(p => !Img.own(p) && Img.profile(p)).sort((a, b) => gName(a).localeCompare(gName(b), 'nl'));
+const cmpCands = () => state.people.filter(p => Img.own(p) && Img.profile(p) && !ignored[cmpKey(p)]).sort((a, b) => gName(a).localeCompare(gName(b), 'nl'));
+const liCands = () => state.people.filter(p => Img.own(p) && liOf(p))
+  .sort((a, b) => (photoChecked[a.resourceName] || '').localeCompare(photoChecked[b.resourceName] || '') || gName(a).localeCompare(gName(b), 'nl'));
 function workCands() {
-  const q = normText(ph.wq);
-  return state.people.filter(p => !Img.own(p) && !Img.profile(p) && !ignored[skipKey(p.resourceName)] && (gName(p) !== '(zonder naam)'))
-    .filter(p => !ph.wLi || (p.urls || []).some(u => App.liSlug(u.value)))
-    .filter(p => !q || normText(gName(p) + ' ' + (primaryOrg(p)?.name || '')).includes(q))
-    .map(p => ({ p, li: (p.urls || []).find(u => App.liSlug(u.value))?.value, score: ((p.urls || []).some(u => App.liSlug(u.value)) ? 4 : 0) + (p.phoneNumbers?.length ? 1 : 0) + (p.emailAddresses?.length ? 1 : 0) + ((p.memberships || []).length > 1 ? 1 : 0) }))
-    .sort((a, b) => b.score - a.score || gName(a.p).localeCompare(gName(b.p), 'nl'));
+  return state.people.filter(p => !Img.own(p) && !Img.profile(p) && !ignored[skipKey(p.resourceName)] && gName(p) !== '(zonder naam)')
+    .filter(p => !ph.wLi || liOf(p)).filter(p => match(p, ph.wq))
+    .map(p => ({ p, score: (liOf(p) ? 4 : 0) + (p.phoneNumbers?.length ? 1 : 0) + (p.emailAddresses?.length ? 1 : 0) + ((p.memberships || []).length > 1 ? 1 : 0) }))
+    .sort((a, b) => b.score - a.score || gName(a.p).localeCompare(gName(b.p), 'nl')).map(x => x.p);
 }
-function renderPhotos() { renderProfiles(); renderWork(); }
+function renderPhotos() {
+  $('#n-pf').textContent = profileCands().length || ''; $('#n-cmp').textContent = cmpCands().length || '';
+  $('#n-li').textContent = liCands().length || ''; $('#n-work').textContent = workCands().length || '';
+  document.querySelectorAll('#phSeg [data-ps]').forEach(b => b.classList.toggle('on', b.dataset.ps === ph.seg));
+  document.querySelectorAll('[data-ph]').forEach(d => d.hidden = d.dataset.ph !== ph.seg);
+  ({ pf: renderProfiles, cmp: renderCmp, li: renderLi, work: renderWork })[ph.seg]();
+}
+$('#phSeg').addEventListener('click', e => { const b = e.target.closest('[data-ps]'); if (!b) return; ph.seg = b.dataset.ps; ph.open = null; renderPhotos(); });
+
+/* --- foto ophalen bij Google en als eigen contactfoto zetten --- */
+async function setPhotoFromProfile(p) {
+  const img = await Img.fromUrl(App.sizedPhoto(Img.profile(p).url, 720));
+  return savePhoto(p.resourceName, Img.crop(img).b64);
+}
+async function savePhoto(rn, b64) {
+  const r = await api(`${rn}:updateContactPhoto`, { method: 'PATCH', body: { photoBytes: b64, personFields: PFIELDS } });
+  if (r.person) await App.Data.put(r.person);
+  return r.person;
+}
+
+/* --- 1. profielfoto overnemen --- */
 function renderProfiles() {
   const list = profileCands();
-  // wat net is overgenomen blijft even met een vinkje staan
   const shown = [...list, ...[...ph.pfRes.keys()].map(rn => state.byRes.get(rn)).filter(p => p && !list.includes(p))];
   $('#pfList').innerHTML = shown.length ? shown.map(p => {
     const r = ph.pfRes.get(p.resourceName);
@@ -276,104 +307,151 @@ function renderProfiles() {
 $('#pfList').addEventListener('change', e => { const c = e.target.closest('[data-pf]'); if (!c) return; c.checked ? ph.pfOn.add(c.dataset.pf) : ph.pfOn.delete(c.dataset.pf); renderProfiles(); });
 $('#pfAll').addEventListener('click', () => { profileCands().forEach(p => ph.pfOn.add(p.resourceName)); renderProfiles(); });
 $('#pfNone').addEventListener('click', () => { ph.pfOn.clear(); renderProfiles(); });
+const BLOCKED = 'Google staat helaas niet toe dat de app profielfoto\'s ophaalt, dus overnemen kan niet. Gebruik "Zonder foto" (foto kopiëren en plakken).';
 $('#pfApply').addEventListener('click', async () => {
   const todo = profileCands().filter(p => ph.pfOn.has(p.resourceName)); if (!todo.length) return;
   if (!confirm(`De Google-profielfoto van ${todo.length} contact(en) wordt als eigen contactfoto in Google Contacts gezet. Doorgaan?`)) return;
-  ph.busy = true; App.Run.start(); const msg = $('#pfMsg'); let ok = 0, fail = 0;
+  ph.busy = true; App.Run.start(); const msg = $('#pfMsg'); let ok = 0, fail = 0, stop = '';
   try {
     for (const [i, p] of todo.entries()) {
       msg.className = 'status'; msg.textContent = `Bezig: ${i + 1} van ${todo.length}…`; renderProfiles();
-      try {
-        const img = await Img.fromUrl(App.sizedPhoto(Img.profile(p).url, 720));
-        const { b64 } = Img.crop(img);
-        const r = await api(`${p.resourceName}:updateContactPhoto`, { method: 'PATCH', body: { photoBytes: b64, personFields: PFIELDS } });
-        if (r.person) await App.Data.put(r.person);
-        ph.pfRes.set(p.resourceName, { ok: true, msg: '✓ overgenomen' }); ph.pfOn.delete(p.resourceName); ok++;
-      } catch (err) {
+      const key = cmpKey(p);
+      try { await setPhotoFromProfile(p); ignored[key] = today(); ph.pfRes.set(p.resourceName, { ok: true, msg: '✓ overgenomen' }); ph.pfOn.delete(p.resourceName); ok++; }
+      catch (err) {
         fail++;
-        if (err.blocked) { msg.className = 'status err'; msg.textContent = 'Google staat helaas niet toe dat de app profielfoto\'s ophaalt, dus overnemen kan niet. Gebruik de werklijst hieronder (foto kopiëren en plakken).'; break; }
+        if (err.blocked) { stop = BLOCKED; break; }
         ph.pfRes.set(p.resourceName, { ok: false, msg: err.message });
-        if (App.isNetErr(err)) { msg.className = 'status err'; msg.textContent = 'Gestopt: geen verbinding.'; break; }
+        if (App.isNetErr(err)) { stop = 'Gestopt: geen verbinding.'; break; }
       }
       if (i < todo.length - 1) await sleep(1100);
     }
   } finally {
+    // eigen foto = profielfoto: niet later voorstellen als "nieuwere Google-foto"
+    save('li2g.enrichIgnored', ignored);
     ph.busy = false; App.Run.stop();
-    if (!/helaas|Gestopt/.test(msg.textContent)) { msg.className = 'status ' + (fail ? 'err' : 'ok'); msg.textContent = `${ok} overgenomen${fail ? `, ${fail} mislukt` : ''}.`; }
-    renderProfiles(); renderWork();
+    msg.className = 'status ' + (stop || fail ? 'err' : 'ok'); msg.textContent = stop || `${ok} overgenomen${fail ? `, ${fail} mislukt` : ''}.`;
+    renderPhotos();
   }
 });
 
-/* --- werklijst --- */
+/* --- 2. eigen foto of nieuwere Google-profielfoto --- */
+function renderCmp() {
+  const all = cmpCands().filter(p => match(p, ph.cq)), done = [...ph.cmpRes.keys()].map(rn => state.byRes.get(rn)).filter(p => p && !all.includes(p));
+  const list = [...done, ...all.slice(0, ph.shown.cmp)];
+  $('#cmpList').innerHTML = list.length ? list.map(p => {
+    const r = ph.cmpRes.get(p.resourceName), own = Img.own(p), prof = Img.profile(p);
+    return `<div class="cmp ${r ? (r.ok ? 'ok' : 'err') : ''}" data-rn="${esc(p.resourceName)}"><span class="nm">${esc(gName(p))}</span>
+      <div class="two"><div><img src="${esc(App.sizedPhoto(own.url, 300))}" alt="" loading="lazy" referrerpolicy="no-referrer">jouw foto</div>
+        <div>${prof ? `<img src="${esc(App.sizedPhoto(prof.url, 300))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}Google-profiel</div></div>
+      ${r ? `<span class="r">${esc(r.msg)}</span>` : `<div class="btns"><button class="ghost" data-c="keep">Mijn foto houden</button><button data-c="use">Google-foto gebruiken</button></div>`}</div>`;
+  }).join('') + (all.length > ph.shown.cmp ? `<div><button class="ghost" data-c="more">Meer tonen (${all.length - ph.shown.cmp})</button></div>` : '')
+    : '<p class="status">Geen contacten om te vergelijken. 🎉</p>';
+}
+$('#cmpq').addEventListener('input', e => { ph.cq = e.target.value; ph.shown.cmp = 20; renderCmp(); });
+$('#cmpList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  if (b.dataset.c === 'more') { ph.shown.cmp += 20; return renderCmp(); }
+  const p = state.byRes.get(b.closest('[data-rn]').dataset.rn); if (!p) return;
+  const key = cmpKey(p);
+  if (b.dataset.c === 'keep') { ignored[key] = today(); save('li2g.enrichIgnored', ignored); ph.cmpRes.set(p.resourceName, { ok: true, msg: '✓ je eigen foto blijft' }); return renderPhotos(); }
+  b.disabled = true; b.textContent = 'Bezig…'; App.Run.start();
+  try { await setPhotoFromProfile(p); ignored[key] = today(); save('li2g.enrichIgnored', ignored); ph.cmpRes.set(p.resourceName, { ok: true, msg: '✓ Google-foto is nu je contactfoto' }); $('#cmpMsg').textContent = ''; }
+  catch (err) { if (err.blocked) { $('#cmpMsg').className = 'status err'; $('#cmpMsg').textContent = BLOCKED.replace('overnemen kan niet. Gebruik "Zonder foto" (foto kopiëren en plakken).', 'de Google-foto gebruiken kan niet. Je kunt hem wel kopiëren en plakken via Wijzig op de contactkaart.'); } else ph.cmpRes.set(p.resourceName, { ok: false, msg: err.message }); }
+  finally { App.Run.stop(); renderPhotos(); }
+});
+
+/* --- 3. vergelijken met LinkedIn, 4. zonder foto: zelfde plak/bijsnij-editor --- */
+function editorHtml(ed) {
+  return `<div class="weditor">
+    <div class="drop ${ed.url ? 'has' : ''}" id="wDrop" contenteditable="true" tabindex="0" aria-label="Plak of sleep hier een foto">${ed.url ? `<img src="${esc(ed.url)}" alt="">` : 'Plak hier een foto (Ctrl+V)<br>of sleep hem hierheen'}</div>
+    <div class="wside">
+      <div class="wbtns"><label class="filebtn">Kies foto<input type="file" accept="image/*" id="wFile" hidden></label><button class="ghost" data-w="paste">Plakken</button></div>
+      ${ed.img ? `<label>Zoom<input type="range" id="wZ" min="1" max="3" step="0.01" value="${ed.z}"></label>
+        <label>Links/rechts<input type="range" id="wX" min="0" max="1" step="0.01" value="${ed.x}"></label>
+        <label>Boven/onder<input type="range" id="wY" min="0" max="1" step="0.01" value="${ed.y}"></label>` : ''}
+      <div class="wbtns"><button data-w="save" ${ed.b64 && !ed.saving ? '' : 'disabled'}>${ed.saving ? 'Opslaan…' : 'Opslaan in Google'}</button><button class="ghost" data-w="cancel">Annuleren</button></div>
+      <span class="status ${ed.err ? 'err' : ''}" id="wMsg">${esc(ed.err || '')}</span>
+    </div></div>`;
+}
+const more = (n, k) => n > ph.shown[k] ? `<div class="row" style="margin-top:8px"><button class="ghost" data-w="more" data-k="${k}">Meer tonen (${n - ph.shown[k]})</button></div>` : '';
+function renderLi() {
+  const all = liCands().filter(p => match(p, ph.lq)), list = all.slice(0, ph.shown.li);
+  const checkedN = Object.keys(photoChecked).filter(rn => state.byRes.has(rn)).length;
+  $('#liMsg').textContent = `${all.length} met foto en LinkedIn${checkedN ? ` · ${checkedN} vergeleken` : ''}`;
+  $('#liList').innerHTML = list.map(p => {
+    const rn = p.resourceName, open = ph.open?.rn === rn, d = photoChecked[rn];
+    return `<div class="wrow" data-rn="${esc(rn)}">${avatar(p, true)}
+      <span class="wname">${esc(gName(p))}<small>${esc([primaryOrg(p)?.title, primaryOrg(p)?.name].filter(Boolean).join(' @ '))}${d ? ` · vergeleken op ${esc(new Date(d).toLocaleDateString('nl-NL'))}` : ' · nog niet vergeleken'}</small></span>
+      <span class="wbtns"><a class="chipbtn" href="${esc(liHref(liOf(p)))}" target="_blank" rel="noopener">LinkedIn ↗</a>
+        ${open ? '' : `<button class="mini" data-w="ok">Foto is goed</button><button class="ghost mini" data-w="open">Andere foto</button>`}</span>
+      ${open ? editorHtml(ph.open) : ''}</div>`;
+  }).join('') + more(all.length, 'li') || '<p class="status">Geen contacten met een foto én een LinkedIn-link.</p>';
+  focusDrop();
+}
 function renderWork() {
-  const all = workCands(), list = all.slice(0, ph.wShown);
+  const all = workCands(), list = all.slice(0, ph.shown.work);
   $('#wStatus').textContent = `${all.length} zonder foto${ph.done.size ? ` · ${ph.done.size} toegevoegd 👍` : ''}`;
-  $('#wList').innerHTML = list.map(({ p, li }) => {
-    const rn = p.resourceName, open = ph.open?.rn === rn, ed = open ? ph.open : null;
-    return `<div class="wrow" data-rn="${esc(rn)}">
-      <span class="wav" style="background:${colorOf(p)}">${esc(initials(p))}</span>
+  $('#wList').innerHTML = list.map(p => {
+    const rn = p.resourceName, open = ph.open?.rn === rn, li = liOf(p);
+    return `<div class="wrow" data-rn="${esc(rn)}">${avatar(p)}
       <span class="wname">${esc(gName(p))}<small>${esc([primaryOrg(p)?.title, primaryOrg(p)?.name].filter(Boolean).join(' @ '))}</small></span>
-      <span class="wbtns">${li ? `<a class="chipbtn" href="${esc(/^https?:/.test(li) ? li : 'https://' + li)}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ''}
+      <span class="wbtns">${li ? `<a class="chipbtn" href="${esc(liHref(li))}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ''}
         <a class="chipbtn" href="https://photos.google.com/search/${encodeURIComponent(gName(p))}" target="_blank" rel="noopener">Google Foto's ↗</a>
         ${open ? '' : `<button class="mini" data-w="open">Foto toevoegen</button><button class="ghost mini" data-w="skip">Overslaan</button>`}</span>
-      ${open ? `<div class="weditor">
-        <div class="drop ${ed.url ? 'has' : ''}" id="wDrop" contenteditable="true" tabindex="0" aria-label="Plak of sleep hier een foto">${ed.url ? `<img src="${esc(ed.url)}" alt="">` : 'Plak hier een foto (Ctrl+V)<br>of sleep hem hierheen'}</div>
-        <div class="wside">
-          <div class="wbtns"><label class="filebtn">Kies foto<input type="file" accept="image/*" id="wFile" hidden></label><button class="ghost" data-w="paste">Plakken</button></div>
-          ${ed.img ? `<label>Zoom<input type="range" id="wZ" min="1" max="3" step="0.01" value="${ed.z}"></label>
-            <label>Links/rechts<input type="range" id="wX" min="0" max="1" step="0.01" value="${ed.x}"></label>
-            <label>Boven/onder<input type="range" id="wY" min="0" max="1" step="0.01" value="${ed.y}"></label>` : ''}
-          <div class="wbtns"><button data-w="save" ${ed.b64 && !ed.saving ? '' : 'disabled'}>${ed.saving ? 'Opslaan…' : 'Opslaan in Google'}</button><button class="ghost" data-w="cancel">Annuleren</button></div>
-          <span class="status ${ed.err ? 'err' : ''}" id="wMsg">${esc(ed.err || '')}</span>
-        </div></div>` : ''}
-    </div>`;
-  }).join('') + (all.length > list.length ? `<div class="row" style="margin-top:8px"><button class="ghost" data-w="more">Meer tonen (${all.length - list.length})</button></div>` : '')
-    || '<p class="status">Iedereen heeft een foto. 🎉</p>';
-  if (ph.open && !ph.open.url) setTimeout(() => document.getElementById('wDrop')?.focus({ preventScroll: true }), 30);
+      ${open ? editorHtml(ph.open) : ''}</div>`;
+  }).join('') + more(all.length, 'work') || '<p class="status">Iedereen heeft een foto. 🎉</p>';
+  focusDrop();
 }
+const focusDrop = () => { if (ph.open && !ph.open.url) setTimeout(() => document.getElementById('wDrop')?.focus({ preventScroll: true }), 30); };
+const rerender = () => ph.seg === 'li' ? renderLi() : renderWork();
 const setImg = async blob => {
   const ed = ph.open; if (!ed) return;
   try { ed.img = await Img.fromBlob(blob); ed.z = 1; ed.x = .5; ed.y = .5; Object.assign(ed, Img.crop(ed.img)); ed.err = ''; }
   catch (e) { ed.err = e.message; }
-  renderWork();
+  rerender();
 };
-$('#wq').addEventListener('input', e => { ph.wq = e.target.value; ph.wShown = 20; renderWork(); });
-$('#wLi').addEventListener('change', e => { ph.wLi = e.target.checked; ph.wShown = 20; renderWork(); });
-$('#wList').addEventListener('click', async e => {
+$('#wq').addEventListener('input', e => { ph.wq = e.target.value; ph.shown.work = 20; renderWork(); });
+$('#wLi').addEventListener('change', e => { ph.wLi = e.target.checked; ph.shown.work = 20; renderWork(); });
+$('#liq').addEventListener('input', e => { ph.lq = e.target.value; ph.shown.li = 20; renderLi(); });
+const pane = $('[data-pane=photo]');
+pane.addEventListener('click', async e => {
   const b = e.target.closest('[data-w]'); if (!b) return;
   const rn = b.closest('[data-rn]')?.dataset.rn, w = b.dataset.w;
-  if (w === 'more') { ph.wShown += 20; return renderWork(); }
-  if (w === 'open') { ph.open = { rn }; return renderWork(); }
-  if (w === 'cancel') { ph.open = null; return renderWork(); }
-  if (w === 'skip') { ignored[skipKey(rn)] = today(); save('li2g.enrichIgnored', ignored); return renderWork(); }
-  if (w === 'paste') { try { await setImg(await Img.fromClipboard()); } catch (err) { ph.open.err = err.message; renderWork(); } return; }
+  if (w === 'more') { ph.shown[b.dataset.k] += 20; return rerender(); }
+  if (w === 'open') { ph.open = { rn }; return rerender(); }
+  if (w === 'cancel') { ph.open = null; return rerender(); }
+  if (w === 'skip') { ignored[skipKey(rn)] = today(); save('li2g.enrichIgnored', ignored); return renderPhotos(); }
+  if (w === 'ok') { photoChecked[rn] = today(); save('li2g.photoChecked', photoChecked); return renderPhotos(); }
+  if (w === 'paste') { try { await setImg(await Img.fromClipboard()); } catch (err) { ph.open.err = err.message; rerender(); } return; }
   if (w === 'save') {
-    const ed = ph.open; if (!ed?.b64) return; ed.saving = true; renderWork();
+    const ed = ph.open; if (!ed?.b64) return; ed.saving = true; rerender();
     try {
-      const r = await api(`${rn}:updateContactPhoto`, { method: 'PATCH', body: { photoBytes: ed.b64, personFields: PFIELDS } });
-      if (r.person) await App.Data.put(r.person);
-      ph.done.add(rn); ph.open = null;
+      const p = await savePhoto(rn, ed.b64);
+      if (ph.seg === 'li') { photoChecked[rn] = today(); save('li2g.photoChecked', photoChecked); }
+      else ph.done.add(rn);
+      // een nieuwe eigen foto: de huidige Google-profielfoto niet meer als "nieuwer" voorstellen
+      if (p && Img.profile(p)) { ignored[cmpKey(p)] = today(); save('li2g.enrichIgnored', ignored); }
+      ph.open = null;
     } catch (err) { ed.saving = false; ed.err = err.message; }
-    renderWork();
+    renderPhotos();
   }
 });
-$('#wList').addEventListener('change', e => { if (e.target.id === 'wFile' && e.target.files?.[0]) setImg(e.target.files[0]); });
-$('#wList').addEventListener('input', e => {
+pane.addEventListener('change', e => { if (e.target.id === 'wFile' && e.target.files?.[0]) setImg(e.target.files[0]); });
+pane.addEventListener('input', e => {
   const k = { wZ: 'z', wX: 'x', wY: 'y' }[e.target.id], ed = ph.open; if (!k || !ed?.img) return;
   ed[k] = +e.target.value; Object.assign(ed, Img.crop(ed.img, ed.z, ed.x, ed.y));
   const im = document.querySelector('#wDrop img'); if (im) im.src = ed.url;
 });
 // plakken (Ctrl+V of "Plak" op de iPhone) en slepen; in het plakvak kun je verder niet typen
 document.addEventListener('paste', e => {
-  if (!ph.open || $('[data-pane=photo]').hidden) return;
-  if (e.target.closest?.('input, textarea') && e.target.id !== 'wDrop') return;
+  if (!ph.open || pane.hidden) return;
+  if (e.target.closest?.('input, textarea')) return;
   const f = Img.fromTransfer(e.clipboardData); e.preventDefault();
-  if (f) setImg(f); else { ph.open.err = 'Er staat geen afbeelding op het klembord. Kopieer eerst een foto (rechtermuisknop → Afbeelding kopiëren).'; renderWork(); }
+  if (f) setImg(f); else { ph.open.err = 'Er staat geen afbeelding op het klembord. Kopieer eerst een foto (rechtermuisknop → Afbeelding kopiëren).'; rerender(); }
 });
-$('#wList').addEventListener('keydown', e => { if (e.target.id === 'wDrop' && !(e.ctrlKey || e.metaKey) && !['Tab', 'Escape'].includes(e.key)) e.preventDefault(); });
-$('#wList').addEventListener('beforeinput', e => { if (e.target.id === 'wDrop' && e.inputType !== 'insertFromPaste') e.preventDefault(); });
-$('#wList').addEventListener('dragover', e => { const d = e.target.closest('#wDrop'); if (d) { e.preventDefault(); d.classList.add('over'); } });
-$('#wList').addEventListener('dragleave', e => { e.target.closest('#wDrop')?.classList.remove('over'); });
-$('#wList').addEventListener('drop', e => { const d = e.target.closest('#wDrop'); if (!d) return; e.preventDefault(); const f = Img.fromTransfer(e.dataTransfer); if (f) setImg(f); else { ph.open.err = 'Sleep een afbeelding, geen link. Of kopieer de foto en plak hem.'; renderWork(); } });
-
+pane.addEventListener('keydown', e => { if (e.target.id === 'wDrop' && !(e.ctrlKey || e.metaKey) && !['Tab', 'Escape'].includes(e.key)) e.preventDefault(); });
+pane.addEventListener('beforeinput', e => { if (e.target.id === 'wDrop' && e.inputType !== 'insertFromPaste') e.preventDefault(); });
+pane.addEventListener('dragover', e => { const d = e.target.closest('#wDrop'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+pane.addEventListener('dragleave', e => { e.target.closest('#wDrop')?.classList.remove('over'); });
+pane.addEventListener('drop', e => { const d = e.target.closest('#wDrop'); if (!d) return; e.preventDefault(); const f = Img.fromTransfer(e.dataTransfer); if (f) setImg(f); else { ph.open.err = 'Sleep een afbeelding, geen link. Of kopieer de foto en plak hem.'; rerender(); } });
 }

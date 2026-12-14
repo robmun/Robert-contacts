@@ -117,7 +117,7 @@ function hiddenItems() {
     out.push({ key: 'li2g.cleanIgnored', k, d, src: 'Opschonen · ' + ({ tel: 'Telefoonnummers', adr: 'Adressen', naam: 'Namen' }[type] || 'Onvolledig'),
       what: type === 'leeg' ? `Laten staan: ${pname(rn)}` : `${pname(rn)}: ${{ tel: 'telefoonnummer', adr: 'adres', naam: 'naam' }[type]} “${val}” niet aanpassen` });
   }
-  for (const [k, d] of Object.entries(en)) { const [rn, type, ...v] = k.split('|'); out.push({ key: 'li2g.enrichIgnored', k, d, src: type === 'photo' ? "Aanvullen · Foto's" : 'Aanvullen', what: type === 'photo' ? `${pname(rn)}: overgeslagen in de foto-werklijst` : `${pname(rn)}: ${type === 'email' ? 'e-mailadres' : 'telefoonnummer'} ${v.join('|')} niet toevoegen` }); }
+  for (const [k, d] of Object.entries(en)) { const [rn, type, ...v] = k.split('|'); out.push({ key: 'li2g.enrichIgnored', k, d, src: /^photo/.test(type) ? "Aanvullen · Foto's" : 'Aanvullen', what: type === 'photo' ? `${pname(rn)}: overgeslagen in de foto-werklijst` : type === 'photocmp' ? `${pname(rn)}: Google-profielfoto al vergeleken (niet opnieuw voorstellen)` : `${pname(rn)}: ${type === 'email' ? 'e-mailadres' : 'telefoonnummer'} ${v.join('|')} niet toevoegen` }); }
   return out.sort((a, b) => String(b.d).localeCompare(String(a.d)));
 }
 function renderHidden() {

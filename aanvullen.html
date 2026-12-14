@@ -19,6 +19,20 @@
 .form input{flex:1 1 220px}
 .big{font-size:15px}
 /* Foto's */
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
+.seg button{background:var(--acc2);color:var(--acc);border:0;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;min-height:0}
+.seg button.on{background:var(--acc);color:#fff}
+.seg .c{opacity:.75;font-weight:500;margin-left:2px}
+.cmpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.cmp{border-radius:16px;background:var(--group,rgba(127,127,127,.08));padding:12px;display:flex;flex-direction:column;gap:10px}
+.cmp .nm{font-weight:600}
+.cmp .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;font-size:12px;color:var(--mut)}
+.cmp .two img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#ccc;display:block;margin-bottom:4px}
+.cmp .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp .btns button{font-size:13px;padding:8px 6px}
+.cmp .r{font-size:13px} .cmp.ok .r{color:var(--ok,#1f9d55)} .cmp.err .r{color:var(--danger,#d33)}
+.wav.big{width:64px;height:64px}
+
 .ph-h{margin:6px 0 4px;font-size:17px}
 .pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:10px}
 .pf{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:14px;background:var(--group,rgba(127,127,127,.08));cursor:pointer;text-align:center;font-size:13px;position:relative}
@@ -45,7 +59,7 @@
 <header>
   <nav class="appnav"></nav>
   <h1>Aanvullen <span class="ver"></span></h1>
-  <p>Vind extra e-mailadressen en telefoonnummers in je eigen Google-gegevens, en houd werkgevers actueel nu LinkedIn die niet meer levert. Alles wordt eerst voorgelegd; er verandert niets zonder jouw vinkje of klik.</p>
+  <p>Vind extra e-mailadressen, telefoonnummers en foto's in je eigen Google-gegevens, en houd werkgevers actueel nu LinkedIn die niet meer levert. Alles wordt eerst voorgelegd; er verandert niets zonder jouw vinkje of klik.</p>
 </header>
 <main>
   <p class="status" id="gStatus">Even geduld… Ben je nog niet ingelogd, tik dan bovenaan op de inlogknop.</p>
@@ -80,18 +94,39 @@
     </div>
 
     <div data-pane="photo" hidden>
-      <h3 class="ph-h">Google-profielfoto's overnemen</h3>
-      <p class="hint">Deze contacten hebben geen eigen foto, maar wel een profielfoto van hun eigen Google-account. De app toont die, maar je iPhone vaak niet. Vink aan welke je als <b>eigen contactfoto</b> wilt vastzetten; dan staan ze ook op je iPhone. Verandert iemand later zijn profielfoto, dan blijft jouw contactfoto zoals hij is. Terugdraaien kan per contact met Wijzig → Foto verwijderen.</p>
-      <div class="row"><button class="ghost" id="pfAll">Alles aanvinken</button><button class="ghost" id="pfNone">Niets aanvinken</button><button id="pfApply" disabled>Overnemen</button><span id="pfMsg" class="status"></span></div>
-      <div id="pfList" class="pfgrid"></div>
+      <div class="seg" id="phSeg">
+        <button class="on" data-ps="pf">Profielfoto overnemen <span class="c" id="n-pf"></span></button>
+        <button data-ps="cmp">Nieuwere Google-foto? <span class="c" id="n-cmp"></span></button>
+        <button data-ps="li">Vergelijk met LinkedIn <span class="c" id="n-li"></span></button>
+        <button data-ps="work">Zonder foto <span class="c" id="n-work"></span></button>
+      </div>
 
-      <h3 class="ph-h" style="margin-top:26px">Foto-werklijst</h3>
-      <p class="hint">Contacten zonder foto, met wie een LinkedIn-link heeft bovenaan. Open het LinkedIn-profiel of zoek in Google Foto's, en voeg een foto toe:
-        <b>computer</b>: rechtermuisknop op de foto → <i>Afbeelding kopiëren</i>, dan hier <b>Ctrl+V</b> (of sleep de foto in het vak);
-        <b>iPhone</b>: bewaar de foto eerst in je fotobibliotheek en kies hem met <b>Kies foto</b>, of houd je vinger in het plakvak en kies <i>Plak</i>.
-        Daarna bijsnijden en <b>Opslaan</b>. Met <b>Overslaan</b> verdwijnt iemand uit de lijst (terug te halen in het Logboek).</p>
-      <div class="row" style="margin-bottom:8px"><input type="search" id="wq" placeholder="Zoek op naam of bedrijf" style="flex:1;min-width:200px"><label class="status" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wLi"> alleen met LinkedIn</label><span id="wStatus" class="status"></span></div>
-      <div id="wList"></div>
+      <div data-ph="pf">
+        <p class="hint">Deze contacten hebben geen eigen foto, maar wel een profielfoto van hun eigen Google-account. De app toont die, maar je iPhone vaak niet. Vink aan welke je als <b>eigen contactfoto</b> wilt vastzetten; dan staan ze ook op je iPhone. Verandert iemand later zijn profielfoto, dan blijft jouw contactfoto zoals hij is (dan zie je het bij <b>Nieuwere Google-foto?</b>).</p>
+        <div class="row"><button class="ghost" id="pfAll">Alles aanvinken</button><button class="ghost" id="pfNone">Niets aanvinken</button><button id="pfApply" disabled>Overnemen</button><span id="pfMsg" class="status"></span></div>
+        <div id="pfList" class="pfgrid"></div>
+      </div>
+
+      <div data-ph="cmp" hidden>
+        <p class="hint">Deze contacten hebben een eigen foto én een profielfoto van hun eigen Google-account. Links jouw foto, rechts hun Google-profielfoto. Kies welke je wilt houden. Kies je <b>Mijn foto houden</b>, dan zie je dit contact pas weer als die persoon een andere profielfoto neemt.</p>
+        <div class="row" style="margin-bottom:8px"><input type="search" id="cmpq" placeholder="Zoek op naam" style="flex:1;min-width:200px"><span id="cmpMsg" class="status"></span></div>
+        <div id="cmpList" class="cmpgrid"></div>
+      </div>
+
+      <div data-ph="li" hidden>
+        <p class="hint">Je contacten met een foto én een LinkedIn-link, die het langst niet zijn vergeleken bovenaan. De app kan LinkedIn-foto's niet zelf ophalen (LinkedIn heeft daar geen koppeling voor), dus: open het profiel met <b>LinkedIn ↗</b> en vergelijk. Klopt de foto nog, klik dan <b>Foto is goed</b>. Is die op LinkedIn beter, klik dan <b>Andere foto</b> en plak hem (computer: rechtermuisknop op de foto → <i>Afbeelding kopiëren</i> → <b>Ctrl+V</b>).</p>
+        <div class="row" style="margin-bottom:8px"><input type="search" id="liq" placeholder="Zoek op naam of bedrijf" style="flex:1;min-width:200px"><span id="liMsg" class="status"></span></div>
+        <div id="liList"></div>
+      </div>
+
+      <div data-ph="work" hidden>
+        <p class="hint">Contacten zonder foto, met wie een LinkedIn-link heeft bovenaan. Open het LinkedIn-profiel of zoek in Google Foto's, en voeg een foto toe:
+          <b>computer</b>: rechtermuisknop op de foto → <i>Afbeelding kopiëren</i>, dan hier <b>Ctrl+V</b> (of sleep de foto in het vak);
+          <b>iPhone</b>: bewaar de foto eerst in je fotobibliotheek en kies hem met <b>Kies foto</b>, of houd je vinger in het plakvak en kies <i>Plak</i>.
+          Daarna bijsnijden en <b>Opslaan</b>. Met <b>Overslaan</b> verdwijnt iemand uit de lijst (terug te halen in het Logboek).</p>
+        <div class="row" style="margin-bottom:8px"><input type="search" id="wq" placeholder="Zoek op naam of bedrijf" style="flex:1;min-width:200px"><label class="status" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wLi"> alleen met LinkedIn</label><span id="wStatus" class="status"></span></div>
+        <div id="wList"></div>
+      </div>
     </div>
   </section>
 
