@@ -261,6 +261,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 details.route{display:inline-block;position:relative}
 details.route summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:5px 12px;color:var(--acc);background:var(--acc2);font-size:14px;font-weight:600}
 details.route summary::-webkit-details-marker{display:none}
+a.route-link{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:5px 12px;color:var(--acc);background:var(--acc2);font-size:14px;font-weight:600;text-decoration:none}
 details.route .routemenu{position:absolute;z-index:30;left:0;top:calc(100% + 6px);background:var(--glass-strong);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
   border:1px solid var(--glass-edge2);border-radius:16px;box-shadow:var(--shadow);padding:5px;display:grid;min-width:180px}
 details.route .routemenu a{padding:10px 12px;border-radius:11px;color:var(--fg);text-decoration:none;font-size:16px}

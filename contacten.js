@@ -209,7 +209,7 @@ function renderDetail() {
   const o = primaryOrg(p), u = photoUrl(p, 480), id = esc(p.resourceName.split('/')[1]);
   const tel = p.phoneNumbers?.[0], mob = (p.phoneNumbers || []).find(x => x.type === 'mobile') || tel, mail = p.emailAddresses?.[0]?.value, adr = p.addresses?.[0];
   const wa = mob ? (mob.canonicalForm || mob.value).replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=6)/, '31') : '';
-  const act = (cls, href, icon, label, ok, ext) => `<a class="act ${cls} ${ok ? '' : 'off'}" ${ok ? `href="${href}"` : ''}${ext ? ' target="_blank" rel="noopener"' : ''}><span class="c">${I[icon]}</span>${label}</a>`;
+  const act = (cls, href, icon, label, ok, ext, extra = '') => `<a class="act ${cls} ${ok ? '' : 'off'}" ${ok ? `href="${href}"` : ''}${ext ? ' target="_blank" rel="noopener"' : ''}${extra}><span class="c">${I[icon]}</span>${label}</a>`;
   // elk veld kan tijdelijk verborgen worden (voor een schermafbeelding); de × staat alleen in die stand in beeld
   // o.ic = icoon, o.acts = snelknoppen rechts, o.pill = extra info (leeftijd, afstand)
   const f = (label, v, key, o = {}) => { if (!v || state.hidden.has(key)) return '';
@@ -230,7 +230,7 @@ function renderDetail() {
     <div class="hero">${u && !photoHidden ? `<div class="bgimg" style="background-image:url('${esc(u)}')"></div>` : `<div class="bgimg" style="background:radial-gradient(circle at 50% 40%,${colorOf(p)},transparent 70%)"></div>`}
       ${photoHidden ? '' : `<div class="bigwrap">${avatar(p, 'bigav')}${state.shot ? '<button class="hide" data-hide="photo" aria-label="Foto verbergen">×</button>' : ''}</div>`}
       <h2>${esc(gName(p))}</h2>${o && !state.hidden.has('org') ? `<div class="org">${esc([o.title, o.name].filter(Boolean).join(' · '))}${state.shot ? ' <button class="hide" data-hide="org" aria-label="Verbergen">×</button>' : ''}</div>` : ''}
-      ${state.shot || clean ? '' : `<div class="acts">${act('', mob ? 'sms:' + esc(mob.canonicalForm || mob.value) : '', 'msg', 'bericht', !!mob)}${act('', tel ? 'tel:' + esc(tel.canonicalForm || tel.value) : '', 'tel', 'bel', !!tel)}${act('wa', 'https://wa.me/' + esc(wa), 'wa', 'WhatsApp', !!wa, true)}${act('', mail ? 'mailto:' + esc(mail) : '', 'mail', 'mail', !!mail)}${act('', adr ? 'https://maps.apple.com/?daddr=' + encodeURIComponent(addrText(adr)) : '', 'route', 'route', !!adr, true)}</div>`}
+      ${state.shot || clean ? '' : `<div class="acts">${act('', mob ? 'sms:' + esc(mob.canonicalForm || mob.value) : '', 'msg', 'bericht', !!mob)}${act('', tel ? 'tel:' + esc(tel.canonicalForm || tel.value) : '', 'tel', 'bel', !!tel)}${act('wa', 'https://wa.me/' + esc(wa), 'wa', 'WhatsApp', !!wa, true)}${act('', mail ? 'mailto:' + esc(mail) : '', 'mail', 'mail', !!mail)}${(App.isIOS() ? act('', '#', 'route', 'route', !!adr, false, adr ? ` data-route="${esc(addrText(adr))}"` : '') : act('', adr ? esc(App.routeUrl(addrText(adr))) : '', 'route', 'route', !!adr, true))}</div>`}
       ${clean ? '' : `<div class="shotbar">${state.shot ? `<span class="status" style="width:100%">Tik op <b>×</b> bij wat niet op de schermafbeelding moet.</span><button class="mini" id="shotOff">Klaar${state.hidden.size ? ` (${state.hidden.size} verborgen)` : ''}</button>${state.hidden.size ? '<button class="ghost mini" id="unhide">Alles weer tonen</button>' : ''}`
         : `<a class="chipbtn" href="https://contacts.google.com/person/${id}" target="_blank" rel="noopener">Google Contacts ↗</a><a class="chipbtn" href="https://photos.google.com/search/${fotoQ}" target="_blank" rel="noopener">Google Foto's ↗</a><button class="chipbtn" id="shotOn" style="border:0;min-height:0">✂︎ Schermafbeelding</button>${state.hidden.size ? `<button class="chipbtn" id="unhide" style="border:0;min-height:0">Alles weer tonen (${state.hidden.size})</button>` : ''}`}</div>`}
     </div>
@@ -253,6 +253,7 @@ function renderDetail() {
   if (!state.shot && !clean) fillDistances(p);
 }
 $('#detail').addEventListener('click', e => {
+  const rt = e.target.closest('[data-route]'); if (rt) { e.preventDefault(); App.routeSheet(rt.dataset.route); return; }
   const cp = e.target.closest('[data-copy]');
   if (cp && !state.clean) { const done = () => { cp.classList.add('done'); cp.innerHTML = IC.check; cp.setAttribute('aria-label', 'Gekopieerd'); setTimeout(() => { cp.classList.remove('done'); cp.innerHTML = IC.copy; cp.setAttribute('aria-label', 'Kopiëren'); }, 1500); };
     (navigator.clipboard?.writeText(cp.dataset.copy) || Promise.reject()).then(done, () => { prompt('Kopieer dit adres:', cp.dataset.copy); }); return; }

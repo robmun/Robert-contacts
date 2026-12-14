@@ -611,13 +611,27 @@ function addrText(a) {
   return parts.length ? parts.join(', ') : (a.formattedValue || '').replace(/\n/g, ', ');
 }
 // Knop "Route" met keuze uit Google Maps, Waze en Apple Kaarten
-function routeMenu(addr) {
+// Route: op iPhone/iPad kies je Waze, Google Maps of Apple Kaarten (in die volgorde); op Windows/Mac/Android
+// gaat het direct naar de route in Google Maps. De links openen de app als die op je toestel staat, anders de website.
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function routeLinks(addr) {
   const q = encodeURIComponent(addr);
-  return `<details class="route"><summary>🧭 Route</summary><div class="routemenu">
-    <a href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">Google Maps</a>
-    <a href="https://waze.com/ul?q=${q}&navigate=yes" target="_blank" rel="noopener">Waze</a>
-    <a href="https://maps.apple.com/?daddr=${q}" target="_blank" rel="noopener">Apple Kaarten</a></div></details>`;
+  return [['Waze', `https://waze.com/ul?q=${q}&navigate=yes`, '🚙'],
+    ['Google Maps', `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving`, '🗺️'],
+    ['Apple Kaarten', `https://maps.apple.com/?daddr=${q}&dirflg=d`, '🧭']];
+}
+const routeUrl = addr => routeLinks(addr)[1][1];
+function routeMenu(addr) {
+  const L = routeLinks(addr);
+  if (!isIOS()) return `<a class="route-link" href="${esc(L[1][1])}" target="_blank" rel="noopener">🧭 Route</a>`;
+  return `<details class="route"><summary>🧭 Route</summary><div class="routemenu">${L.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></details>`;
+}
+// keuzevenster onderin (voor de ronde route-knop bovenaan de contactkaart)
+function routeSheet(addr) {
+  const L = routeLinks(addr);
+  if (!isIOS() || !window.NAV_sheet) { window.open(L[1][1], '_blank', 'noopener'); return; }
+  window.NAV_sheet.open(`<h4>Route naar ${esc(addr)}</h4>${L.map(([n, u, i]) => `<a class="it" href="${esc(u)}" target="_blank" rel="noopener"><span style="font-size:22px;width:28px;text-align:center">${i}</span><span>${n}</span></a>`).join('')}`);
 }
 window.App = { VERSION, S, Log, sleep, esc, getToken, forgetGmail, Run, isNetErr, nlError, Backup, has, resetToken, tokenValid, api, KeuzeSync, Data, Bar, words, normText, nameWords, nameKey, personKeys, sameCompany,
-  gName, photoOf, primaryOrg, liSlug, phoneKey, routeMenu, addrLines, addrText, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
+  gName, photoOf, primaryOrg, liSlug, phoneKey, routeMenu, routeSheet, routeUrl, isIOS, addrLines, addrText, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
 })();
