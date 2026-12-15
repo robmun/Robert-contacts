@@ -93,7 +93,7 @@ pre,.scroll{overflow-x:auto}
    - gedeeld: <code>common.js</code>, <code>nav.js</code>, <code>laden.js</code>, <code>doorsturen.js</code>, <code>stijl.css</code>, <code>sw.js</code> (voor werken zonder internet) en <code>versie.json</code> (het versienummer)
    - de kaartbibliotheek: <code>leaflet-bundel.js</code> en <code>leaflet-bundel.css</code>
    - voor het beginscherm van je iPhone: <code>manifest.webmanifest</code>, <code>icon-180.png</code>, <code>icon-512.png</code>
-   - de handleiding: <code>README.md</code> en <code>handleiding.html</code></li>
+   - de handleiding: <code>README.md</code> en <code>handleiding.html</code>, en de privacyverklaring <code>privacy.html</code> (die vraagt Google, zie Deel 2 stap 7)</li>
 <li>Ga naar <strong>Settings → Pages</strong>.
    - Source: <strong>Deploy from a branch</strong>
    - Branch: <strong>main</strong>, map <strong>/ (root)</strong> → <strong>Save</strong></li>
@@ -105,12 +105,12 @@ pre,.scroll{overflow-x:auto}
 <p><strong>Andere naam voor de repo?</strong> Ga naar <strong>Settings → General</strong>, wijzig de naam en klik <strong>Rename</strong>. Het adres van de app verandert dan mee (van <code>…/linkedin-google-contacts/</code> naar <code>https://robmun.github.io/Robert-contacts/</code>); het oude adres werkt daarna niet meer. In Google Cloud hoef je niets aan te passen, want daar staat alleen <code>https://robmun.github.io</code>. Wel moet je één keer opnieuw inloggen, en het icoon op je beginscherm opnieuw maken.</p>
 <h2 id="deel-2-google-cloud-instellen">Deel 2 — Google Cloud instellen</h2>
 <ol>
-<li><strong>Project aanmaken.</strong> Ga naar <a href="https://console.cloud.google.com/">https://console.cloud.google.com/</a>, klik bovenaan op de projectkiezer → <strong>Nieuw project</strong> → naam <code>LinkedIn Contacts</code> → <strong>Maken</strong>. Kijk of dit project nu bovenaan geselecteerd is.</li>
+<li><strong>Project aanmaken.</strong> Ga naar <a href="https://console.cloud.google.com/">https://console.cloud.google.com/</a>, klik bovenaan op de projectkiezer → <strong>Nieuw project</strong> → naam <code>Robert Contacten</code> → <strong>Maken</strong>. (Robert's project heette eerst <code>LinkedIn Contacts</code> en is hernoemd; het projectnummer 21208591537 is het begin van het Client-ID.) Kijk of dit project nu bovenaan geselecteerd is.</li>
 <li><strong>API's aanzetten.</strong> Ga naar <strong>API's en services → Bibliotheek</strong>, zoek <strong>Google People API</strong> en klik <strong>Inschakelen</strong>. Zet op dezelfde manier ook aan:
    - <strong>Google Drive API</strong>: daarmee bewaart de app je keuzes in je eigen Google-account (zie "Keuzes in je Google-account").
    - <strong>Gmail API</strong>: alleen nodig voor het tabblad "Gmail-handtekeningen" op de pagina Aanvullen.</li>
 <li><strong>Toestemmingsscherm (OAuth) instellen.</strong> Ga naar <strong>Google Auth Platform</strong> (vroeger: API's en services → OAuth-toestemmingsscherm) en klik <strong>Aan de slag</strong>.
-   - App-naam: <code>LinkedIn Contacts</code>, ondersteuningsmail: je Gmail-adres
+   - App-naam: <code>Robert Contacten</code>, ondersteuningsmail: je Gmail-adres
    - Doelgroep: <strong>Extern</strong>
    - Contactgegevens: je Gmail-adres → akkoord → <strong>Maken</strong></li>
 <li><strong>Gebruikers toevoegen.</strong> Ga naar <strong>Doelgroep</strong> (Audience) → <strong>Testgebruikers → + Gebruikers toevoegen</strong> → vul je eigen Gmail-adres in, en dat van iedereen die de app ook gebruikt (bijvoorbeeld je partner) → <strong>Opslaan</strong>.</li>
@@ -121,7 +121,11 @@ pre,.scroll{overflow-x:auto}
      (alleen dit deel, zonder <code>/Robert-contacts/</code> en zonder schuine streep aan het eind)
    - Omleidings-URI's: leeg laten → <strong>Maken</strong></li>
 <li>Kopieer de <strong>Client-ID</strong>. Die eindigt op <code>.apps.googleusercontent.com</code>. Het client-geheim (secret) heb je niet nodig.</li>
-<li><strong>Aanrader: app publiceren.</strong> Zolang de app op <strong>Testen</strong> staat, vervalt je toestemming na 7 dagen. Google vraagt dan opnieuw toestemming en stuurt je elke keer een beveiligingsmail dat de app toegang heeft gekregen. Dat voorkom je zo: <strong>Google Auth Platform → Doelgroep → App publiceren</strong> (Publish app). Is die knop grijs, vul dan eerst bij <strong>Branding</strong> de ontbrekende velden in; als startpagina kun je het adres van je app gebruiken. Log daarna allebei nog één keer in. Het scherm <em>"Google heeft deze app niet geverifieerd"</em> blijft; via <strong>Geavanceerd → Doorgaan</strong> ga je verder. Laten verifiëren door Google is voor eigen gebruik niet nodig.</li>
+<li><strong>Aanrader: app publiceren.</strong> Zolang de app op <strong>Testen</strong> staat, vervalt je toestemming na 7 dagen. Google vraagt dan opnieuw toestemming en stuurt je elke keer een beveiligingsmail dat de app toegang heeft gekregen. Dat voorkom je zo:
+   - Ga naar <strong>Google Auth Platform → Branding</strong> en vul in: <strong>App name</strong> <code>Robert Contacten</code>, <strong>User support email</strong> en <strong>Developer contact</strong> je Gmail-adres, <strong>Application home page</strong> <code>https://robmun.github.io/Robert-contacts/contacten.html</code>, <strong>Privacy policy link</strong> <code>https://robmun.github.io/Robert-contacts/privacy.html</code>, en bij <strong>Authorized domains</strong> <code>robmun.github.io</code>. Laat het logo leeg (een logo betekent dat Google de app eerst wil controleren). Klik <strong>Save</strong>.
+   - Ga naar <strong>Audience</strong> en klik <strong>Publish app</strong>. Er moet daarna <strong>In production</strong> staan.
+   - Meldt Google dat de app geverifieerd moet worden: negeer dat en start géén verificatie. Voor eigen gebruik (minder dan 100 gebruikers) werkt de app gewoon; bij het inloggen zie je alleen <em>"Google heeft deze app niet geverifieerd"</em> → <strong>Geavanceerd → Doorgaan</strong>.
+   - Log daarna in de app één keer uit en weer in, en vink alle vakjes aan.</li>
 </ol>
 <p>Het kan tot 5 minuten duren voordat een nieuwe JavaScript-bron werkt. Krijg je <code>origin_mismatch</code>? Wacht dan even en probeer opnieuw.</p>
 <h2 id="eerste-keer-gebruiken">Eerste keer gebruiken</h2>
@@ -527,6 +531,10 @@ pre,.scroll{overflow-x:auto}
 <tr>
 <td>"Je hebt geen toegang tot je contacten gegeven"</td>
 <td>Log opnieuw in en vink het vakje voor contacten aan.</td>
+</tr>
+<tr>
+<td>Bij <strong>Werkt alles?</strong> staat ❌ bij Keuzes in Google Drive</td>
+<td>Zet de <strong>Google Drive API</strong> aan (Deel 2 stap 2), wacht een paar minuten, log in de app uit en weer in, en vink bij Google het vakje voor de app-map aan.</td>
 </tr>
 <tr>
 <td><code>People API has not been used in project…</code></td>

@@ -31,7 +31,7 @@ De installatie hieronder doe je één keer. Reken op zo'n 20 minuten.
    - gedeeld: `common.js`, `nav.js`, `laden.js`, `doorsturen.js`, `stijl.css`, `sw.js` (voor werken zonder internet) en `versie.json` (het versienummer)
    - de kaartbibliotheek: `leaflet-bundel.js` en `leaflet-bundel.css`
    - voor het beginscherm van je iPhone: `manifest.webmanifest`, `icon-180.png`, `icon-512.png`
-   - de handleiding: `README.md` en `handleiding.html`
+   - de handleiding: `README.md` en `handleiding.html`, en de privacyverklaring `privacy.html` (die vraagt Google, zie Deel 2 stap 7)
 3. Ga naar **Settings → Pages**.
    - Source: **Deploy from a branch**
    - Branch: **main**, map **/ (root)** → **Save**
@@ -45,12 +45,12 @@ De installatie hieronder doe je één keer. Reken op zo'n 20 minuten.
 
 ## Deel 2 — Google Cloud instellen
 
-1. **Project aanmaken.** Ga naar https://console.cloud.google.com/, klik bovenaan op de projectkiezer → **Nieuw project** → naam `LinkedIn Contacts` → **Maken**. Kijk of dit project nu bovenaan geselecteerd is.
+1. **Project aanmaken.** Ga naar https://console.cloud.google.com/, klik bovenaan op de projectkiezer → **Nieuw project** → naam `Robert Contacten` → **Maken**. (Robert's project heette eerst `LinkedIn Contacts` en is hernoemd; het projectnummer 21208591537 is het begin van het Client-ID.) Kijk of dit project nu bovenaan geselecteerd is.
 2. **API's aanzetten.** Ga naar **API's en services → Bibliotheek**, zoek **Google People API** en klik **Inschakelen**. Zet op dezelfde manier ook aan:
    - **Google Drive API**: daarmee bewaart de app je keuzes in je eigen Google-account (zie "Keuzes in je Google-account").
    - **Gmail API**: alleen nodig voor het tabblad "Gmail-handtekeningen" op de pagina Aanvullen.
 3. **Toestemmingsscherm (OAuth) instellen.** Ga naar **Google Auth Platform** (vroeger: API's en services → OAuth-toestemmingsscherm) en klik **Aan de slag**.
-   - App-naam: `LinkedIn Contacts`, ondersteuningsmail: je Gmail-adres
+   - App-naam: `Robert Contacten`, ondersteuningsmail: je Gmail-adres
    - Doelgroep: **Extern**
    - Contactgegevens: je Gmail-adres → akkoord → **Maken**
 4. **Gebruikers toevoegen.** Ga naar **Doelgroep** (Audience) → **Testgebruikers → + Gebruikers toevoegen** → vul je eigen Gmail-adres in, en dat van iedereen die de app ook gebruikt (bijvoorbeeld je partner) → **Opslaan**.
@@ -61,7 +61,11 @@ De installatie hieronder doe je één keer. Reken op zo'n 20 minuten.
      (alleen dit deel, zonder `/Robert-contacts/` en zonder schuine streep aan het eind)
    - Omleidings-URI's: leeg laten → **Maken**
 6. Kopieer de **Client-ID**. Die eindigt op `.apps.googleusercontent.com`. Het client-geheim (secret) heb je niet nodig.
-7. **Aanrader: app publiceren.** Zolang de app op **Testen** staat, vervalt je toestemming na 7 dagen. Google vraagt dan opnieuw toestemming en stuurt je elke keer een beveiligingsmail dat de app toegang heeft gekregen. Dat voorkom je zo: **Google Auth Platform → Doelgroep → App publiceren** (Publish app). Is die knop grijs, vul dan eerst bij **Branding** de ontbrekende velden in; als startpagina kun je het adres van je app gebruiken. Log daarna allebei nog één keer in. Het scherm *"Google heeft deze app niet geverifieerd"* blijft; via **Geavanceerd → Doorgaan** ga je verder. Laten verifiëren door Google is voor eigen gebruik niet nodig.
+7. **Aanrader: app publiceren.** Zolang de app op **Testen** staat, vervalt je toestemming na 7 dagen. Google vraagt dan opnieuw toestemming en stuurt je elke keer een beveiligingsmail dat de app toegang heeft gekregen. Dat voorkom je zo:
+   - Ga naar **Google Auth Platform → Branding** en vul in: **App name** `Robert Contacten`, **User support email** en **Developer contact** je Gmail-adres, **Application home page** `https://robmun.github.io/Robert-contacts/contacten.html`, **Privacy policy link** `https://robmun.github.io/Robert-contacts/privacy.html`, en bij **Authorized domains** `robmun.github.io`. Laat het logo leeg (een logo betekent dat Google de app eerst wil controleren). Klik **Save**.
+   - Ga naar **Audience** en klik **Publish app**. Er moet daarna **In production** staan.
+   - Meldt Google dat de app geverifieerd moet worden: negeer dat en start géén verificatie. Voor eigen gebruik (minder dan 100 gebruikers) werkt de app gewoon; bij het inloggen zie je alleen *"Google heeft deze app niet geverifieerd"* → **Geavanceerd → Doorgaan**.
+   - Log daarna in de app één keer uit en weer in, en vink alle vakjes aan.
 
 Het kan tot 5 minuten duren voordat een nieuwe JavaScript-bron werkt. Krijg je `origin_mismatch`? Wacht dan even en probeer opnieuw.
 
@@ -376,6 +380,7 @@ Op de pagina LinkedIn-sync staat of het werkt. Staat er "Keuzes staan alleen in 
 | `origin_mismatch` / `redirect_uri_mismatch` | Controleer in Deel 2 stap 5 of de JavaScript-bron precies `https://<gebruikersnaam>.github.io` is. Wacht daarna 5 minuten. |
 | `access_denied` / "app wordt getest" | Het Gmail-adres staat niet bij Testgebruikers (Deel 2 stap 4), of publiceer de app (stap 7). |
 | "Je hebt geen toegang tot je contacten gegeven" | Log opnieuw in en vink het vakje voor contacten aan. |
+| Bij **Werkt alles?** staat ❌ bij Keuzes in Google Drive | Zet de **Google Drive API** aan (Deel 2 stap 2), wacht een paar minuten, log in de app uit en weer in, en vink bij Google het vakje voor de app-map aan. |
 | `People API has not been used in project…` | De People API staat niet aan (Deel 2 stap 2), of er stond een ander project geselecteerd. |
 | Bovenaan staat "De app kon niet goed laden", of de balk is leeg | Druk op **Ctrl+F5** (iPhone: trek de pagina omlaag om te verversen). Helpt dat niet, controleer dan of alle gewijzigde bestanden en `versie.json` op GitHub staan. |
 | Een pagina geeft "404" | Dat bestand staat niet (of met een andere naam) op GitHub. Upload alle bestanden opnieuw. |
