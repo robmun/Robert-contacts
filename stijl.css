@@ -284,3 +284,18 @@ table.bk td{padding:7px 8px;border-top:1px solid rgba(127,127,127,.18);vertical-
 table.bk tr:first-child td{border-top:0}
 table.bk td:last-child{text-align:right;white-space:nowrap}
 @media (max-width:600px){table.bk td:nth-child(3){display:none}}
+
+/* controle "Werkt alles?" */
+.chk-sum{margin:0 0 8px;font-weight:600}
+ul.chk{list-style:none;margin:0 6px;padding:0;display:flex;flex-direction:column;gap:2px}
+.sheet:has(ul.chk){max-height:calc(100dvh - env(safe-area-inset-top) - 40px);overflow-y:auto;overscroll-behavior:contain}
+@media (min-width:900px){.sheet:has(ul.chk){width:420px;max-height:calc(100vh - 90px)}}
+.sheet .chk-sum,.sheet .chk-dev{margin-left:8px;margin-right:8px}
+.sheet button.chk-again{display:block;width:100%;text-align:center;padding:12px;border-radius:16px;font:600 16px var(--font);background:var(--acc2);color:var(--acc);border:0;cursor:pointer;margin-top:4px}
+ul.chk li{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-top:1px solid rgba(127,127,127,.15)}
+ul.chk li:first-child{border-top:0}
+ul.chk .ic{width:22px;flex:none;text-align:center}
+ul.chk b{display:block;font-weight:600}
+ul.chk small{display:block;color:var(--mut);font-size:13px;line-height:1.35;margin-top:1px}
+.chk-err small{color:var(--danger,#d33)}
+.chk-dev{font-size:11px;color:var(--mut);margin:10px 0 4px}

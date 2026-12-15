@@ -1,4 +1,4 @@
-# Contacten — je Google-contacten in de browser
+# Robert Contacten — je Google-contacten in de browser
 
 Het versienummer staat bovenaan elke pagina (jaar.maand.volgnummer).
 
@@ -80,8 +80,27 @@ De app heeft een rustig, doorschijnend ontwerp in de stijl van Apple ("Liquid Gl
 
 - **Op de iPhone** staat onderin een zwevende balk met **Contacten**, **Verjaardagen**, **Kaart** en **Meer**. Onder Meer vind je Aanvullen, Opschonen, LinkedIn-sync, Terugzetten, Logboek en de handleiding. Rechts naast de balk zit het **vergrootglas**: tik erop en de balk wordt een zoekveld (✕ sluit het en maakt het leeg). Bij omlaag scrollen wordt de balk kleiner.
 - **Op de laptop** staat links een **zijbalk** met alle pagina's. Op pagina's met een zoekveld spring je met **/** of **Ctrl+F** naar het zoekveld; **Esc** maakt het leeg. Op Contacten blader je met **↑ ↓** door je contacten. Hoe breder je scherm, hoe groter letters, knoppen en foto's worden, zodat de ruimte goed gebruikt wordt.
-- **Het rondje met je initialen** (rechtsboven op de iPhone, bovenin de zijbalk op de laptop) laat zien hoeveel contacten je hebt en wanneer ze zijn bijgewerkt. Daar zitten **Synchroniseren** en **Uitloggen**. Het rondje draait tijdens het synchroniseren, en heeft een rood stipje als je niet bent ingelogd.
+- **Het rondje met je initialen** (rechtsboven op de iPhone, bovenin de zijbalk op de laptop) laat zien hoeveel contacten je hebt en wanneer ze zijn bijgewerkt. Daar zitten **Synchroniseren**, **Werkt alles? Controleren** (zie hieronder) en **Uitloggen**. Het rondje draait tijdens het synchroniseren, en heeft een rood stipje als je niet bent ingelogd.
 - Staat op je iPhone bij Toegankelijkheid **Verminder transparantie** aan, dan worden de glazen vlakken gewoon effen; bij **Verminder beweging** zijn er geen animaties.
+
+### Werkt alles? Controleren
+
+Achter het rondje met je initialen zit **🩺 Werkt alles? Controleren**. In een paar seconden gaat de app na:
+
+| Punt | Wat er gecontroleerd wordt |
+|---|---|
+| Internet | Of je verbinding hebt. |
+| Versie | Of je de nieuwste versie hebt (zo niet: ververs de pagina). |
+| Inloggen | Of je bent ingelogd, en hoe lang nog. |
+| Mail-toegang | Dat er geen pasje met toegang tot je mail in de browser bewaard is. |
+| Contacten | Hoeveel contacten er zijn en wanneer ze zijn bijgewerkt. |
+| Keuzes in Google Drive | Of je keuzes in je Google Drive staan (anders zie je ze niet op je andere toestellen). |
+| Back-ups in Google Drive | Wanneer de laatste wekelijkse back-up is gemaakt. |
+| Profielfoto's ophalen | Of Google toestaat dat de app profielfoto's ophaalt (nodig voor Aanvullen → Foto's → Profielfoto overnemen). |
+| Zonder internet | Of de app klaar is om ook zonder internet te openen. |
+| Opslag in deze browser | Hoeveel ruimte de kopie gebruikt, en of Safari hem kan opruimen. |
+
+Elk punt krijgt ✅ (werkt), ⚠️ (let op, met uitleg wat je kunt doen), ❌ (werkt niet, met uitleg) of ➖ (nu niet te controleren). Onderaan staan je toestel, browser en versie. Werkt er iets niet, maak dan een schermafbeelding van dit venster: daarop staat alles wat nodig is om het probleem te vinden.
 
 ### Inloggen en synchroniseren
 
@@ -98,7 +117,7 @@ Bovenaan een pagina verschijnt alleen een melding als er iets te melden is: inlo
 
 De app werkt in Safari op de iPhone; alle pagina's passen zich aan het kleine scherm aan.
 
-- **Icoon op je beginscherm:** open de app in Safari, tik op **Deel** (vierkantje met pijl) → **Zet op beginscherm** → **Voeg toe**. Je krijgt een icoon "Contacten" in de vorm van een notitieboekje met jouw foto, dat meteen de contactenlijst opent. Staat de app al op je beginscherm en zie je nog het oude icoon? Houd het icoon ingedrukt → **Verwijder app** → **Verwijder van beginscherm**, en zet hem daarna opnieuw op je beginscherm. De iPhone haalt het icoon alleen op bij het toevoegen. De app opent dan in Safari, zodat inloggen en de opgeslagen kopie gewoon werken.
+- **Icoon op je beginscherm:** open de app in Safari, tik op **Deel** (vierkantje met pijl) → **Zet op beginscherm** → **Voeg toe**. Je krijgt een icoon "Robert Contacten" in de vorm van een notitieboekje met jouw foto (staat de naam te lang onder het icoon, dan kun je hem in het venster Zet op beginscherm inkorten), dat meteen de contactenlijst opent. Staat de app al op je beginscherm en zie je nog het oude icoon? Houd het icoon ingedrukt → **Verwijder app** → **Verwijder van beginscherm**, en zet hem daarna opnieuw op je beginscherm. De iPhone haalt het icoon alleen op bij het toevoegen. De app opent dan in Safari, zodat inloggen en de opgeslagen kopie gewoon werken.
 - **Pop-ups:** gebeurt er niets als je op de inlogknop tikt, kijk dan bij **Instellingen → Apps → Safari** of **Blokkeer pop-ups** uit staat (of sta pop-ups toe voor je github.io-adres).
 - **Zonder internet:** heb je de app één keer met internet geopend, dan opent hij daarna ook zonder verbinding (in het vliegtuig, of op een plek zonder bereik). Bovenaan staat dan **📴 Geen internet**. Je ziet de opgeslagen kopie van je contacten: zoeken, bekijken, bellen, de route en verjaardagen werken gewoon. Bewerken, inloggen en synchroniseren kan weer zodra je verbinding hebt; dan werkt de app zichzelf ook vanzelf bij. Dit werkt ook op de computer.
 - **Automatisch bijwerken:** elke keer dat je de app opent, of ernaar terugkeert vanaf je beginscherm, kijkt hij in `versie.json` op GitHub of er een nieuwere versie is. Zo ja, dan laadt hij die meteen; je ziet het aan het versienummer bovenaan. Ben je op dat moment iets aan het bewerken of aanvinken, dan verschijnt eerst een balk **Nieuwe versie … — Later / Bijwerken**, zodat er niets verloren gaat. Zonder internet werkt de app gewoon verder met de versie die hij heeft. Dit werkt ook op de computer.

@@ -27,7 +27,7 @@
 
   // zijbalk (laptop)
   const searchInput = () => document.querySelector('[data-dock-search]');
-  const side = el('nav', 'side', `<a class="brand" href="contacten.html"><img src="icon-180.png" alt="">Contacten</a>
+  const side = el('nav', 'side', `<a class="brand" href="contacten.html"><img src="icon-180.png" alt="">Robert Contacten</a>
     ${mainTabs.map(([h, t, i]) => `<a class="nv${h === here ? ' on' : ''}" href="${h}">${SVG[i]}${t}</a>`).join('')}<hr>
     ${extra.map(([h, t, i]) => `<a class="nv${h === here ? ' on' : ''}" href="${h}">${SVG[i]}${t}</a>`).join('')}<hr>
     <a class="nv" href="handleiding.html">${SVG.help}Handleiding</a>
@@ -78,7 +78,7 @@
   scrim.onclick = closeSheet;
   let sy = null; sheet.addEventListener('touchstart', e => { sy = e.touches[0].clientY; }, { passive: true });
   sheet.addEventListener('touchend', e => { if (sy !== null && e.changedTouches[0].clientY - sy > 60) closeSheet(); sy = null; });
-  sheet.addEventListener('click', e => { if (e.target.closest('[data-sb], a')) setTimeout(closeSheet, 50); });
+  sheet.addEventListener('click', e => { if (e.target.closest('#navCheck')) { runCheck(); return; } if (e.target.closest('[data-sb], a')) setTimeout(closeSheet, 50); });
   document.getElementById('navMore').onclick = () => openSheet(`<h4>Meer</h4>${extra.map(([h, t, i, d]) => `<a class="it" href="${h}">${SVG[i]}<span>${t}<small>${d}</small></span></a>`).join('')}
     <a class="it" href="handleiding.html">${SVG.help}<span>Handleiding</span></a>`);
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'zojuist' : m < 60 ? `${m} min geleden` : m < 1440 ? `${Math.round(m / 60)} uur geleden` : new Date(t).toLocaleDateString('nl-NL'); };
@@ -87,7 +87,22 @@
     const d = A.Data, logged = A.tokenValid(); let me = d.me; try { me = me || JSON.parse(A.lsGet('li2g.me') || 'null'); } catch (e) {}
     openSheet(`<h4>${(me?.name || 'Account').replace(/[<>&]/g, '')}</h4><div class="it" style="pointer-events:none">${SVG.sync}<span>${d.people ? d.people.length + ' contacten' : 'Nog geen contacten opgehaald'}
       <small>${d.syncedAt ? 'bijgewerkt ' + ago(d.syncedAt) : ''}${navigator.onLine === false ? ' · geen internet' : logged ? ' · ingelogd' : ' · niet ingelogd'}${A.VERSION ? ' · versie ' + A.VERSION : ''}</small></span></div>
-      <button class="bigbtn" data-sb="sync">${logged ? 'Synchroniseren' : 'Inloggen en synchroniseren'}</button>${d.people ? '<button class="plain" data-sb="logout">Uitloggen en kopie wissen</button>' : ''}`);
+      <button class="bigbtn" data-sb="sync">${logged ? 'Synchroniseren' : 'Inloggen en synchroniseren'}</button>
+      <button class="chk-again" id="navCheck">🩺 Werkt alles? Controleren</button>${d.people ? '<button class="plain" data-sb="logout">Uitloggen en kopie wissen</button>' : ''}`);
+  };
+  // controle: elk punt groen/oranje/rood met uitleg; met een schermafbeelding hiervan kan Robert laten zien wat er mis is
+  const ICON = { ok: '✅', warn: '⚠️', err: '❌', na: '➖', busy: '⏳' };
+  const runCheck = async () => {
+    const A = window.App; if (!A?.selfCheck) return;
+    const draw = (L, done) => {
+      const bad = L.filter(x => x.st === 'err').length, warn = L.filter(x => x.st === 'warn').length;
+      openSheet(`<h4>Werkt alles?</h4>
+        <p class="chk-sum">${!done ? 'Bezig met controleren…' : bad ? `❌ ${bad} punt(en) werken niet${warn ? `, ⚠️ ${warn} om op te letten` : ''}.` : warn ? `⚠️ Alles werkt, met ${warn} punt(en) om op te letten.` : '✅ Alles werkt.'}</p>
+        <ul class="chk">${L.map(x => `<li class="chk-${x.st}"><span class="ic">${ICON[x.st]}</span><span><b>${A.esc(x.naam)}</b><small>${A.esc(x.tekst)}</small></span></li>`).join('')}</ul>
+        <p class="chk-dev">${A.esc(A.deviceLine())} · versie ${A.esc(A.VERSION)}</p>
+        ${done ? '<button class="chk-again" id="navCheck">Opnieuw controleren</button>' : ''}`);
+    };
+    await A.selfCheck(L => draw(L, false)).then(L => draw(L, true));
   };
   setTimeout(wireSearch, 0);
   // Elk zoekveld krijgt rechts een × om het in één keer leeg te maken

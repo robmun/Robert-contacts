@@ -672,6 +672,79 @@ function routeSheet(addr) {
   if (!isIOS() || !window.NAV_sheet) { window.open(L[1][1], '_blank', 'noopener'); return; }
   window.NAV_sheet.open(`<h4>Route naar ${esc(addr)}</h4>${L.map(([n, u, i]) => `<a class="it" href="${esc(u)}" target="_blank" rel="noopener"><span style="font-size:22px;width:28px;text-align:center">${i}</span><span>${n}</span></a>`).join('')}`);
 }
-window.App = { VERSION, S, Log, sleep, esc, getToken, forgetGmail, Run, isNetErr, nlError, Backup, has, resetToken, tokenValid, api, KeuzeSync, Data, Bar, words, normText, nameWords, nameKey, personKeys, sameCompany,
+/* ---------- controle: "Werkt alles?" ----------
+   Gaat in een paar seconden na of de onderdelen werken die alleen in het echt te testen zijn.
+   cb(lijst) wordt na elke stap aangeroepen; elk punt: { naam, st: 'ok'|'warn'|'err'|'na'|'busy', tekst } */
+async function selfCheck(cb) {
+  const L = [], add = (naam) => { const it = { naam, st: 'busy', tekst: 'controleren…' }; L.push(it); cb(L); return it; };
+  const set = (it, st, tekst) => { it.st = st; it.tekst = tekst; cb(L); };
+  const step = async (naam, fn) => { const it = add(naam); try { const [st, t] = await fn(); set(it, st, t); } catch (e) { set(it, 'err', e.message || String(e)); } };
+  const online = navigator.onLine !== false;
+  const dt = t => new Date(t).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  await step('Internet', async () => online ? ['ok', 'Verbonden.'] : ['warn', 'Geen internet. Je ziet de opgeslagen kopie; bewerken en synchroniseren kan pas weer met verbinding.']);
+  await step('Versie', async () => {
+    if (!online) return ['na', `Je hebt ${VERSION}. Online kijken kan nu niet.`];
+    const r = await fetch('versie.json?' + Date.now(), { cache: 'no-store' }); const v = (await r.json()).versie;
+    return v === VERSION ? ['ok', `${VERSION}, de nieuwste.`] : ['warn', `Online staat ${v}, jij hebt ${VERSION}. Ververs de pagina (iPhone: trek omlaag), dan krijg je de nieuwe.`];
+  });
+  await step('Inloggen', async () => {
+    if (!tokenValid()) return ['warn', 'Niet ingelogd. Tik op Inloggen met Google; daarna kun je deze controle opnieuw doen.'];
+    let me = Data.me; try { me = me || JSON.parse(lsGet('li2g.me') || 'null'); } catch (e) {}
+    return ['ok', `Ingelogd${me?.email ? ' als ' + me.email : ''}, nog ${Math.max(1, Math.round((tokenExp - Date.now()) / 60000))} minuten geldig.`];
+  });
+  await step('Mail-toegang', async () => {
+    let t = null; try { t = JSON.parse(lsGet('li2g.token') || 'null'); } catch (e) {}
+    return (t?.scope || []).some(x => TRANSIENT.has(x)) ? ['err', 'Er staat een pasje met mail-toegang in deze browser. Log uit en opnieuw in.'] : ['ok', 'Geen pasje met mail-toegang bewaard.'];
+  });
+  await step('Contacten', async () => {
+    if (Data.error) return ['err', Data.error];
+    if (!Data.people) return ['warn', 'Nog geen contacten opgehaald. Log in en synchroniseer.'];
+    const age = Date.now() - (Data.syncedAt || 0);
+    return age > 7 * 864e5 ? ['warn', `${Data.people.length} contacten, maar al ${Math.round(age / 864e5)} dagen niet bijgewerkt. Synchroniseer.`] : ['ok', `${Data.people.length} contacten, bijgewerkt ${dt(Data.syncedAt)}.`];
+  });
+  const driveOk = tokenValid() && has(S.drive) && online;
+  await step('Keuzes in Google Drive', async () => {
+    if (!tokenValid() || !online) return ['na', 'Kan pas als je online en ingelogd bent.'];
+    if (!has(S.drive)) return ['err', 'De app mag niet in de app-map van je Google Drive. Log uit en opnieuw in, en vink bij Google de app-map aan. Staat de Google Drive API aan (handleiding, Deel 2)?'];
+    const q = encodeURIComponent("name='keuzes.json'");
+    const d = await (await dfetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,modifiedTime)`)).json();
+    return d.files?.length ? ['ok', `Je keuzes staan in je Google Drive${d.files[0].modifiedTime ? ` (laatst bijgewerkt ${dt(d.files[0].modifiedTime)})` : ''}.`] : ['warn', 'Drive werkt, maar er zijn nog geen keuzes opgeslagen. Dat gebeurt zodra je ergens "Niet meer voorstellen" of iets dergelijks kiest.'];
+  });
+  await step('Back-ups in Google Drive', async () => {
+    if (!driveOk) return ['na', 'Kan pas als Drive werkt (zie hierboven).'];
+    const fs = await Backup.list(), wk = fs.find(f => f.name.startsWith('backup-wekelijks-'));
+    if (!wk) return ['warn', `Nog geen wekelijkse back-up${fs.length ? ` (wel ${fs.length} andere)` : ''}. Die wordt een paar seconden na het synchroniseren vanzelf gemaakt; of maak er nu een op de pagina Terugzetten.`];
+    const days = (Date.now() - Date.parse(wk.createdTime)) / 864e5;
+    return [days > 8 ? 'warn' : 'ok', `Laatste wekelijkse back-up ${dt(wk.createdTime)}; in totaal ${fs.length} back-up(s).${days > 8 ? ' Dat is langer dan een week geleden: synchroniseer, dan komt er een nieuwe.' : ''}`];
+  });
+  await step('Profielfoto\'s ophalen', async () => {
+    if (!online) return ['na', 'Kan pas met internet.'];
+    const p = (Data.people || []).find(x => Img.profile(x)); if (!p) return ['na', 'Geen contacten met een Google-profielfoto om mee te testen.'];
+    try { await Img.fromUrl(sizedPhoto(Img.profile(p).url, 64)); return ['ok', 'Toegestaan: Profielfoto overnemen en Google-foto gebruiken (Aanvullen → Foto\'s) werken.']; }
+    catch (e) { return e.blocked ? ['warn', 'Google staat het niet toe. Profielfoto\'s overnemen werkt dus niet; kopiëren en plakken wel.'] : ['err', e.message]; }
+  });
+  await step('Zonder internet', async () => {
+    if (!('serviceWorker' in navigator) || !window.caches) return ['warn', 'Deze browser kan de app niet bewaren voor gebruik zonder internet.'];
+    const reg = await navigator.serviceWorker.getRegistration();
+    const n = (await (await caches.open('contacten-app')).keys()).length;
+    return reg && n >= 10 ? ['ok', `Klaar: ${n} bestanden bewaard; de app opent ook zonder internet.`] : ['warn', 'Nog niet klaar. Open de app één keer met internet en wacht even; daarna werkt hij ook zonder.'];
+  });
+  await step('Opslag in deze browser', async () => {
+    const st = navigator.storage; let mb = '';
+    try { const e = await st?.estimate?.(); if (e?.usage) mb = ` (${(e.usage / 1048576).toFixed(1)} MB in gebruik)`; } catch (e) {}
+    const home = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const kept = await st?.persisted?.().catch(() => false);
+    if (kept || home) return ['ok', `Blijft bewaard${home ? ' (geopend vanaf je beginscherm)' : ''}${mb}.`];
+    return ['ok', `In orde${mb}. Safari kan de kopie opruimen als je de app 7 dagen niet opent; je keuzes en back-ups staan veilig in Drive, en de kopie wordt dan gewoon opnieuw opgehaald.`];
+  });
+  return L;
+}
+const deviceLine = () => {
+  const u = navigator.userAgent, os = /iPhone|iPad/.test(u) ? (u.match(/OS (\d+)_/) ? 'iOS ' + u.match(/OS (\d+)_/)[1] : 'iOS') : /Windows/.test(u) ? 'Windows' : /Mac OS X/.test(u) ? 'Mac' : /Android/.test(u) ? 'Android' : 'onbekend systeem';
+  const br = /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? (/Brave/.test(u) ? 'Brave' : 'Chrome') : /FxiOS|Firefox/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : 'browser';
+  return `${os} · ${br} · scherm ${screen.width}×${screen.height} · ${new Date().toLocaleString('nl-NL')}`;
+};
+
+window.App = { VERSION, S, Log, sleep, esc, getToken, forgetGmail, Run, isNetErr, nlError, Backup, selfCheck, deviceLine, has, resetToken, tokenValid, api, KeuzeSync, Data, Bar, words, normText, nameWords, nameKey, personKeys, sameCompany,
   gName, photoOf, primaryOrg, liSlug, phoneKey, routeMenu, routeSheet, routeUrl, isIOS, Img, sizedPhoto, addrLines, addrText, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
 })();
