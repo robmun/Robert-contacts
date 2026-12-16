@@ -38,7 +38,7 @@
   const dock = el('div', 'dock', `<div class="tabbar" role="tablist">${mainTabs.map(([h, t, i]) => `<a class="${h === here ? 'on' : ''}" href="${h}">${SVG[i]}<span>${t}</span></a>`).join('')}
       <button class="${extra.some(x => x[0] === here) ? 'on' : ''}" id="navMore">${SVG.more}<span>Meer</span></button></div>
     <button class="dockbtn" id="navSearch" aria-label="Zoeken" hidden>${SVG.search}</button>
-    <div class="dsfield">${SVG.search}<input id="navQ" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"><button class="x" id="navQx" aria-label="Zoeken sluiten">✕</button></div>`);
+    <div class="dsfield">${SVG.search}<input id="navQ" type="search" name="zoekterm" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Zoeken"><button class="x" id="navQx" aria-label="Zoeken sluiten">✕</button></div>`);
   B.append(dock);
   const meBtn = el('button', 'me', ''); meBtn.id = 'meBtn'; meBtn.setAttribute('aria-label', 'Account en synchroniseren'); B.append(meBtn);
   const scrim = el('div', 'scrim'), sheet = el('div', 'sheet'); sheet.setAttribute('role', 'dialog'); B.append(scrim, sheet);
@@ -51,15 +51,26 @@
   function wireSearch() {
     const inp = searchInput(); if (!inp) return;
     document.getElementById('navSearch').hidden = false; document.getElementById('navKeys').hidden = false;
-    document.getElementById('navQ').placeholder = inp.placeholder || 'Zoeken';
+    document.getElementById('navQ').placeholder = 'Zoeken';
     if (!inp.closest('.sx') && !inp.classList.contains('hide-phone')) inp.classList.add('hide-phone');
     if (inp.closest('.sx')) inp.closest('.sx').classList.add('hide-phone');
   }
   const navQ = document.getElementById('navQ');
   const push = v => { const inp = searchInput(); if (!inp) return; inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); };
-  document.getElementById('navSearch').onclick = () => { dock.classList.add('searching'); navQ.value = searchInput()?.value || ''; setTimeout(() => navQ.focus(), 30); };
-  navQ.addEventListener('input', () => push(navQ.value));
-  document.getElementById('navQx').onclick = () => { navQ.value = ''; push(''); dock.classList.remove('searching'); };
+  // iPhone: de zoekbalk zweeft boven het toetsenbord. Safari zet een vaste balk anders áchter het toetsenbord,
+  // en schuift daarna de hele pagina omhoog, waardoor de lijst uit beeld raakt.
+  const vv = window.visualViewport;
+  const lift = () => { if (!vv) return; const kb = Math.max(0, innerHeight - (vv.offsetTop + vv.height));
+    dock.style.transform = kb > 40 ? `translateY(${-kb + 6}px)` : ''; };
+  if (vv) { vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift); }
+  const toTop = () => { if (dock.classList.contains('searching')) scrollTo(0, 0); };
+  document.getElementById('navSearch').onclick = () => { dock.classList.add('searching'); navQ.value = searchInput()?.value || '';
+    try { navQ.focus({ preventScroll: true }); } catch (e) { navQ.focus(); } scrollTo(0, 0); setTimeout(() => { scrollTo(0, 0); lift(); }, 350); };
+  navQ.addEventListener('focus', () => setTimeout(() => { toTop(); lift(); }, 300));
+  navQ.addEventListener('blur', () => setTimeout(lift, 300));
+  navQ.addEventListener('input', () => { push(navQ.value); scrollTo(0, 0); });
+  navQ.addEventListener('keydown', e => { if (e.key === 'Enter') navQ.blur(); });   // "zoek"-toets: toetsenbord weg, resultaten blijven
+  document.getElementById('navQx').onclick = () => { navQ.value = ''; push(''); dock.classList.remove('searching'); navQ.blur(); dock.style.transform = ''; };
   addEventListener('keydown', e => {
     const inp = searchInput(); if (!inp || innerWidth < 900) return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
