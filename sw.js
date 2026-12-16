@@ -4,7 +4,7 @@
 const CACHE = 'contacten-app';  // 26.12.38
 const SHELL = ['contacten.html', 'verjaardagen.html', 'kaart.html', 'aanvullen.html', 'opschonen.html', 'linkedin.html', 'herstel.html', 'logboek.html',
   'index.html', 'common.js', 'nav.js', 'stijl.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'leaflet-bundel.js', 'leaflet-bundel.css',
-  'laden.js', 'doorsturen.js', 'privacy.html', 'contacten.js', 'verjaardagen.js', 'kaart.js', 'aanvullen.js', 'opschonen.js', 'linkedin.js', 'herstel.js', 'logboek.js'];
+  'laden.js', 'doorsturen.js', 'privacy.html', 'contacten.js', 'verjaardagen.js', 'kaart.js', 'aanvullen.js', 'opschonen.js', 'linkedin.js', 'herstel.js', 'logboek.js', 'qr.js'];
 const EXTERN = [];   // de kaartbibliotheek (Leaflet) staat sinds 26.12.37 in de app zelf
 
 self.addEventListener('install', e => {

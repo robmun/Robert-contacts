@@ -394,7 +394,7 @@ const KeuzeSync = {
 /* ---------- gedeelde kopie van je contacten (in deze browser) ---------- */
 // Alle pagina's gebruiken dezelfde kopie. Eerst wordt alles opgehaald; daarna alleen wat in Google is veranderd
 // (met een "sync token" van Google). Na 7 dagen zonder synchroniseren haalt de app alles opnieuw op.
-const FIELDS = 'names,emailAddresses,phoneNumbers,organizations,addresses,birthdays,biographies,urls,memberships,photos,metadata';
+const FIELDS = 'names,emailAddresses,phoneNumbers,organizations,addresses,birthdays,biographies,urls,memberships,photos,relations,metadata';
 function idb() {
   return new Promise((res, rej) => { const r = indexedDB.open('li2g', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 }
@@ -745,6 +745,36 @@ const deviceLine = () => {
   return `${os} · ${br} · scherm ${screen.width}×${screen.height} · ${new Date().toLocaleString('nl-NL')}`;
 };
 
-window.App = { VERSION, S, Log, sleep, esc, getToken, forgetGmail, Run, isNetErr, nlError, Backup, selfCheck, deviceLine, has, resetToken, tokenValid, api, KeuzeSync, Data, Bar, words, normText, nameWords, nameKey, personKeys, sameCompany,
+/* ---------- relaties (partner, kinderen, familie) ----------
+   In Google Contacts staat bij een contact alleen de naam van de ander, met een soort. De app zoekt het bijbehorende contact
+   op naam; een kind met alleen een voornaam ("Sophie") wordt ook gevonden als "Sophie" + de achternaam van de ouder. */
+const REL_TYPES = [['partner', 'partner'], ['spouse', 'echtgenoot'], ['child', 'kind'], ['mother', 'moeder'], ['father', 'vader'], ['parent', 'ouder'],
+  ['brother', 'broer'], ['sister', 'zus'], ['relative', 'familie'], ['friend', 'vriend(in)'], ['manager', 'leidinggevende'], ['assistant', 'assistent']];
+const REL_OF = { partner: 'partner', domesticPartner: 'partner', spouse: 'partner', child: 'kind', mother: 'moeder', father: 'vader', parent: 'ouder',
+  brother: 'broer', sister: 'zus', relative: 'familie', friend: 'vriend(in)', manager: 'leidinggevende', assistant: 'assistent', referredBy: 'aangeraden door' };
+const relKey = s => { const w = nameWords(s), c = w.filter(t => !PARTICLES.has(t)); return (c.length ? c : w).slice().sort().join(' '); };
+const Rel = {
+  TYPES: REL_TYPES,
+  label: r => REL_OF[r.type] || (REL_TYPES.find(t => t[0] === r.type)?.[1]) || (r.formattedType || r.type || 'relatie').toLowerCase(),
+  // index van alle contacten op naam; dubbele namen tellen niet (dan weet de app niet wie bedoeld is)
+  index(people) {
+    const m = new Map();
+    (people || []).forEach(p => { const k = relKey(gName(p)); if (!k) return; m.set(k, m.has(k) ? null : p); });
+    return m;
+  },
+  find(idx, name, owner) {
+    const a = idx.get(relKey(name)); if (a) return a;
+    const fam = owner?.names?.[0]?.familyName;
+    if (fam && words(name).length === 1) return idx.get(relKey(name + ' ' + fam)) || null;
+    return null;
+  },
+  // wie noemt dit contact als relatie? → [{ by: contact, rel }]  ("kind van Esther")
+  backrefs(people, idx, p) {
+    const out = [];
+    (people || []).forEach(o => { if (o === p) return; (o.relations || []).forEach(r => { if (r.person && Rel.find(idx, r.person, o) === p) out.push({ by: o, rel: r }); }); });
+    return out;
+  }
+};
+window.App = { VERSION, Rel, S, Log, sleep, esc, getToken, forgetGmail, Run, isNetErr, nlError, Backup, selfCheck, deviceLine, has, resetToken, tokenValid, api, KeuzeSync, Data, Bar, words, normText, nameWords, nameKey, personKeys, sameCompany,
   gName, photoOf, primaryOrg, liSlug, phoneKey, routeMenu, routeSheet, routeUrl, isIOS, Img, sizedPhoto, addrLines, addrText, noteOf, noteLabels, withNoteLabels, download, clean, lsGet, lsSet, PARTICLES };
 })();

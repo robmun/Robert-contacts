@@ -42,12 +42,17 @@ App.Data.onChange(d => {
   state.groups = new Map(d.groups.map(g => [g.resourceName, g.name]));
   const people = d.people;
   state.total = people.length;
+  // relaties: wie noemt wie als partner, kind, enz.? → "kind van Esther" onder de naam
+  const idx = App.Rel.index(people), rel = new Map(), add = (t, txt) => { if (!rel.has(t)) rel.set(t, []); if (!rel.get(t).includes(txt)) rel.get(t).push(txt); };
+  people.forEach(o => (o.relations || []).forEach(r => { const t = r.person && App.Rel.find(idx, r.person, o); if (!t || t === o) return;
+    add(t, `${App.Rel.label(r)} van ${gName(o)}`);
+    if (['partner', 'spouse', 'domesticPartner'].includes(r.type)) add(o, `partner van ${gName(t)}`); }));
   state.list = people.map(p => {
     const b = (p.birthdays || []).map(x => x.date).find(x => x?.month && x?.day);
     if (!b) return null;
     const labels = new Map();
     (p.memberships || []).forEach(m => { const n = state.groups.get(m.contactGroupMembership?.contactGroupResourceName); if (n) labels.set(normText(n), n); });
-    return { p, b, name: gName(p), labels };
+    return { p, b, name: gName(p), labels, rel: (rel.get(p) || []).slice(0, 2).join(' · ') };
   }).filter(Boolean);
   const all = new Map(); state.list.forEach(x => x.labels.forEach((v, k) => all.set(k, v)));
   const cur = $('#lbl').value;
@@ -66,12 +71,12 @@ function render() {
   const withNext = list.map(x => { const n = next(x.b, now); return { ...x, n, days: Math.round((n - now) / 864e5), age: x.b.year ? n.getFullYear() - x.b.year : null }; })
     .sort((a, b) => a.days - b.days || a.name.localeCompare(b.name, 'nl'));
   const tod = withNext.filter(x => x.days === 0);
-  $('#today').innerHTML = `<h2>🎉 Vandaag jarig</h2>` + (tod.length ? tod.map(x => `<div class="who">${avatar(x.p, true)}<div><div class="nm">${esc(x.name)}</div>
+  $('#today').innerHTML = `<h2>🎉 Vandaag jarig</h2>` + (tod.length ? tod.map(x => `<div class="who">${avatar(x.p, true)}<div><div class="nm">${esc(x.name)}</div>${x.rel ? `<div class="rel">${esc(x.rel)}</div>` : ''}
     <div class="age">${x.age ? `wordt vandaag ${x.age}` : 'is vandaag jarig'}</div>${actions(x.p)}</div></div>`).join('')
     : `<p class="none" style="margin:0">Vandaag is er niemand jarig.${withNext[0] ? ` De volgende is <b>${esc(withNext[0].name)}</b>, ${withNext[0].days === 1 ? 'morgen' : `over ${withNext[0].days} dagen`}.` : ''}</p>`);
   const up = withNext.filter(x => x.days > 0 && x.days <= 30);
   $('#upcoming').innerHTML = up.length ? up.map(x => `<li><span class="dchip"><b>${x.n.getDate()}</b><span>${SHORT[x.n.getMonth()]}</span></span>${avatar(x.p)}
-    <div style="min-width:0"><b>${esc(x.name)}</b>${actions(x.p)}</div>
+    <div style="min-width:0"><b>${esc(x.name)}</b>${x.rel ? `<span class="rel">${esc(x.rel)}</span>` : ''}${actions(x.p)}</div>
     <span class="when">${x.age ? `wordt ${x.age} ` : ''}<b>${x.days === 1 ? 'morgen' : `over ${x.days} dagen`}</b></span></li>`).join('')
     : '<li class="status" style="display:block">Niemand jarig in de komende 30 dagen.</li>';
   // jaarkalender, beginnend bij de huidige maand
@@ -82,7 +87,7 @@ function render() {
     html += `<div class="month${k === 0 ? ' now' : ''}"><h3>${MONTHS[m]} ${y !== now.getFullYear() ? y : ''}<span>${rows.length || ''}</span></h3>` +
       (rows.length ? rows.map(x => {
         const isTod = k === 0 && x.b.day === now.getDate(), past = k === 0 && x.b.day < now.getDate();
-        return `<div class="mrow${isTod ? ' tod' : ''}${past ? ' past' : ''}" title="${esc(x.name)}"><span class="d">${x.b.day}</span><span class="n">${esc(x.name)}</span><span class="a">${x.b.year ? (y - x.b.year) : ''}</span></div>`;
+        return `<div class="mrow${isTod ? ' tod' : ''}${past ? ' past' : ''}" title="${esc(x.name + (x.rel ? ' (' + x.rel + ')' : ''))}"><span class="d">${x.b.day}</span><span class="n">${esc(x.name)}</span><span class="a">${x.b.year ? (y - x.b.year) : ''}</span></div>`;
       }).join('') : '<div class="empty status">—</div>') + '</div>';
   }
   $('#year').innerHTML = html;

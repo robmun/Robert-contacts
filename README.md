@@ -28,7 +28,7 @@ De installatie hieronder doe je één keer. Reken op zo'n 20 minuten.
 2. Klik op de pagina van je nieuwe repo op **uploading an existing file**, sleep alle bestanden erin en klik **Commit changes**. Alle bestanden moeten naast elkaar in de hoofdmap staan:
    - pagina's: `index.html`, `contacten.html`, `verjaardagen.html`, `kaart.html`, `aanvullen.html`, `opschonen.html`, `linkedin.html`, `herstel.html`, `logboek.html`
    - de code van de pagina's: `contacten.js`, `verjaardagen.js`, `kaart.js`, `aanvullen.js`, `opschonen.js`, `linkedin.js`, `herstel.js`, `logboek.js`
-   - gedeeld: `common.js`, `nav.js`, `laden.js`, `doorsturen.js`, `stijl.css`, `sw.js` (voor werken zonder internet) en `versie.json` (het versienummer)
+   - gedeeld: `common.js`, `nav.js`, `laden.js`, `doorsturen.js`, `stijl.css`, `sw.js` (voor werken zonder internet), `qr.js` (voor QR-codes) en `versie.json` (het versienummer)
    - de kaartbibliotheek: `leaflet-bundel.js` en `leaflet-bundel.css`
    - voor het beginscherm van je iPhone: `manifest.webmanifest`, `icon-180.png`, `icon-512.png`
    - de handleiding: `README.md` en `handleiding.html`, en de privacyverklaring `privacy.html` (die vraagt Google, zie Deel 2 stap 7)
@@ -84,7 +84,7 @@ De app heeft een rustig, doorschijnend ontwerp in de stijl van Apple ("Liquid Gl
 
 - **Op de iPhone** staat onderin een zwevende balk met **Contacten**, **Verjaardagen**, **Kaart** en **Meer**. Onder Meer vind je Aanvullen, Opschonen, LinkedIn-sync, Terugzetten, Logboek en de handleiding. Rechts naast de balk zit het **vergrootglas**: tik erop en de balk wordt een zoekveld (✕ sluit het en maakt het leeg). Bij omlaag scrollen wordt de balk kleiner.
 - **Op de laptop** staat links een **zijbalk** met alle pagina's. Op pagina's met een zoekveld spring je met **/** of **Ctrl+F** naar het zoekveld; **Esc** maakt het leeg. Op Contacten blader je met **↑ ↓** door je contacten. Hoe breder je scherm, hoe groter letters, knoppen en foto's worden, zodat de ruimte goed gebruikt wordt.
-- **Het rondje met je initialen** (rechtsboven op de iPhone, bovenin de zijbalk op de laptop) laat zien hoeveel contacten je hebt en wanneer ze zijn bijgewerkt. Daar zitten **Synchroniseren**, **Werkt alles? Controleren** (zie hieronder) en **Uitloggen**. Het rondje draait tijdens het synchroniseren, en heeft een rood stipje als je niet bent ingelogd.
+- **Het rondje met je initialen** (rechtsboven op de iPhone, bovenin de zijbalk op de laptop) laat zien hoeveel contacten je hebt en wanneer ze zijn bijgewerkt. Daar zitten **📇 Mijn visitekaartje (QR-code)** (zie Contacten), **Synchroniseren**, **Werkt alles? Controleren** (zie hieronder) en **Uitloggen**. Het rondje draait tijdens het synchroniseren, en heeft een rood stipje als je niet bent ingelogd.
 - Staat op je iPhone bij Toegankelijkheid **Verminder transparantie** aan, dan worden de glazen vlakken gewoon effen; bij **Verminder beweging** zijn er geen animaties.
 
 ### Werkt alles? Controleren
@@ -132,14 +132,14 @@ De app werkt in Safari op de iPhone; alle pagina's passen zich aan het kleine sc
 
 Een overzicht van al je Google-contacten, met profielfoto of initialen, op alfabet. Dit is de startpagina.
 
-- **Zoeken** op naam, bedrijf, functie, e-mail, telefoonnummer (ook als je "06…" typt terwijl er "+31 6…" staat), plaats of label: op de iPhone met het vergrootglas onderin, op de laptop in het zoekveld boven de lijst.
+- **Zoeken** op naam, bedrijf, functie, e-mail, telefoonnummer (ook als je "06…" typt terwijl er "+31 6…" staat), plaats, label of de naam van een partner of kind: op de iPhone met het vergrootglas onderin, op de laptop in het zoekveld boven de lijst.
 - **Labels:** boven de lijst staan de meest gebruikte labels als knopjes; via **Labels ▾** kies je een ander label. Er staan alleen labels in die echt in Google Contacts bestaan.
 - **Alfabet:** op de iPhone staat rechts langs de rand A–Z. Schuif er met je duim langs en je springt naar die letter.
 - **Tik of klik op een contact** voor de contactkaart. Op de iPhone schuift die over het scherm (**‹** of terugvegen brengt je terug naar de lijst); op de laptop staat hij rechts naast de lijst.
   - Bovenaan de **foto**, groot, met dezelfde foto vervaagd als achtergrond, en de naam en functie.
   - Daaronder vijf ronde knoppen: **bericht**, **bel**, **WhatsApp**, **mail** en **route**. Een knop is grijs als het gegeven ontbreekt.
   - **Route** werkt per toestel anders. Op de **iPhone** (en iPad) kies je onderin **Waze**, **Google Maps** of **Apple Kaarten**; de app die je kiest opent meteen met de route (staat die app niet op je telefoon, dan opent de website). Op **Windows** (en andere computers) gaat Route direct naar de route in Google Maps.
-  - Dan de gegevens in blokken: telefoonnummers, e-mail, adressen, verjaardag, links, labels en notitie. Elke regel heeft een **gekleurd icoontje** en daarboven de soort in tekst:
+  - Dan de gegevens in blokken: telefoonnummers, e-mail, adressen, verjaardag, partner en kinderen, links, labels en notitie. Elke regel heeft een **gekleurd icoontje** en daarboven de soort in tekst:
 
     | Icoon | Soort |
     |---|---|
@@ -152,10 +152,12 @@ Een overzicht van al je Google-contacten, met profielfoto of initialen, op alfab
     | 🏠 huisje (oranje) | **adres · thuis** (🏢 gebouw bij **adres · werk**, 📍 speld bij een ander adres) |
     | 🎂 taart (roze) | **verjaardag** |
     | LinkedIn-logo / 🌐 wereldbol | **LinkedIn**, **website** of **link** |
+    | 👥 twee poppetjes (roze) | **partner**, **kind** en andere familie |
     | 🏷 label / 🗒 notitieblok | **labels** en **notitie** |
 
   - **Snelknoppen rechts op de regel:** bij een mobiel nummer **WhatsApp** en **bericht**, bij een vast nummer **bellen**, bij een e-mailadres **kopiëren** (het knopje wordt even een groen vinkje).
   - **Extra informatie:** bij de verjaardag staat hoe oud iemand wordt en wanneer ("wordt 23 · over 65 dagen", "morgen jarig", "wordt vandaag 40 🎉"). Bij een adres staat hoe ver het van je af is ("145 km van je"). Dat laatste alleen als je locatie bekend is: doordat je in het afgelopen uur op de **Kaart** de locatieknop gebruikte, of doordat je de app eerder toestemming gaf. De contactkaart vraagt zelf nooit om je locatie, en je locatie gaat nergens naartoe.
+  - **Partner, kinderen en familie:** staat bij een contact een partner of kind (in Google Contacts heet dat "relaties"), dan zie je dat als "partner" of "kind" met de naam. Staat die persoon ook in je contacten, dan is de naam een link naar dat contact, met erbij wanneer die jarig is. Het werkt ook andersom: noemt Esther Peter als partner, dan staat op de kaart van Peter "partner van Esther", ook als dat bij Peter zelf niet is ingevuld. Een kind met alleen een voornaam ("Sophie") wordt gevonden als "Sophie" met de achternaam van de ouder in je contacten staat.
   - Een adres laat alle regels zien, ook de tweede adresregel uit Google Contacts. Bij elk adres staan **🗺 Kaart** (Google Maps) en **🧭 Route**. Route werkt zoals de ronde knop: kiezen op de iPhone, direct Google Maps op Windows.
   - Op een schermafbeelding (zie hieronder) blijven de icoontjes staan; de snelknoppen, afstand en knoppen verdwijnen.
   - Knopjes **Google Contacts ↗** en **Google Foto's ↗** (zoekt in Google Foto's op de naam; werkt als je in Google Foto's gezichten een naam hebt gegeven).
@@ -165,7 +167,8 @@ Een overzicht van al je Google-contacten, met profielfoto of initialen, op alfab
 
   Je ziet dan een **schone kaart**: alleen de gekozen gegevens, zonder knoppen en zonder tabbalk. Maak je schermafbeelding (iPhone: zijknop + volume omhoog) en verstuur hem. Eén tik op de kaart brengt je terug; **Alles weer tonen** of een ander contact openen zet alles terug. Er verandert niets in Google.
 - **📤 Delen** (rechtsboven op de kaart): als visitekaartje (`.vcf`) of als schermafbeelding (zie hierboven). Het visitekaartje: Vink aan wat er mee gaat (foto, functie, elk telefoonnummer, e-mailadres en adres, verjaardag, links; de notitie staat standaard uit). Op de iPhone tik je op **Delen…** en kies je WhatsApp, AirDrop, Berichten of Mail; de ontvanger tikt op het kaartje en kan het opslaan in zijn of haar contacten. Op de computer download je het kaartje met **Download (.vcf)**.
-- **Wijzig** (rechtsboven op de kaart): profielfoto, naam, functie en werkgever, telefoonnummers en e-mailadressen (meerdere, met soort), alle adressen (thuis/werk/overig, met **Adresregel 2** voor bijvoorbeeld een gebouwnaam of toevoeging; toevoegen en weghalen kan), verjaardag (jaar mag leeg), links, Google-labels en notitie. Klik **Bekijk wijzigingen**: je ziet per veld **nu** (rood) en **wordt** (groen). Pas met **Opslaan in Google** wordt het opgeslagen. Met **✕** linksboven stop je zonder op te slaan.
+- **▦ QR-code** (in Delen): de aangevinkte gegevens als QR-code. De ander scant hem met de camera van zijn of haar telefoon en kan je meteen opslaan, zonder app en zonder internet. Een foto past niet in een QR-code. Vink **Dit is mijn eigen visitekaartje** aan, dan onthoudt de app welk contact jij bent en welke gegevens erin staan. Je opent je QR-code daarna met twee tikken: het rondje met je initialen → **📇 Mijn visitekaartje (QR-code)**. (Zonder dat vinkje zoekt de app je eigen contact op het e-mailadres van je Google-account, met functie, telefoon, e-mail en links.)
+- **Wijzig** (rechtsboven op de kaart): profielfoto, naam, functie en werkgever, telefoonnummers en e-mailadressen (meerdere, met soort), alle adressen (thuis/werk/overig, met **Adresregel 2** voor bijvoorbeeld een gebouwnaam of toevoeging; toevoegen en weghalen kan), verjaardag (jaar mag leeg), **partner, kinderen en familie** (kies de naam uit je contacten of typ hem, met de soort: partner, echtgenoot, kind, moeder, vader, broer, zus, familie, vriend(in) …), links, Google-labels en notitie. Klik **Bekijk wijzigingen**: je ziet per veld **nu** (rood) en **wordt** (groen). Pas met **Opslaan in Google** wordt het opgeslagen. Met **✕** linksboven stop je zonder op te slaan.
 - **Contact verwijderen:** helemaal onderaan het bewerkscherm (✎ Wijzig) staat **Contact verwijderen…**. Je ziet eerst wie er weggaat; pas met **Ja, verwijderen** gebeurt het. Vooraf zet de app een back-up van dat contact in je Google Drive. Spijt? In het **Logboek** zet je het met **↶ Terugdraaien** terug (met een nieuw intern nummer).
 - **Profielfoto** (bovenaan het bewerkscherm):
   - **📷 Foto toevoegen** of **Andere foto**: kies een foto uit je fotobibliotheek, of maak er op de iPhone direct een met de camera. De foto wordt vierkant bijgesneden; met de schuifjes **Zoom**, **Links/rechts** en **Boven/onder** zet je het gezicht goed in het rondje.
@@ -182,6 +185,7 @@ Andere gegevens van een contact die het formulier niet toont (zoals een tweede w
 
 - **Vandaag jarig** (oranje blok): met foto, de leeftijd die iemand wordt (als het geboortejaar bekend is) en ronde knoppen voor **WhatsApp**, **Bellen**, **Mailen** en **Contact**. Contact opent het contact op de pagina Contacten. (Een webpagina kan op de iPhone geen bepaald contact in de Contacten-app van Apple openen; dat staat Apple niet toe.)
 - **Komende 30 dagen:** dezelfde knoppen, kleiner.
+- Staat iemand als partner of kind bij een ander contact, dan staat dat onder de naam, bijvoorbeeld "kind van Esther Korteweg" (zie Contacten → Partner, kinderen en familie).
 - **Het hele jaar:** twaalf maanden, te beginnen bij de huidige maand. Vandaag is gemarkeerd, verjaardagen die deze maand al geweest zijn staan lichter. Zoek op naam of filter op label.
 - **Agenda-bestand (.ics) met herinnering om 08:00:** alle (getoonde) verjaardagen als jaarlijks terugkerende afspraken, elk met een melding om 08:00 op de dag zelf. Te importeren in Apple Agenda of Outlook. Nieuwe verjaardagen komen er pas in als je het bestand opnieuw downloadt en importeert. Gebruik je Google Agenda, dan kun je daar ook de agenda **Verjaardagen** aanzetten, die dezelfde verjaardagen uit Google Contacts laat zien.
 - Verjaardagen aanvullen of verbeteren doe je op de pagina **Contacten** (✎ Bewerken).

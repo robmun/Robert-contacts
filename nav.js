@@ -88,6 +88,7 @@
     openSheet(`<h4>${(me?.name || 'Account').replace(/[<>&]/g, '')}</h4><div class="it" style="pointer-events:none">${SVG.sync}<span>${d.people ? d.people.length + ' contacten' : 'Nog geen contacten opgehaald'}
       <small>${d.syncedAt ? 'bijgewerkt ' + ago(d.syncedAt) : ''}${navigator.onLine === false ? ' · geen internet' : logged ? ' · ingelogd' : ' · niet ingelogd'}${A.VERSION ? ' · versie ' + A.VERSION : ''}</small></span></div>
       <button class="bigbtn" data-sb="sync">${logged ? 'Synchroniseren' : 'Inloggen en synchroniseren'}</button>
+      ${d.people ? '<a class="chk-again" href="contacten.html#mijnkaart" style="text-decoration:none">📇 Mijn visitekaartje (QR-code)</a>' : ''}
       <button class="chk-again" id="navCheck">🩺 Werkt alles? Controleren</button>${d.people ? '<button class="plain" data-sb="logout">Uitloggen en kopie wissen</button>' : ''}`);
   };
   // controle: elk punt groen/oranje/rood met uitleg; met een schermafbeelding hiervan kan Robert laten zien wat er mis is

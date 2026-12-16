@@ -29,11 +29,12 @@ const IC = {
   tag: sv('<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8a1.5 1.5 0 0 1 0 2.1l-6.9 6.9a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.4"/>'),
   note: sv('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>'),
   copy: sv('<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>'),
-  check: sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>')
+  check: sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  people: sv('<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.4.2 4.1 1.8 4.5 4.6"/>')
 };
 // kleuren per soort (zelfde tint in licht en donker)
 const ICOL = { mobile: '#1aa775', phone: '#0f8a63', phoneWork: '#0f8a63', fax: '#8a8f98', pager: '#8a8f98', mail: '#2f86e0', at: '#1c64b3',
-  home: '#e0663a', work: '#c2552f', pin: '#e0663a', cake: '#e0517f', linkedin: '#0a66c2', globe: '#6a5acd', tag: '#8a8f98', note: '#c9940a' };
+  home: '#e0663a', work: '#c2552f', pin: '#e0663a', cake: '#e0517f', linkedin: '#0a66c2', globe: '#6a5acd', tag: '#8a8f98', note: '#c9940a', people: '#d0568a' };
 // Nederlands 06-nummer? Dan is het mobiel, ook als het in Google als "overig" of zonder soort staat
 const isMobileNr = v => { const d = String(v || '').replace(/\(0\)/g, '').replace(/\D/g, '').replace(/^00/, ''); return /^316\d{8}$/.test(d) || /^06\d{8}$/.test(d); };
 function phoneKind(x) {
@@ -95,6 +96,7 @@ App.Data.onChange(d => {
   $('#gStatus').hidden = true; $('#layout').hidden = false;
   const h = location.hash.match(/^#c(.+)$/);
   if (h && !state.deep && state.byRes.has('people/' + h[1])) { state.deep = true; state.sel = 'people/' + h[1]; state.mode = 'view'; openDetail(false); }
+  if (location.hash === '#mijnkaart' && !state.deep) { state.deep = true; queueMicrotask(openMyCard); }
   renderList();
   if (state.mode === 'view' && (state.sel || wide())) { if (!state.sel && wide()) state.sel = state.people[0]?.resourceName || null; renderDetail(); }
 });
@@ -105,10 +107,11 @@ const sortName = p => normText(p.names?.[0]?.givenName || gName(p)) + ' ' + norm
 function indexAll() {
   state.people.forEach(p => {
     p._hay = normText([gName(p), ...(p.organizations || []).flatMap(o => [o.name, o.title]), ...(p.emailAddresses || []).map(e => e.value),
-      ...(p.addresses || []).flatMap(a => [a.city, a.streetAddress, a.extendedAddress, a.formattedValue]), ...allLabels(p)].filter(Boolean).join(' '))
+      ...(p.addresses || []).flatMap(a => [a.city, a.streetAddress, a.extendedAddress, a.formattedValue]), ...allLabels(p), ...(p.relations || []).map(x => x.person)].filter(Boolean).join(' '))
       + ' ' + (p.phoneNumbers || []).map(x => { const d = (x.canonicalForm || x.value || '').replace(/\D/g, '').replace(/^00/, ''); return d + ' ' + (d.startsWith('31') ? '0' + d.slice(2) : ''); }).join(' ');
     p._sort = sortName(p);
   });
+  state.relIdx = App.Rel.index(state.people);
   state.people.sort((a, b) => a._sort.localeCompare(b._sort, 'nl'));
 }
 
@@ -159,7 +162,7 @@ let t = null;
 $('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => renderList(), 110); });
 $('#rows').addEventListener('click', e => {
   const b = e.target.closest('[data-rn]'); if (!b) return;
-  state.sel = b.dataset.rn; state.mode = 'view'; state.hidden = new Set(); state.share = false; state.shot = false; state.clean = false; state.pasteNote = '';
+  state.sel = b.dataset.rn; state.mode = 'view'; state.hidden = new Set(); state.share = false; state.qr = false; state.shot = false; state.clean = false; state.pasteNote = '';
   document.querySelectorAll('.crow.on').forEach(r => r.classList.remove('on')); b.classList.add('on');
   renderDetail(); openDetail();
 });
@@ -247,6 +250,8 @@ function renderDetail() {
         return f(esc(k.label), `${esc(tx)}${state.shot || clean ? '' : `<div class="minis"><a class="chipbtn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">🗺 Kaart</a>${App.routeMenu(tx)}</div>`}`, 'adr' + i,
           { ic: k.ic, pill: state.shot || clean ? '' : `<span class="pill" data-dist="${i}" style="--pc:${ICOL.home}"></span>` }); }))}
       ${card([f('verjaardag', esc(bdayText(p.birthdays?.[0])), 'bday', { ic: 'cake', pill: (b => b ? `<span class="pill" style="--pc:${ICOL.cake}">${b}</span>` : '')(bdayInfo(p.birthdays?.[0])) })])}
+      ${card(relRows(p).map((x, i) => f(esc(x.label), x.to ? `<a href="#c${esc(x.to.resourceName.split('/')[1])}">${esc(x.name)}</a>` : esc(x.name), 'rel' + i,
+        { ic: 'people', pill: x.to && !state.shot && !clean && bdayInfo(x.to.birthdays?.[0]) ? `<span class="pill" style="--pc:${ICOL.cake}">🎂 ${esc(bdayInfo(x.to.birthdays[0]))}</span>` : '' })))}
       ${card((p.urls || []).map((x, i) => { const li = App.liSlug(x.value);
         return f(li ? 'LinkedIn' : (x.type === 'blog' ? 'blog' : x.type === 'homePage' ? 'website' : 'link'), `<a href="${esc(/^https?:/.test(x.value) ? x.value : 'https://' + x.value)}" target="_blank" rel="noopener">${esc(x.value.replace(/^https?:\/\/(www\.)?/, ''))}</a>`, 'url' + i, { ic: li ? 'linkedin' : 'globe' }); }))}
       ${card([f('labels', esc(labels.join(', ')), 'labels', { ic: 'tag' }), f('notitie', esc(note), 'note', { ic: 'note' })])}
@@ -269,10 +274,15 @@ $('#detail').addEventListener('click', e => {
     state.share = false; state.clean = true; renderDetail(); $('#detail').scrollTop = 0; scrollTo({ top: 0 }); return;
   }
   if (id === 'unhide') { state.hidden = new Set(); renderDetail(); return; }
-  if (id === 'share') { state.share = !state.share; renderDetail(); if (state.share) setTimeout(() => $('.sharebox')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50); return; }
+  if (id === 'share') { state.share = !state.share; state.qr = false; renderDetail(); if (state.share) setTimeout(() => $('.sharebox')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50); return; }
   if (id === 'pasteGo') { pasteGo(); return; }
   if (id === 'pasteMerge') { const m = state.byRes.get(e.target.dataset.rn); state.sel = m.resourceName; state.form = mergeForm(toForm(m), state.parsed); state.pasteNote = `<div class="pastenote ok">Gegevens uit de tekst zijn toegevoegd aan <b>${esc(gName(m))}</b>. Controleer ze en klik op <b>Bekijk wijzigingen</b>.</div>`; state.mode = 'edit'; renderList(); renderDetail(); return; }
-  if (id === 'shareCancel') { state.share = false; renderDetail(); return; }
+  if (id === 'shareCancel') { state.share = false; state.qr = false; if (location.hash === '#mijnkaart') history.replaceState(history.state, '', '#c' + state.sel.split('/')[1]); renderDetail(); return; }
+  if (id === 'shareQr') { document.querySelectorAll('[data-sh]').forEach(c => { state.shareItems[+c.dataset.sh].on = c.checked; }); makeQr(state.byRes.get(state.sel)); return; }
+  if (id === 'qrBack') { const keep = state.qrItems.map(x => x.on); state.qr = false; renderDetail(); state.shareItems.forEach((x, i) => { x.on = keep[i]; }); document.querySelectorAll('[data-sh]').forEach(c => { c.checked = state.shareItems[+c.dataset.sh].on; }); return; }
+  if (id === 'qrMine') { const on = e.target.closest('#qrMine').checked;
+    if (on) App.lsSet(MINE, JSON.stringify({ rn: state.sel, keys: state.qrItems.filter(x => x.on).map(x => x.hk) })); else { try { localStorage.removeItem(MINE); } catch (er) {} }
+    App.Bar.note(on ? '📇 Bewaard: dit is je visitekaartje. Je vindt het voortaan achter het rondje met je initialen.' : 'Niet meer je eigen visitekaartje.'); setTimeout(() => App.Bar.note(''), 5000); return; }
   if (id === 'shareGo' || id === 'shareDl') { shareCard(id === 'shareDl'); return; }
   if (id === 'back') { state.shot = false; document.body.classList.remove('shotmode'); goBack(); return; }
   if (id === 'edit') { state.form = toForm(state.byRes.get(state.sel)); state.mode = 'edit'; renderDetail(); $('#detail').scrollTop = 0; return; }
@@ -285,16 +295,25 @@ $('#detail').addEventListener('click', e => {
   if (id === 'photoDel') { readForm(); state.form.photo = { del: true }; renderDetail(); return; }
   if (id === 'photoUndo') { readForm(); state.form.photo = null; renderDetail(); return; }
   const b = e.target.closest('[data-addrow]'); if (b) { readForm(); const k = b.dataset.addrow;
-    state.form[k].push(k === 'addrs' ? { street: '', street2: '', l2: 'ext', postal: '', city: '', country: '', type: 'home', orig: -1 } : { value: '', type: k === 'phones' ? 'mobile' : k === 'emails' ? 'home' : '' }); renderDetail(); return; }
+    state.form[k].push(k === 'addrs' ? { street: '', street2: '', l2: 'ext', postal: '', city: '', country: '', type: 'home', orig: -1 } : { value: '', type: k === 'phones' ? 'mobile' : k === 'emails' ? 'home' : k === 'rels' ? 'partner' : '' }); renderDetail(); return; }
   const x = e.target.closest('[data-delrow]'); if (x) { readForm(); state.form[x.dataset.delrow].splice(+x.dataset.i, 1); renderDetail(); }
 });
 
 // Een ander contact via het adres (#c123), bijvoorbeeld vanuit Verjaardagen of het Logboek
 window.addEventListener('hashchange', () => {
+  if (location.hash === '#mijnkaart') { openMyCard(); return; }
   const h = location.hash.match(/^#c(.+)$/); if (!h || !state.byRes.has('people/' + h[1])) return;
-  state.sel = 'people/' + h[1]; state.mode = 'view'; state.hidden = new Set(); state.share = false; state.shot = false; state.pasteNote = '';
+  state.sel = 'people/' + h[1]; state.mode = 'view'; state.hidden = new Set(); state.share = false; state.qr = false; state.shot = false; state.pasteNote = '';
   renderList(); renderDetail(); openDetail(false);
 });
+
+/* ---------- relaties op de kaart: wat bij dit contact staat, en wie dit contact zelf noemt ("kind van Esther") ---------- */
+function relRows(p) {
+  const out = [], seen = new Set();
+  (p.relations || []).filter(x => x.person).forEach(x => { const to = App.Rel.find(state.relIdx, x.person, p); if (to) seen.add(to); out.push({ label: App.Rel.label(x), name: to ? gName(to) : x.person, to }); });
+  App.Rel.backrefs(state.people, state.relIdx, p).forEach(({ by, rel }) => { if (seen.has(by)) return; seen.add(by); out.push({ label: App.Rel.label(rel) + ' van', name: gName(by), to: by }); });
+  return out;
+}
 
 /* ---------- afstand tot een adres ("12 km van je") ----------
    Alleen als je locatie al bekend is: via de GPS-knop op de kaart (laatste uur), of als je de app
@@ -448,10 +467,54 @@ function shareItems(p) {
   return it;
 }
 function shareHtml(p) {
+  if (state.qr) return qrHtml(p);
   state.shareItems = shareItems(p);
   return `<div class="sharebox"><b>Delen</b><div class="status">Kies wat er mee gaat. Als <b>visitekaartje</b>: de ontvanger tikt erop en kan het opslaan in zijn of haar contacten. Of als <b>schermafbeelding</b>: je ziet de kaart met alleen wat je hebt aangevinkt, zonder knoppen, klaar om een schermafbeelding van te maken.</div>
     <div class="shitems">${state.shareItems.map((x, i) => `<label><input type="checkbox" data-sh="${i}" ${x.on ? 'checked' : ''}> <span class="shl">${esc(x.label)}</span> ${esc(x.text.length > 80 ? x.text.slice(0, 80) + '…' : x.text)}</label>`).join('')}</div>
-    <div class="row">${navigator.share ? '<button id="shareGo">📤 Visitekaartje…</button>' : ''}<button class="ghost" id="shareDl">⬇ Visitekaartje (.vcf)</button><button class="ghost" id="shareShot">✂︎ Schermafbeelding</button><button class="ghost" id="shareCancel">Annuleren</button><span class="status" id="shareMsg"></span></div></div>`;
+    <div class="row">${navigator.share ? '<button id="shareGo">📤 Visitekaartje…</button>' : ''}<button class="ghost" id="shareDl">⬇ Visitekaartje (.vcf)</button><button class="ghost" id="shareQr">▦ QR-code</button><button class="ghost" id="shareShot">✂︎ Schermafbeelding</button><button class="ghost" id="shareCancel">Annuleren</button><span class="status" id="shareMsg"></span></div></div>`;
+}
+/* ---------- QR-code: het visitekaartje (zonder foto) als code die je met de camera van een telefoon scant ---------- */
+const MINE = 'li2g.mijnkaart';
+const myStored = () => { try { return JSON.parse(App.lsGet(MINE) || 'null'); } catch (e) { return null; } };
+// je eigen contact: wat je zelf als "mijn kaartje" aanwees, anders het contact met het e-mailadres van je Google-account
+function myContact() {
+  const st = myStored(); if (st?.rn && state.byRes.has(st.rn)) return state.byRes.get(st.rn);
+  let me = App.Data.me; try { me = me?.email ? me : JSON.parse(App.lsGet('li2g.me') || 'null'); } catch (e) {}
+  const em = (me?.email || '').toLowerCase(); if (!em) return null;
+  return state.people.find(p => (p.emailAddresses || []).some(x => (x.value || '').toLowerCase() === em)) || null;
+}
+let qrLib;
+const loadQr = () => qrLib || (qrLib = new Promise((ok, no) => { if (window.qrcode) return ok();
+  const sc = document.createElement('script'); sc.src = 'qr.js?v=' + (window.APP_V || ''); sc.onload = ok; sc.onerror = () => { qrLib = null; no(new Error('QR-onderdeel kon niet laden (geen internet?)')); }; document.head.appendChild(sc); }));
+async function makeQr(p) {
+  const msg = $('#shareMsg'); if (msg) msg.textContent = 'QR-code maken…';
+  const items = state.shareItems.map(x => ({ ...x }));   // vastleggen: de lijst kan tijdens het wachten opnieuw getekend worden
+  try {
+    await loadQr(); qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+    const text = await buildVcard(p, items.map(x => x.k === 'photo' ? { ...x, on: false } : x));
+    try { const q = qrcode(0, 'M'); q.addData(text, 'Byte'); q.make(); state.qrSvg = q.createSvgTag({ cellSize: 6, margin: 4, scalable: true }); state.qrErr = ''; }
+    catch (e) { state.qrSvg = ''; state.qrErr = 'Te veel gegevens voor één QR-code. Ga terug en vink een paar dingen uit (bijvoorbeeld de notitie of een adres).'; }
+    state.qrItems = items; state.qr = true; renderDetail(); setTimeout(() => $('.qrbox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+  } catch (e) { if (msg) { msg.className = 'status err'; msg.textContent = e.message; } }
+}
+function qrHtml(p) {
+  const mine = myContact() === p, chosen = state.qrItems.filter(x => x.on && x.k !== 'photo').map(x => x.k === 'org' ? 'functie' : x.label).filter((v, i, a) => a.indexOf(v) === i);
+  return `<div class="sharebox qrbox"><b>QR-code${mine ? ' · mijn visitekaartje' : ''}</b>
+    ${state.qrErr ? `<p class="status err">${esc(state.qrErr)}</p>` : `<div class="qr">${state.qrSvg}</div>
+    <p class="status">Laat de ander dit scannen met de camera van zijn of haar telefoon. Er verschijnt dan een contactkaartje om op te slaan, zonder app en zonder internet. Erin staan: naam, ${esc(chosen.join(', ') || 'alleen de naam')}. (Een foto past niet in een QR-code.)</p>`}
+    <label class="mine"><input type="checkbox" id="qrMine" ${mine && myStored()?.rn === p.resourceName ? 'checked' : ''}><span>Dit is <b>mijn eigen</b> visitekaartje (met deze keuze van gegevens)</span></label>
+    <div class="row"><button class="ghost" id="qrBack">← Andere gegevens kiezen</button><button class="ghost" id="shareCancel">Klaar</button></div></div>`;
+}
+function openMyCard() {
+  if (!state.people?.length) return;
+  const p = myContact();
+  if (!p) { App.Bar.note('📇 De app weet nog niet welk contact jij bent. Open je eigen contact, tik op Delen → ▦ QR-code en vink "Dit is mijn eigen visitekaartje" aan.'); setTimeout(() => App.Bar.note(''), 9000); return; }
+  state.sel = p.resourceName; state.mode = 'view'; state.hidden = new Set(); state.shot = false; state.clean = false; state.share = true; state.qr = false;
+  renderList(); renderDetail(); openDetail(false);
+  // standaard: functie, telefoon, e-mail en links; adres, verjaardag, labels en notitie niet (tenzij je zelf iets anders bewaarde)
+  const keys = myStored()?.rn === p.resourceName ? myStored().keys : null;
+  state.shareItems.forEach(x => { x.on = keys ? keys.includes(x.hk) : ['org', 'tel', 'email', 'url'].includes(x.k); });
+  makeQr(p);
 }
 const vEsc = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
 async function photoB64(p) {
@@ -499,6 +562,7 @@ function toForm(p) {
   const list = (arr, def) => (arr || []).map(x => ({ value: x.value || '', type: x.type || def }));
   return { given: n.givenName || '', family: n.familyName || '', title: o?.title || '', company: o?.name || '',
     emails: list(p?.emailAddresses, 'home'), phones: list(p?.phoneNumbers, 'mobile'), links: list(p?.urls, ''),
+    rels: (p?.relations || []).filter(x => x.person).map(x => ({ value: x.person, type: x.type === 'domesticPartner' ? 'partner' : (x.type || 'partner') })),
     addrs: (p?.addresses || []).map(addrForm),
     bd: b.day || '', bm: b.month || '', by: b.year || '', note: p ? App.noteOf(p) : '', groups: p ? (p.memberships || []).map(m => m.contactGroupMembership?.contactGroupResourceName).filter(r => state.groups.has(r)) : [] };
 }
@@ -524,10 +588,10 @@ function addrBlock() {
       <input data-a="${i}" data-k="country" value="${esc(a.country)}" placeholder="Land"></div></div>`).join('');
   return `<div class="full"><span class="flabel">Adressen</span>${rows}<button class="ghost mini" data-addrow="addrs" style="margin-top:6px">+ adres toevoegen</button></div>`;
 }
-const TYPES = { emails: [['home', 'privé'], ['work', 'werk'], ['other', 'overig']], phones: [['mobile', 'mobiel'], ['home', 'thuis'], ['work', 'werk'], ['other', 'overig']], links: [['', 'link'], ['profile', 'profiel'], ['work', 'werk'], ['homePage', 'website']] };
-const ADD = { phones: 'telefoonnummer', emails: 'e-mailadres', links: 'link' };
+const TYPES = { emails: [['home', 'privé'], ['work', 'werk'], ['other', 'overig']], phones: [['mobile', 'mobiel'], ['home', 'thuis'], ['work', 'werk'], ['other', 'overig']], links: [['', 'link'], ['profile', 'profiel'], ['work', 'werk'], ['homePage', 'website']], rels: App.Rel.TYPES };
+const ADD = { phones: 'telefoonnummer', emails: 'e-mailadres', links: 'link', rels: 'persoon' };
 function multi(key, label, ph) {
-  const rows = state.form[key].map((x, i) => `<div class="mrow"><input data-m="${key}" data-i="${i}" data-k="value" value="${esc(x.value)}" placeholder="${ph}">
+  const rows = state.form[key].map((x, i) => `<div class="mrow"><input data-m="${key}" data-i="${i}" data-k="value" value="${esc(x.value)}" placeholder="${ph}"${key === 'rels' ? ' list="cnames" autocomplete="off"' : ''}>
     <select data-m="${key}" data-i="${i}" data-k="type">${TYPES[key].map(([v, l]) => `<option value="${v}" ${v === x.type ? 'selected' : ''}>${l}</option>`).join('')}${TYPES[key].some(t => t[0] === x.type) ? '' : `<option value="${esc(x.type)}" selected>${esc(x.type)}</option>`}</select>
     <button class="ghost x" data-delrow="${key}" data-i="${i}" aria-label="verwijderen" title="verwijderen">×</button></div>`).join('');
   return `<div class="full multi"><span class="flabel">${label}</span>${rows}<button class="ghost mini" data-addrow="${key}" style="margin-top:6px">+ ${ADD[key]} toevoegen</button></div>`;
@@ -546,6 +610,8 @@ function formHtml() {
     ${multi('emails', 'E-mailadressen', 'naam@voorbeeld.nl')}
     ${addrBlock()}
     <div><span class="flabel">Verjaardag (jaar mag leeg)</span><div class="bday"><input data-f="bd" value="${esc(f.bd)}" inputmode="numeric" placeholder="dag" maxlength="2"><select data-f="bm">${months}</select><input data-f="by" value="${esc(f.by)}" inputmode="numeric" placeholder="jaar" maxlength="4"></div></div>
+    ${multi('rels', 'Partner, kinderen en familie', 'naam (kies uit je contacten of typ een naam)')}
+    <datalist id="cnames">${state.people.map(x => `<option value="${esc(gName(x))}">`).join('')}</datalist>
     ${multi('links', 'Links', 'https://www.linkedin.com/in/…')}
     ${glist.length ? `<div class="full"><span class="flabel">Labels</span><div class="lchips">${glist.map(([rn, n]) => `<label><input type="checkbox" data-g="${esc(rn)}" ${f.groups.includes(rn) ? 'checked' : ''}>${esc(n)}</label>`).join('')}</div></div>` : ''}
     <label class="full">Notitie<textarea data-f="note">${esc(f.note)}</textarea></label>
@@ -619,6 +685,7 @@ function diff() {
   const bt = x => x.bm ? `${x.bd} ${MONTHS[x.bm - 1]}${x.by ? ' ' + x.by : ''}` : '';
   cmp('Verjaardag', bt(o), bt(f), 'birthdays');
   cmp('Links', listText(o.links, 'links'), listText(f.links, 'links'), 'urls');
+  cmp('Partner, kinderen en familie', listText(o.rels, 'rels'), listText(f.rels, 'rels'), 'relations');
   cmp('Notitie', o.note, f.note, 'biographies');
   if (f.photo?.set || f.photo?.del) { const p = state.sel ? state.byRes.get(state.sel) : null; ch.push({ label: 'Profielfoto', from: p && photoUrl(p) ? 'huidige foto' : '', to: f.photo.set ? 'nieuwe foto' : '', field: 'photo', fromImg: p ? photoUrl(p) : null, toImg: f.photo.url || null }); }
   const gn = rs => rs.map(r => state.groups.get(r)).sort((a, b) => a.localeCompare(b, 'nl')).join(', ');
@@ -664,6 +731,7 @@ function buildPerson(p) {
     [['streetAddress', st], ['postalCode', a.postal], ['city', a.city], ['country', a.country]].forEach(([k, v]) => { if (v) n[k] = v; else delete n[k]; });
     return n;
   });
+  out.relations = f.rels.filter(x => x.value).map(x => ({ person: x.value, type: x.type }));
   out.birthdays = f.bm ? [{ date: { day: +f.bd, month: +f.bm, ...(f.by ? { year: +f.by } : {}) } }] : [];
   out.biographies = f.note ? [{ value: f.note, contentType: 'TEXT_PLAIN' }] : [];
   return out;
