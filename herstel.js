@@ -45,7 +45,7 @@ $('#file').addEventListener('change', e => {
 /* ---------- back-ups in Google Drive ---------- */
 const BK_KIND = { wekelijks: 'Wekelijkse back-up (alle contacten)', handmatig: 'Volledige back-up (zelf gemaakt)', 'voor-linkedin': 'Vóór LinkedIn-sync',
   'voor-opschonen-samenvoegen': 'Vóór samenvoegen (Opschonen)', 'voor-opschonen-telefoon': 'Vóór telefoonnummers (Opschonen)', 'voor-opschonen-adressen': 'Vóór adressen (Opschonen)',
-  'voor-opschonen-namen': 'Vóór namen (Opschonen)', 'voor-opschonen-verwijderd': 'Vóór verwijderen (Opschonen)', 'voor-terugzetten-gegevens': 'Vóór terugzetten (gegevens)',
+  'voor-opschonen-namen': 'Vóór namen (Opschonen)', 'voor-opschonen-verwijderd': 'Vóór verwijderen (Opschonen)', 'voor-contacten-verwijderd': 'Vóór verwijderen (Contacten)', 'voor-terugzetten-gegevens': 'Vóór terugzetten (gegevens)',
   'voor-terugzetten-labels-notities': 'Vóór terugzetten (labels en notities)' };
 const bkKind = n => { const b = n.replace(/^backup-/, '').replace(/-\d{4}-\d{2}-\d{2}-\d{4}\.json$/, ''); return BK_KIND[b] || b; };
 let bkShown = false;

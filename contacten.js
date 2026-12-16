@@ -198,11 +198,12 @@ const goBack = () => { if (history.state?.detail) history.back(); else closeDeta
 /* ---------- contactkaart ---------- */
 const bdayText = b => { const d = b?.date; if (!d?.month) return b?.text || ''; return `${d.day} ${MONTHS[d.month - 1]}${d.year ? ' ' + d.year : ''}`; };
 const addrText = App.addrText;
-function topbar(title, right = '') { return `<div class="ftop"><button class="rbtn" id="${state.mode === 'review' ? 'backedit' : 'cancel'}" aria-label="Terug">${state.mode === 'review' ? I.back : I.close}</button><h2>${title}</h2>${right}</div>`; }
+function topbar(title, right = '') { return `<div class="ftop"><button class="rbtn" id="${state.mode === 'review' || state.mode === 'delete' ? 'backedit' : 'cancel'}" aria-label="Terug">${state.mode === 'review' || state.mode === 'delete' ? I.back : I.close}</button><h2>${title}</h2>${right}</div>`; }
 function renderDetail() {
   const el = $('#detail');
   if (state.mode === 'paste') { el.innerHTML = topbar('Nieuw contact uit tekst') + `<div class="fbody pastebox">${pasteHtml()}</div>`; return; }
   if (state.mode === 'edit') { const isNew = !state.sel; el.innerHTML = topbar(isNew ? 'Nieuw contact' : 'Bewerken: ' + esc(gName(state.byRes.get(state.sel)))) + `<div class="fbody">${state.pasteNote || ''}${formHtml()}</div>`; return; }
+  if (state.mode === 'delete') { el.innerHTML = topbar('Contact verwijderen') + `<div class="fbody">${deleteHtml()}</div>`; return; }
   if (state.mode === 'review') { el.innerHTML = topbar(state.sel ? 'Wijzigingen opslaan' : 'Nieuw contact aanmaken') + `<div class="fbody">${reviewHtml()}</div>`; return; }
   const p = state.byRes.get(state.sel);
   if (!p) { el.innerHTML = '<div class="empty-detail">Kies een contact uit de lijst</div>'; return; }
@@ -279,6 +280,8 @@ $('#detail').addEventListener('click', e => {
   if (id === 'review') { readForm(); const ch = diff(); if (!ch.length) { $('#fmsg').textContent = 'Er is niets veranderd.'; return; } if (!state.form.given && !state.form.family && !state.form.company) { $('#fmsg').textContent = 'Vul minstens een naam of bedrijf in.'; return; } state.mode = 'review'; renderDetail(); $('#detail').scrollTop = 0; return; }
   if (id === 'backedit') { state.mode = 'edit'; renderDetail(); return; }
   if (id === 'save') { save(); return; }
+  if (id === 'delAsk') { readForm(); state.mode = 'delete'; renderDetail(); $('#detail').scrollTop = 0; return; }
+  if (id === 'delYes') { removeContact(); return; }
   if (id === 'photoDel') { readForm(); state.form.photo = { del: true }; renderDetail(); return; }
   if (id === 'photoUndo') { readForm(); state.form.photo = null; renderDetail(); return; }
   const b = e.target.closest('[data-addrow]'); if (b) { readForm(); const k = b.dataset.addrow;
@@ -547,7 +550,8 @@ function formHtml() {
     ${glist.length ? `<div class="full"><span class="flabel">Labels</span><div class="lchips">${glist.map(([rn, n]) => `<label><input type="checkbox" data-g="${esc(rn)}" ${f.groups.includes(rn) ? 'checked' : ''}>${esc(n)}</label>`).join('')}</div></div>` : ''}
     <label class="full">Notitie<textarea data-f="note">${esc(f.note)}</textarea></label>
   </div>
-  <div class="row" style="margin-top:16px"><button id="review">Bekijk wijzigingen</button><button class="ghost" id="cancel">Annuleren</button><span id="fmsg" class="status err"></span></div>`;
+  <div class="row" style="margin-top:16px"><button id="review">Bekijk wijzigingen</button><button class="ghost" id="cancel">Annuleren</button><span id="fmsg" class="status err"></span></div>
+  ${isNew ? '' : `<div class="delzone"><button class="danger" id="delAsk">Contact verwijderen…</button></div>`}`;
 }
 /* ---------- profielfoto: toevoegen, vervangen, verwijderen ---------- */
 // Google kent twee soorten foto's: een foto die je zelf bij het contact zette (die kun je verwijderen)
@@ -663,6 +667,35 @@ function buildPerson(p) {
   out.birthdays = f.bm ? [{ date: { day: +f.bd, month: +f.bm, ...(f.by ? { year: +f.by } : {}) } }] : [];
   out.biographies = f.note ? [{ value: f.note, contentType: 'TEXT_PLAIN' }] : [];
   return out;
+}
+/* ---------- contact verwijderen: eerst bevestigen, dan back-up in Drive, dan weg (terug te draaien in het Logboek) ---------- */
+const ALLF = 'addresses,biographies,birthdays,calendarUrls,clientData,emailAddresses,events,externalIds,genders,imClients,interests,locales,locations,memberships,miscKeywords,names,nicknames,occupations,organizations,phoneNumbers,photos,relations,sipAddresses,urls,userDefined,metadata';
+function deleteHtml() {
+  const p = state.byRes.get(state.sel); if (!p) return '';
+  const o = primaryOrg(p), n = (k, een, meer) => { const c = (p[k] || []).length; return c ? `${c} ${c === 1 ? een : meer}` : ''; };
+  const what = [n('phoneNumbers', 'telefoonnummer', 'telefoonnummers'), n('emailAddresses', 'e-mailadres', 'e-mailadressen'), n('addresses', 'adres', 'adressen'),
+    (p.birthdays || []).length ? 'verjaardag' : '', App.noteOf(p) ? 'notitie' : ''].filter(Boolean).join(', ');
+  return `<div class="delcard">${avatar(p, 'av big')}<div><b>${esc(gName(p))}</b>${o ? `<small>${esc([o.title, o.name].filter(Boolean).join(' @ '))}</small>` : ''}${what ? `<small>${esc(what)}</small>` : ''}</div></div>
+    <p>Dit contact wordt uit <b>Google Contacts</b> verwijderd, en dus ook van je iPhone en andere toestellen.</p>
+    <p class="hint">Vooraf zet de app een back-up van dit contact in je Google Drive. Spijt? In het <b>Logboek</b> zet je het met <b>↶ Terugdraaien</b> terug (het krijgt dan wel een nieuw intern nummer).</p>
+    <div class="row" style="margin-top:14px"><button class="danger" id="delYes">Ja, verwijderen</button><button class="ghost" id="backedit">← Terug</button><span id="dmsg" class="status"></span></div>`;
+}
+async function removeContact() {
+  const p = state.byRes.get(state.sel), msg = $('#dmsg'); if (!p) return;
+  $('#delYes').disabled = true; msg.className = 'status'; msg.textContent = 'Back-up maken…';
+  App.Run.start();
+  try {
+    const full = (await api(`people:batchGet?resourceNames=${encodeURIComponent(p.resourceName)}&personFields=${ALLF}`)).responses?.[0]?.person || p;
+    await App.Backup.before({ app: 'contacten', versie: App.VERSION, opgeslagen: new Date().toISOString(), verwijderd: [full] }, 'voor-contacten-verwijderd');
+    msg.textContent = 'Verwijderen…';
+    await api('people:batchDeleteContacts', { method: 'POST', body: { resourceNames: [p.resourceName] } });
+    const name = gName(p);
+    state.sel = null; state.mode = 'view'; state.hidden = new Set(); state.form = null;
+    if (!wide()) goBack();
+    await App.Data.remove(p.resourceName);   // kopie bijwerken; lijst en detail worden opnieuw getekend
+    App.Bar.note(`🗑 ${name} is verwijderd uit Google Contacts (terug te draaien in het Logboek)`); setTimeout(() => App.Bar.note(''), 6000);
+  } catch (e) { msg.className = 'status err'; msg.textContent = 'Mislukt: ' + e.message; $('#delYes').disabled = false; }
+  finally { App.Run.stop(); }
 }
 async function save() {
   const msg = $('#smsg'); $('#save').disabled = true; msg.className = 'status'; msg.textContent = 'Opslaan…';

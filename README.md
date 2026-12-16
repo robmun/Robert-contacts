@@ -166,6 +166,7 @@ Een overzicht van al je Google-contacten, met profielfoto of initialen, op alfab
   Je ziet dan een **schone kaart**: alleen de gekozen gegevens, zonder knoppen en zonder tabbalk. Maak je schermafbeelding (iPhone: zijknop + volume omhoog) en verstuur hem. Eén tik op de kaart brengt je terug; **Alles weer tonen** of een ander contact openen zet alles terug. Er verandert niets in Google.
 - **📤 Delen** (rechtsboven op de kaart): als visitekaartje (`.vcf`) of als schermafbeelding (zie hierboven). Het visitekaartje: Vink aan wat er mee gaat (foto, functie, elk telefoonnummer, e-mailadres en adres, verjaardag, links; de notitie staat standaard uit). Op de iPhone tik je op **Delen…** en kies je WhatsApp, AirDrop, Berichten of Mail; de ontvanger tikt op het kaartje en kan het opslaan in zijn of haar contacten. Op de computer download je het kaartje met **Download (.vcf)**.
 - **Wijzig** (rechtsboven op de kaart): profielfoto, naam, functie en werkgever, telefoonnummers en e-mailadressen (meerdere, met soort), alle adressen (thuis/werk/overig, met **Adresregel 2** voor bijvoorbeeld een gebouwnaam of toevoeging; toevoegen en weghalen kan), verjaardag (jaar mag leeg), links, Google-labels en notitie. Klik **Bekijk wijzigingen**: je ziet per veld **nu** (rood) en **wordt** (groen). Pas met **Opslaan in Google** wordt het opgeslagen. Met **✕** linksboven stop je zonder op te slaan.
+- **Contact verwijderen:** helemaal onderaan het bewerkscherm (✎ Wijzig) staat **Contact verwijderen…**. Je ziet eerst wie er weggaat; pas met **Ja, verwijderen** gebeurt het. Vooraf zet de app een back-up van dat contact in je Google Drive. Spijt? In het **Logboek** zet je het met **↶ Terugdraaien** terug (met een nieuw intern nummer).
 - **Profielfoto** (bovenaan het bewerkscherm):
   - **📷 Foto toevoegen** of **Andere foto**: kies een foto uit je fotobibliotheek, of maak er op de iPhone direct een met de camera. De foto wordt vierkant bijgesneden; met de schuifjes **Zoom**, **Links/rechts** en **Boven/onder** zet je het gezicht goed in het rondje.
   - **Foto verwijderen** haalt een foto weg die bij het contact is gezet.
@@ -304,7 +305,7 @@ Zet dingen terug uit een back-up.
 De app maakt zelf back-ups en zet die in de verborgen app-map van je eigen Google Drive (dezelfde map als je keuzes en het logboek). Je hoeft daarvoor niets te downloaden, en er komen dus ook geen back-upbestanden in je map Downloads terecht.
 
 - **Elke week** automatisch een volledige back-up van al je contacten, met alle gegevens. De laatste 8 blijven bewaard. Werk je op meerdere toestellen, dan telt de laatste back-up van welk toestel dan ook.
-- **Vóór elke grote wijziging** (Opschonen, LinkedIn-sync, Terugzetten) een back-up van de contacten die veranderen. De laatste 20 blijven bewaard.
+- **Vóór elke grote wijziging** (Opschonen, LinkedIn-sync, Terugzetten, een contact verwijderen) een back-up van de contacten die veranderen. De laatste 20 blijven bewaard.
 - **Zelf een maken:** op deze pagina met **Nu een volledige back-up maken**, of met **Back-up maken** op LinkedIn-sync.
 - Bovenaan deze pagina staat de lijst, met datum en soort. Klik **Gebruiken** om er een te vergelijken met je huidige contacten.
 - Lukt Drive niet (geen toestemming voor de app-map of geen internet), dan downloadt de app de back-up als bestand, zoals vroeger.
@@ -354,7 +355,7 @@ Op de pagina LinkedIn-sync staat of het werkt. Staat er "Keuzes staan alleen in 
 
 - **Niets zonder jouw bevestiging.** Elke wijziging zie je eerst (nu/wordt, of een vinkje), en pas na **Opslaan** of **Doorvoeren** gaat hij naar Google.
 - LinkedIn-sync en Aanvullen **voegen alleen toe of werken bij**. Ze verwijderen nooit contacten of gegevens. Een nieuwe functie vervangt wel de oude functie/werkgever bij dat contact.
-- Alleen **Opschonen** verwijdert contacten: de dubbelen na het samenvoegen, en onvolledige contacten die jij aanvinkt. Altijd na een bevestiging en met een back-up vooraf.
+- Alleen **Opschonen** en **Contact verwijderen** (in het bewerkscherm) verwijderen contacten: de dubbelen na het samenvoegen, onvolledige contacten die jij aanvinkt, en een contact dat jij zelf verwijdert. Altijd na een bevestiging en met een back-up vooraf.
 - LinkedIn-sync **past nooit namen aan** in Google Contacts. Een naam als "Jeroen (vader Faas) Jansen" blijft dus precies zo staan.
 - Namen vergelijken: de volgorde van de woorden en tussenvoegsels (de, van, der…) tellen niet mee, dus "Willem Vries de" op LinkedIn = "Willem de Vries" in Google. Hoofd- en kleine letters, accenten (é = e), tekst tussen haakjes en titels zoals "MBA" of "Ir." tellen ook niet mee. Twijfelt de app, dan beslist hij niets zelf.
 - **De app onthoudt koppelingen via de LinkedIn-link** in het Google-contact. Dat gebeurt in Google zelf, dus het werkt ook op een andere computer.
