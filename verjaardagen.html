@@ -29,16 +29,17 @@ main,header{max-width:1240px}
 .today .nm{font-size:20px;font-weight:700}
 .today .none{color:var(--mut);font-style:normal}
 .up{list-style:none;margin:0;padding:0}
-.up li{display:grid;grid-template-columns:62px 42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.up li{display:grid;grid-template-columns:62px 64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .up li:first-child{border-top:0}
 .dchip{display:grid;place-items:center;border-radius:14px;background:var(--acc2);color:var(--acc);line-height:1.05;padding:6px 0;text-align:center}
 .dchip b{font-size:22px}
 .dchip span{font-size:12px;text-transform:lowercase}
 .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;overflow:hidden;font-size:15px}
 .av img{width:100%;height:100%;object-fit:cover}
+.up .av{width:64px;height:64px;font-size:22px;box-shadow:0 4px 14px rgba(0,0,0,.14)}
 .av.big{width:76px;height:76px;font-size:26px;flex:none;box-shadow:0 8px 24px rgba(0,0,0,.18),0 0 0 3px rgba(255,255,255,.5)}
 .when{font-size:14px;color:var(--mut);text-align:right;white-space:nowrap}
-.when b{display:block;color:var(--fg);font-size:15px}
+.when b{color:var(--fg);font-size:15px}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ib{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--acc);min-width:48px}
 .ib .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid var(--glass-edge2);box-shadow:var(--shadow),inset 0 1px 0 var(--glass-edge)}
@@ -63,7 +64,7 @@ main,header{max-width:1240px}
 .month .empty{padding:6px 4px;font-size:15px}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
 .controls input[type=search]{flex:1 1 220px}
-@media(max-width:800px){.soon{grid-template-columns:1fr}.up li{grid-template-columns:50px 40px minmax(0,1fr);gap:10px}.up .when{grid-column:3;text-align:left}}
+@media(max-width:800px){.soon{grid-template-columns:1fr}.up li{grid-template-columns:50px 60px minmax(0,1fr);gap:10px}.up .av{width:60px;height:60px;font-size:21px}.up .when{grid-column:3;text-align:left}}
 @media(max-width:600px){.today{padding:12px 14px}.today h2{font-size:19px;margin-bottom:4px}.today .nm{font-size:18px}.year{grid-template-columns:1fr}.controls h2{width:100%}}
 </style>
 </head>

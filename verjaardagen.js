@@ -72,7 +72,7 @@ function render() {
   const up = withNext.filter(x => x.days > 0 && x.days <= 30);
   $('#upcoming').innerHTML = up.length ? up.map(x => `<li><span class="dchip"><b>${x.n.getDate()}</b><span>${SHORT[x.n.getMonth()]}</span></span>${avatar(x.p)}
     <div style="min-width:0"><b>${esc(x.name)}</b>${actions(x.p)}</div>
-    <span class="when"><b>${x.days === 1 ? 'morgen' : `over ${x.days} dagen`}</b>${x.age ? `wordt ${x.age}` : ''}</span></li>`).join('')
+    <span class="when">${x.age ? `wordt ${x.age} ` : ''}<b>${x.days === 1 ? 'morgen' : `over ${x.days} dagen`}</b></span></li>`).join('')
     : '<li class="status" style="display:block">Niemand jarig in de komende 30 dagen.</li>';
   // jaarkalender, beginnend bij de huidige maand
   const m0 = now.getMonth(); let html = '';
