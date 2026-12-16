@@ -396,12 +396,14 @@ function renderWork() {
     return `<div class="wrow" data-rn="${esc(rn)}">${avatar(p)}
       <span class="wname">${esc(gName(p))}<small>${esc([primaryOrg(p)?.title, primaryOrg(p)?.name].filter(Boolean).join(' @ '))}</small></span>
       <span class="wbtns">${li ? `<a class="chipbtn" href="${esc(liHref(li))}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ''}
-        <a class="chipbtn" href="https://photos.google.com/search/${encodeURIComponent(gName(p))}" target="_blank" rel="noopener">Google Foto's ↗</a>
+        <a class="chipbtn" href="${esc(imgSearch(p))}" target="_blank" rel="noopener">Google Afbeeldingen ↗</a>
         ${open ? '' : `<button class="mini" data-w="open">Foto toevoegen</button><button class="ghost mini" data-w="skip">Overslaan</button>`}</span>
       ${open ? editorHtml(ph.open) : ''}</div>`;
   }).join('') + more(all.length, 'work') || '<p class="status">Iedereen heeft een foto. 🎉</p>';
   focusDrop();
 }
+// Zoeken in Google Afbeeldingen: de naam tussen aanhalingstekens, met de werkgever erbij zodat je de juiste persoon vindt
+const imgSearch = p => 'https://www.google.com/search?udm=2&q=' + encodeURIComponent(['"' + gName(p) + '"', primaryOrg(p)?.name].filter(Boolean).join(' '));
 const focusDrop = () => { if (ph.open && !ph.open.url) setTimeout(() => document.getElementById('wDrop')?.focus({ preventScroll: true }), 30); };
 const rerender = () => ph.seg === 'li' ? renderLi() : renderWork();
 const setImg = async blob => {
