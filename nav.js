@@ -13,6 +13,9 @@
     log: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>',
     help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.1"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 20.5h1.5M20.5 14v1.5" stroke-linecap="round"/></svg>',
+    pulse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></svg>',
+    out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10M15 8l4 4-4 4M19 12H9"/></svg>',
     sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>',
     chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'
   };
@@ -98,9 +101,12 @@
     const d = A.Data, logged = A.tokenValid(); let me = d.me; try { me = me || JSON.parse(A.lsGet('li2g.me') || 'null'); } catch (e) {}
     openSheet(`<h4>${(me?.name || 'Account').replace(/[<>&]/g, '')}</h4><div class="it" style="pointer-events:none">${SVG.sync}<span>${d.people ? d.people.length + ' contacten' : 'Nog geen contacten opgehaald'}
       <small>${d.syncedAt ? 'bijgewerkt ' + ago(d.syncedAt) : ''}${navigator.onLine === false ? ' · geen internet' : logged ? ' · ingelogd' : ' · niet ingelogd'}${A.VERSION ? ' · versie ' + A.VERSION : ''}</small></span></div>
-      <button class="bigbtn" data-sb="sync">${logged ? 'Synchroniseren' : 'Inloggen en synchroniseren'}</button>
-      ${d.people ? '<a class="chk-again" href="contacten.html#mijnkaart" style="text-decoration:none">📇 Mijn visitekaartje (QR-code)</a>' : ''}
-      <button class="chk-again" id="navCheck">🩺 Werkt alles? Controleren</button>${d.people ? '<button class="plain" data-sb="logout">Uitloggen en kopie wissen</button>' : ''}`);
+      <div class="sb-acts">
+      <button class="sb-btn pri" data-sb="sync">${SVG.sync}<span>${logged ? 'Synchroniseren' : 'Inloggen en synchroniseren'}</span></button>
+      ${d.people ? `<a class="sb-btn" href="contacten.html#mijnkaart">${SVG.qr}<span>Mijn visitekaartje</span></a>` : ''}
+      <button class="sb-btn" id="navCheck">${SVG.pulse}<span>Werkt alles? Controleren</span></button>
+      ${d.people ? `<button class="sb-btn dng" data-sb="logout">${SVG.out}<span>Uitloggen en kopie wissen</span></button>` : ''}
+      </div>`);
   };
   // controle: elk punt groen/oranje/rood met uitleg; met een schermafbeelding hiervan kan Robert laten zien wat er mis is
   const ICON = { ok: '✅', warn: '⚠️', err: '❌', na: '➖', busy: '⏳' };
