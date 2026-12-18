@@ -244,14 +244,15 @@ $('#checkList').addEventListener('click', async e => {
    pf   : Google-profielfoto overnemen als eigen contactfoto (zodat hij ook op je iPhone staat)
    cmp  : eigen foto naast Google-profielfoto; kies welke je houdt
    li   : eigen foto vergelijken met LinkedIn (handmatig: profiel openen, "Foto is goed" of plakken)
-   work : contacten zonder foto; plakken, slepen of kiezen, bijsnijden, opslaan */
+   work : contacten zonder foto; plakken, slepen of kiezen, bijsnijden, opslaan
+   sh   : verschoven foto's (effen balk boven/onder/opzij): bijsnijden of vervangen */
 const { Img } = App;
 const COLORS = ['#ff6b6b', '#f59f00', '#37b24d', '#1c7ed6', '#7048e8', '#e64980', '#0ca678', '#f76707', '#4263eb', '#ae3ec9'];
 const colorOf = p => COLORS[[...gName(p)].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
 const initials = p => (gName(p).replace(/\(.*?\)/g, '').match(/\b\p{L}/gu) || ['?']).slice(0, 2).join('').toUpperCase();
 const PFIELDS = App.Data.FIELDS;
 let photoChecked = lsJSON('li2g.photoChecked', {});
-const ph = { seg: 'pf', pfOn: new Set(), pfRes: new Map(), cmpRes: new Map(), busy: false, wq: '', wLi: false, cq: '', lq: '', shown: { work: 20, li: 20, cmp: 20 }, open: null, done: new Set() };
+const ph = { seg: 'pf', pfOn: new Set(), pfRes: new Map(), cmpRes: new Map(), busy: false, wq: '', wLi: false, cq: '', lq: '', shown: { work: 20, li: 20, cmp: 20, sh: 20 }, sq: '', open: null, done: new Set() };
 const skipKey = rn => `${rn}|photo|`;
 const profId = url => String(url || '').split('?')[0].replace(/=[^/]*$/, '');            // zelfde foto, ongeacht formaat
 const cmpKey = p => `${p.resourceName}|photocmp|${profId(Img.profile(p)?.url)}`;
@@ -273,10 +274,10 @@ function workCands() {
 }
 function renderPhotos() {
   $('#n-pf').textContent = profileCands().length || ''; $('#n-cmp').textContent = cmpCands().length || '';
-  $('#n-li').textContent = liCands().length || ''; $('#n-work').textContent = workCands().length || '';
+  $('#n-li').textContent = liCands().length || ''; $('#n-work').textContent = workCands().length || ''; $('#n-sh').textContent = shCands().length || '';
   document.querySelectorAll('#phSeg [data-ps]').forEach(b => b.classList.toggle('on', b.dataset.ps === ph.seg));
   document.querySelectorAll('[data-ph]').forEach(d => d.hidden = d.dataset.ph !== ph.seg);
-  ({ pf: renderProfiles, cmp: renderCmp, li: renderLi, work: renderWork })[ph.seg]();
+  ({ pf: renderProfiles, cmp: renderCmp, li: renderLi, work: renderWork, sh: renderSh })[ph.seg]();
 }
 $('#phSeg').addEventListener('click', e => { const b = e.target.closest('[data-ps]'); if (!b) return; ph.seg = b.dataset.ps; ph.open = null; renderPhotos(); });
 
@@ -360,6 +361,93 @@ $('#cmpList').addEventListener('click', async e => {
   finally { App.Run.stop(); renderPhotos(); }
 });
 
+/* --- 5. verschoven foto's ---
+   Elke getoonde foto wordt klein (64×64) opgehaald en nagekeken: hoeveel rijen of kolommen vanaf elke rand
+   effen zijn (bijna één kleur). Is dat ≥ 18% van de foto, dan staat hij in de lijst. De uitkomst wordt per foto
+   onthouden (alleen in deze browser), dus nakijken gebeurt één keer per foto. */
+const SH_MIN = 0.18, SH_N = 64;
+let shRes = lsJSON('li2g.photoShift', {});
+const shScanState = { busy: false, done: 0, todo: 0, blocked: 0 };
+const shownPhoto = p => { const ps = (p?.photos || []).filter(x => x.url && !x.default); return (ps.find(x => x.metadata?.primary) || ps.find(x => x.metadata?.source?.type === 'CONTACT') || ps[0])?.url || null; };
+const shKey = (rn, u) => `${rn}|photoshift|${profId(u)}`;
+// randen in pixels: hoeveel effen rijen/kolommen vanaf boven, onder, links en rechts
+function flatEdges(data, w, h) {
+  const lum = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) lum[i] = .299 * data[i * 4] + .587 * data[i * 4 + 1] + .114 * data[i * 4 + 2];
+  const line = (horiz, k) => { let s = 0, s2 = 0; const n = horiz ? w : h; for (let j = 0; j < n; j++) { const v = horiz ? lum[k * w + j] : lum[j * w + k]; s += v; s2 += v * v; } const m = s / n; return { m, sd: Math.sqrt(Math.max(0, s2 / n - m * m)) }; };
+  const run = (horiz, from, step, n) => {
+    const ref = line(horiz, from); if (ref.sd > 7) return 0;
+    let c = 0; for (let k = from; c < n * .7; k += step) { const l = line(horiz, k); if (l.sd > 7 || Math.abs(l.m - ref.m) > 10) break; c++; }
+    return c;
+  };
+  return { t: run(true, 0, 1, h), b: run(true, h - 1, -1, h), l: run(false, 0, 1, w), r: run(false, w - 1, -1, w) };
+}
+async function analyzeShift(url) {
+  const img = await Img.fromUrl(App.sizedPhoto(url, SH_N));
+  const c = document.createElement('canvas'); c.width = c.height = SH_N;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, SH_N, SH_N);
+  const e = flatEdges(g.getImageData(0, 0, SH_N, SH_N).data, SH_N, SH_N);
+  return { t: e.t / SH_N, b: e.b / SH_N, l: e.l / SH_N, r: e.r / SH_N };
+}
+const shWorst = r => r && typeof r === 'object' ? Math.max(r.t, r.b, r.l, r.r) : 0;
+function shCands() {
+  return state.people.map(p => ({ p, u: shownPhoto(p) })).filter(x => x.u && !ignored[shKey(x.p.resourceName, x.u)])
+    .map(x => ({ ...x, r: shRes[profId(x.u)] })).filter(x => shWorst(x.r) >= SH_MIN)
+    .sort((a, b) => shWorst(b.r) - shWorst(a.r) || gName(a.p).localeCompare(gName(b.p), 'nl'));
+}
+const shWhere = r => { const k = ['t', 'b', 'l', 'r'].reduce((a, b) => r[b] > r[a] ? b : a); return `${Math.round(r[k] * 100)}% effen ${({ t: 'bovenin', b: 'onderin', l: 'links', r: 'rechts' })[k]}`; };
+async function scanShift() {
+  if (shScanState.busy) return;
+  const todo = [...new Set(state.people.map(shownPhoto).filter(Boolean))].filter(u => !(profId(u) in shRes));
+  if (!todo.length) return;
+  Object.assign(shScanState, { busy: true, done: 0, todo: todo.length, blocked: 0 });
+  let i = 0, last = 0;
+  const worker = async () => {
+    while (i < todo.length && !shScanState.stop) {
+      const u = todo[i++];
+      try { shRes[profId(u)] = await analyzeShift(u); }
+      catch (err) { if (err.network) { shScanState.stop = true; break; } shScanState.blocked++; shRes[profId(u)] = 0; }
+      shScanState.done++;
+      if (Date.now() - last > 600) { last = Date.now(); if (ph.seg === 'sh' && !pane.hidden) { $('#n-sh').textContent = shCands().length || ''; if (!ph.open) renderSh(); } }
+    }
+  };
+  try { await Promise.all([1, 2, 3, 4, 5, 6].map(worker)); }
+  finally { shScanState.busy = false; shScanState.stop = false; App.lsSet('li2g.photoShift', JSON.stringify(shRes)); if (!pane.hidden) renderPhotos(); }
+}
+function renderSh() {
+  const all = shCands().filter(x => match(x.p, ph.sq)), list = all.slice(0, ph.shown.sh), s = shScanState;
+  const total = new Set(state.people.map(shownPhoto).filter(Boolean)).size;
+  $('#shMsg').className = 'status' + (s.blocked && s.blocked === s.done && s.done ? ' err' : '');
+  $('#shMsg').textContent = s.busy ? `Foto's nakijken… ${s.done} van ${s.todo}` + (all.length ? ` · ${all.length} verschoven gevonden` : '')
+    : s.blocked && s.blocked === s.done && s.done ? 'Google staat niet toe dat de app de foto\'s ophaalt, dus nakijken lukt niet.'
+    : `${total} foto's nagekeken · ${all.length} verschoven${ph.done.size ? ` · ${ph.done.size} aangepast 👍` : ''}`;
+  $('#shScan').disabled = s.busy;
+  $('#shList').innerHTML = list.map(({ p, r }) => {
+    const rn = p.resourceName, open = ph.open?.rn === rn, li = liOf(p), u = App.photoOf(p, 192);
+    return `<div class="wrow" data-rn="${esc(rn)}"><span class="wav huge" style="background:${colorOf(p)}">${u ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</span>
+      <span class="wname">${esc(gName(p))}<span class="shtag">${esc(shWhere(r))}</span><small>${esc([primaryOrg(p)?.title, primaryOrg(p)?.name].filter(Boolean).join(' @ '))}</small></span>
+      <span class="wbtns">${li ? `<a class="chipbtn" href="${esc(liHref(li))}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ''}
+        <a class="chipbtn" href="https://contacts.google.com/person/${esc(rn.split('/')[1])}" target="_blank" rel="noopener">Google Contacts ↗</a>
+        ${open ? '' : `<button class="mini" data-w="crop">Bijsnijden</button><button class="ghost mini" data-w="open">Andere foto</button><button class="ghost mini" data-w="shok">Foto is goed</button>`}</span>
+      ${open ? editorHtml(ph.open) : ''}</div>`;
+  }).join('') + more(all.length, 'sh') || (s.busy ? '' : '<p class="status">Geen verschoven foto\'s gevonden. 🎉</p>');
+  focusDrop();
+  if (!s.busy && state.people.some(p => { const x = shownPhoto(p); return x && !(profId(x) in shRes); })) scanShift();
+}
+// huidige foto groot ophalen en de effen balken eraf knippen; de editor maakt er daarna een vierkant van
+async function trimmedPhoto(p) {
+  const img = await Img.fromUrl(App.sizedPhoto(shownPhoto(p), 720));
+  const W = img.width, H = img.height, c = document.createElement('canvas'); c.width = c.height = SH_N;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, SH_N, SH_N);
+  const e = flatEdges(g.getImageData(0, 0, SH_N, SH_N).data, SH_N, SH_N);
+  const pad = 1; // één rij extra weg tegen een randje
+  const x0 = Math.round(W * Math.min(e.l ? e.l + pad : 0, SH_N / 2) / SH_N), x1 = Math.round(W * (SH_N - Math.min(e.r ? e.r + pad : 0, SH_N / 2)) / SH_N);
+  const y0 = Math.round(H * Math.min(e.t ? e.t + pad : 0, SH_N / 2) / SH_N), y1 = Math.round(H * (SH_N - Math.min(e.b ? e.b + pad : 0, SH_N / 2)) / SH_N);
+  const out = document.createElement('canvas'); out.width = x1 - x0; out.height = y1 - y0;
+  out.getContext('2d').drawImage(img, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  return await new Promise((ok, bad) => out.toBlob(b => b ? ok(b) : bad(new Error('Bijsnijden lukte niet.')), 'image/jpeg', .92));
+}
+
 /* --- 3. vergelijken met LinkedIn, 4. zonder foto: zelfde plak/bijsnij-editor --- */
 function editorHtml(ed) {
   return `<div class="weditor">
@@ -405,7 +493,7 @@ function renderWork() {
 // Zoeken in Google Afbeeldingen: de naam tussen aanhalingstekens, met de werkgever erbij zodat je de juiste persoon vindt
 const imgSearch = p => 'https://www.google.com/search?udm=2&q=' + encodeURIComponent(['"' + gName(p) + '"', primaryOrg(p)?.name].filter(Boolean).join(' '));
 const focusDrop = () => { if (ph.open && !ph.open.url) setTimeout(() => document.getElementById('wDrop')?.focus({ preventScroll: true }), 30); };
-const rerender = () => ph.seg === 'li' ? renderLi() : renderWork();
+const rerender = () => ph.seg === 'li' ? renderLi() : ph.seg === 'sh' ? renderSh() : renderWork();
 const setImg = async blob => {
   const ed = ph.open; if (!ed) return;
   try { ed.img = await Img.fromBlob(blob); ed.z = 1; ed.x = .5; ed.y = .5; Object.assign(ed, Img.crop(ed.img)); ed.err = ''; }
@@ -424,6 +512,8 @@ pane.addEventListener('click', async e => {
   if (w === 'cancel') { ph.open = null; return rerender(); }
   if (w === 'skip') { ignored[skipKey(rn)] = today(); save('li2g.enrichIgnored', ignored); return renderPhotos(); }
   if (w === 'ok') { photoChecked[rn] = today(); save('li2g.photoChecked', photoChecked); return renderPhotos(); }
+  if (w === 'shok') { const p = state.byRes.get(rn), u = shownPhoto(p); if (u) { ignored[shKey(rn, u)] = today(); save('li2g.enrichIgnored', ignored); } return renderPhotos(); }
+  if (w === 'crop') { ph.open = { rn }; rerender(); try { await setImg(await trimmedPhoto(state.byRes.get(rn))); } catch (err) { if (ph.open) { ph.open.err = err.blocked ? 'Google staat niet toe dat de app deze foto ophaalt. Kies Andere foto en plak er een.' : err.message; rerender(); } } return; }
   if (w === 'paste') { try { await setImg(await Img.fromClipboard()); } catch (err) { ph.open.err = err.message; rerender(); } return; }
   if (w === 'save') {
     const ed = ph.open; if (!ed?.b64) return; ed.saving = true; rerender();
@@ -438,6 +528,8 @@ pane.addEventListener('click', async e => {
     renderPhotos();
   }
 });
+$('#shq').addEventListener('input', e => { ph.sq = e.target.value; ph.shown.sh = 20; renderSh(); });
+$('#shScan').addEventListener('click', () => { shRes = {}; App.lsSet('li2g.photoShift', JSON.stringify(shRes)); scanShift(); });
 pane.addEventListener('change', e => { if (e.target.id === 'wFile' && e.target.files?.[0]) setImg(e.target.files[0]); });
 pane.addEventListener('input', e => {
   const k = { wZ: 'z', wX: 'x', wY: 'y' }[e.target.id], ed = ph.open; if (!k || !ed?.img) return;

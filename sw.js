@@ -1,7 +1,7 @@
 // Werken zonder internet. Met verbinding haalt de app alles gewoon vers op (en bewaart een kopie);
 // zonder verbinding gebruikt hij de laatst bewaarde kopie van de app-bestanden.
 // Je contacten zelf staan al in de browser (IndexedDB); daar doet dit bestand niets mee.
-const CACHE = 'contacten-app';  // 26.12.38
+const CACHE = 'contacten-app';  // 26.12.49
 const SHELL = ['contacten.html', 'verjaardagen.html', 'kaart.html', 'aanvullen.html', 'opschonen.html', 'linkedin.html', 'herstel.html', 'logboek.html',
   'index.html', 'common.js', 'nav.js', 'stijl.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'leaflet-bundel.js', 'leaflet-bundel.css',
   'laden.js', 'doorsturen.js', 'privacy.html', 'contacten.js', 'verjaardagen.js', 'kaart.js', 'aanvullen.js', 'opschonen.js', 'linkedin.js', 'herstel.js', 'logboek.js', 'qr.js'];

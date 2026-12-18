@@ -33,6 +33,8 @@
 .cmp .btns button{font-size:13px;padding:8px 6px}
 .cmp .r{font-size:13px} .cmp.ok .r{color:var(--ok,#1f9d55)} .cmp.err .r{color:var(--danger,#d33)}
 .wav.big{width:64px;height:64px}
+.wav.huge{width:96px;height:96px}
+.shtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#fff3e0;color:#b35c00;font-size:12px;font-weight:600}
 
 .ph-h{margin:6px 0 4px;font-size:17px}
 .pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:10px}
@@ -100,6 +102,7 @@
         <button data-ps="cmp">Nieuwere Google-foto? <span class="c" id="n-cmp"></span></button>
         <button data-ps="li">Vergelijk met LinkedIn <span class="c" id="n-li"></span></button>
         <button data-ps="work">Zonder foto <span class="c" id="n-work"></span></button>
+        <button data-ps="sh">Verschoven <span class="c" id="n-sh"></span></button>
       </div>
 
       <div data-ph="pf">
@@ -127,6 +130,14 @@
           Daarna bijsnijden en <b>Opslaan</b>. Met <b>Overslaan</b> verdwijnt iemand uit de lijst (terug te halen in het Logboek).</p>
         <div class="row" style="margin-bottom:8px"><input type="search" id="wq" placeholder="Zoek op naam of bedrijf" style="flex:1;min-width:200px"><label class="status" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wLi"> alleen met LinkedIn</label><span id="wStatus" class="status"></span></div>
         <div id="wList"></div>
+      </div>
+
+      <div data-ph="sh" hidden>
+        <p class="hint">Foto's die verschoven in het rondje staan: bovenin (of opzij) een effen zwarte of gekleurde balk, en het gezicht te laag. De app kijkt alle foto's na; de ergste staan bovenaan. Per contact:
+          <b>Bijsnijden</b> (de app knipt de balk eraf en zet het gezicht in het midden; daarna kun je nog schuiven),
+          <b>Andere foto</b> (plak of sleep een foto van LinkedIn, zoals bij Zonder foto), of <b>Foto is goed</b> als de app zich vergist (bijvoorbeeld bij een donkere achtergrond).</p>
+        <div class="row" style="margin-bottom:8px"><input type="search" id="shq" placeholder="Zoek op naam of bedrijf" style="flex:1;min-width:200px"><button class="ghost" id="shScan">Opnieuw nakijken</button><span id="shMsg" class="status"></span></div>
+        <div id="shList"></div>
       </div>
     </div>
   </section>
